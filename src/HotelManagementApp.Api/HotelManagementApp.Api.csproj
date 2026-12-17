@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>HotelManagementApp-96fca623-2cb4-4375-9380-ba445e71a4a7</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../HotelManagementApp.BUS/HotelManagementApp.BUS.csproj" />
+    <ProjectReference Include="../HotelManagementApp.DAL/HotelManagementApp.DAL.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

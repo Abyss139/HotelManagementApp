@@ -1,0 +1,23 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+**/appsettings.*.local.json
+*.user
+*.suo
+.vs/
+.idea/
+
+# .NET
+bin/
+obj/
+TestResults/
+*.trx
+
+# Node and browser tests
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
