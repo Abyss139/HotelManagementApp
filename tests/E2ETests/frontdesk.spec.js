@@ -1,6 +1,13 @@
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
+  if (process.env.E2E_PASSWORD) {
+    const login = await page.request.post("/api/session", {
+      headers: { "X-Hotel-Request": "1" },
+      data: { username: "reception", password: process.env.E2E_PASSWORD }
+    });
+    expect(login.ok()).toBeTruthy();
+  }
   await page.goto("/");
   await expect(page.getByRole("article")).toHaveCount(24);
 });

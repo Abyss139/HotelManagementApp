@@ -704,3 +704,62 @@ dd {
     padding: 8px;
   }
 }
+.tools:where(form) {
+  padding-bottom: 20px;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 9px;
+  cursor: pointer;
+}
+.choice input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.profile select {
+  display: block;
+  font-size: 12px;
+  background: #153443;
+  color: white;
+  height: 28px;
+  min-height: 0;
+  padding: 2px;
+  margin-top: 3px;
+  border-color: #597785;
+}
+.profile button {
+  padding: 6px;
+}
+.profile button:hover {
+  background: #ffffff17;
+}
+@media (max-width: 1000px) {
+  .topbar:has(.profile button) {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+  }
+  .topbar:has(.profile button) nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+  .topbar:has(.profile button) nav button {
+    white-space: nowrap;
+    height: 46px;
+  }
+}
+@media (max-width: 510px) {
+  .topbar:has(.profile button) .profile {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .topbar:has(.profile button) .profile div {
+    margin-right: auto;
+  }
+}

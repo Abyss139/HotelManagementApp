@@ -23,6 +23,8 @@ import {
 } from "./rooms";
 import { BookingForm, CheckInForm, Summary } from "./Forms";
 import { Board, Status } from "./Board";
+import { Access, Profile, request, SignIn } from "./Access";
+import { ShieldCheck } from "lucide-react";
 import "./index.css";
 
 function Panel({ title, room, close, children }) {
@@ -96,9 +98,13 @@ function StayReceipt({ stay, close }) {
   );
 }
 
-function Desk({ rooms }) {
+function Desk({ rooms, user, onSession, change }) {
+  const can = (code) => user.permissions.includes(code);
+  const showAdmin = can("access") || can("audit");
   const [schedule, setSchedule] = useState(() => sampleSchedule(rooms));
-  const [view, setView] = useState("rooms");
+  const [view, setView] = useState(
+    can("rooms") ? "rooms" : showAdmin ? "access" : "none",
+  );
   const [panel, setPanel] = useState(null);
 
   const [today, setToday] = useState(() => dateAt());
@@ -183,38 +189,66 @@ function Desk({ rooms }) {
             Hotel Desk
           </div>
           <nav>
-            <button
-              aria-current={view === "rooms" ? "page" : undefined}
-              onClick={() => setView("rooms")}
-            >
-              <LayoutGrid />
-              Sơ đồ phòng
-            </button>
-            <button
-              aria-current={view === "bookings" ? "page" : undefined}
-              onClick={() => setView("bookings")}
-            >
-              <ClipboardList />
-              Phiếu đặt
-            </button>
+            {can("rooms") && (
+              <button
+                aria-current={view === "rooms" ? "page" : undefined}
+                onClick={() => setView("rooms")}
+              >
+                <LayoutGrid />
+                Sơ đồ phòng
+              </button>
+            )}
+            {can("bookings") && can("rooms") && (
+              <button
+                aria-current={view === "bookings" ? "page" : undefined}
+                onClick={() => setView("bookings")}
+              >
+                <ClipboardList />
+                Phiếu đặt
+              </button>
+            )}
+            {showAdmin && (
+              <button
+                aria-current={view === "access" ? "page" : undefined}
+                onClick={() => setView("access")}
+              >
+                <ShieldCheck />
+                Quản trị
+              </button>
+            )}
           </nav>
-          <div className="profile">
-            <span>LT</span>
-            <div>
-              Lễ tân<small>Dữ liệu mẫu</small>
+          {!user.demo ? (
+            <Profile user={user} onSession={onSession} change={change} />
+          ) : (
+            <div className="profile">
+              <span>LT</span>
+              <div>
+                Lễ tân<small>Dữ liệu mẫu</small>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </header>
       <main className="wrap">
-        <div hidden={view !== "rooms"}>
-          <Board
-            rooms={rooms}
-            today={today}
-            schedule={schedule}
-            openRoom={openRoom}
+        {view === "access" && showAdmin && (
+          <Access
+            user={user}
+            refresh={async () => onSession(await request("session"))}
           />
-        </div>
+        )}
+        {view === "none" && (
+          <p className="py-8">Vai trò này chưa có màn hình được cấp quyền.</p>
+        )}
+        {can("rooms") && (
+          <div hidden={view !== "rooms"}>
+            <Board
+              rooms={rooms}
+              today={today}
+              schedule={schedule}
+              openRoom={openRoom}
+            />
+          </div>
+        )}
         {view === "bookings" && (
           <>
             <div className="pageTitle">
@@ -287,45 +321,55 @@ function Desk({ rooms }) {
                 <Status status={roomToday} />
               </div>
               <h3>Lịch phòng</h3>
-              {details.length === 0 ? (
+              {!can("bookings") && !can("stays") ? (
+                <p className="muted">
+                  Vai trò này chỉ được xem tình trạng phòng.
+                </p>
+              ) : details.length === 0 ? (
                 <p className="muted">Chưa có lượt đặt hoặc thuê phòng.</p>
               ) : (
-                details.map((entry) => (
-                  <button
-                    key={entry.id}
-                    className="record"
-                    onClick={() => showBooking(entry)}
-                  >
-                    <CalendarDays />
-                    <span>
-                      {entry.guest.name}
-                      <small>
-                        {dateLabel(entry.start)} –{" "}
-                        {entry.end ? dateLabel(entry.end) : "Chưa trả"}
-                      </small>
-                    </span>
-                    <span>{entry.checkedIn ? "Đang thuê" : "Đã đặt"}</span>
-                    <ChevronRight />
-                  </button>
-                ))
+                details
+                  .filter((e) => can(e.checkedIn ? "stays" : "bookings"))
+                  .map((entry) => (
+                    <button
+                      key={entry.id}
+                      className="record"
+                      onClick={() => showBooking(entry)}
+                    >
+                      <CalendarDays />
+                      <span>
+                        {entry.guest.name}
+                        <small>
+                          {dateLabel(entry.start)} –{" "}
+                          {entry.end ? dateLabel(entry.end) : "Chưa trả"}
+                        </small>
+                      </span>
+                      <span>{entry.checkedIn ? "Đang thuê" : "Đã đặt"}</span>
+                      <ChevronRight />
+                    </button>
+                  ))
               )}
               <footer>
-                <button
-                  className="btn"
-                  onClick={() => setPanel({ ...panel, step: "book" })}
-                >
-                  <CalendarDays />
-                  Đặt phòng
-                </button>
-                {roomToday === "available" && initial.start === today && (
+                {can("bookings") && (
                   <button
-                    className="btn primary"
-                    onClick={() => setPanel({ ...panel, step: "checkin" })}
+                    className="btn"
+                    onClick={() => setPanel({ ...panel, step: "book" })}
                   >
-                    <KeyRound />
-                    Nhận phòng
+                    <CalendarDays />
+                    Đặt phòng
                   </button>
                 )}
+                {can("stays") &&
+                  roomToday === "available" &&
+                  initial.start === today && (
+                    <button
+                      className="btn primary"
+                      onClick={() => setPanel({ ...panel, step: "checkin" })}
+                    >
+                      <KeyRound />
+                      Nhận phòng
+                    </button>
+                  )}
               </footer>
             </>
           )}
@@ -351,14 +395,16 @@ function Desk({ rooms }) {
                 !booking.received &&
                 booking.start >= today && (
                   <footer>
-                    <button
-                      className="btn"
-                      onClick={() => setPanel({ ...panel, step: "book" })}
-                    >
-                      <Pencil />
-                      Sửa phiếu
-                    </button>
-                    {booking.start === today && (
+                    {can("bookings") && (
+                      <button
+                        className="btn"
+                        onClick={() => setPanel({ ...panel, step: "book" })}
+                      >
+                        <Pencil />
+                        Sửa phiếu
+                      </button>
+                    )}
+                    {can("stays") && booking.start === today && (
                       <button
                         className="btn primary"
                         onClick={() => setPanel({ ...panel, step: "checkin" })}
@@ -377,32 +423,87 @@ function Desk({ rooms }) {
   );
 }
 
+const demo = { demo: true, permissions: ["rooms", "bookings", "stays"] };
+async function loadUser() {
+  if (
+    import.meta.env.MODE === "mock" ||
+    (await request("health")).database === "disabled"
+  )
+    return demo;
+  return request("session");
+}
+
 function App() {
-  const [rooms, setRooms] = useState(null);
+  const [user, setUser] = useState(undefined);
+  const [rooms, setRooms] = useState([]);
   const [failed, setFailed] = useState(false);
+  const [change, setChange] = useState(false);
+  function update(next) {
+    setChange(false);
+    setUser(next);
+  }
   useEffect(() => {
-    fetch("/api/rooms")
-      .then((response) => {
-        if (!response.ok) throw new Error("Room list unavailable");
-        return response.json();
-      })
-      .then(setRooms)
-      .catch(() => setFailed(true));
+    function end() {
+      update(null);
+    }
+    window.addEventListener("session-ended", end);
+    loadUser()
+      .then(update)
+      .catch((e) => {
+        if (e.status !== 401) setFailed(true);
+      });
+    return () => window.removeEventListener("session-ended", end);
   }, []);
+  const load = !!user?.permissions.includes("rooms");
+  useEffect(() => {
+    if (!load) return;
+    let active = true;
+    request("rooms")
+      .then((r) => {
+        if (active) setRooms(r);
+      })
+      .catch((e) => {
+        if (active && e.status !== 401) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [load]);
   if (failed)
     return (
       <p role="alert" className="p-8 text-center">
-        Chưa tải được danh sách phòng.{" "}
+        Không thể kết nối hệ thống.{" "}
         <button className="underline" onClick={() => location.reload()}>
           Thử lại
         </button>
       </p>
     );
-  return rooms ? (
-    <Desk rooms={rooms} />
-  ) : (
-    <p className="p-8 text-center">Đang tải phòng…</p>
+  if (user === undefined || (load && !rooms.length))
+    return <p className="p-8 text-center">Đang tải…</p>;
+  if (!user || change || user.mustChange || (!user.demo && !user.role))
+    return (
+      <SignIn
+        user={user}
+        onSession={update}
+        cancel={change ? () => setChange(false) : null}
+      />
+    );
+  return (
+    <>
+      <Desk
+        key={user.role + "-" + user.permissions.join(",")}
+        rooms={rooms}
+        user={user}
+        onSession={update}
+        change={() => setChange(true)}
+      />
+      {!user.demo && load && (
+        <p className="muted text-center pb-4 print:hidden">
+          Phòng và phiếu đang dùng dữ liệu mẫu. Tài khoản và quyền được lưu trên
+          máy chủ.
+        </p>
+      )}
+    </>
   );
 }
-
 createRoot(document.getElementById("root")).render(<App />);

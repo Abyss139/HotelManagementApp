@@ -19,7 +19,9 @@ services:
       context: .
       dockerfile: src/Dockerfile
     environment:
-      ConnectionStrings__DefaultConnection: 'Server=db;Database=master;User Id=sa;Password="${MSSQL_SA_PASSWORD}";TrustServerCertificate=True;Connect Timeout=5'
+      ConnectionStrings__DefaultConnection: 'Server=db;Database=HotelManagementApp;User Id=sa;Password="${MSSQL_SA_PASSWORD}";TrustServerCertificate=True;Connect Timeout=5'
+      Database__Initialize: "true"
+      Bootstrap__Password: ${HOTEL_ADMIN_PASSWORD:?Set HOTEL_ADMIN_PASSWORD in .env}
     depends_on:
       db:
         condition: service_healthy

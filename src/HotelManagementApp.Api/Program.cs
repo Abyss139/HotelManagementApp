@@ -1,5 +1,10 @@
+using HotelManagementApp.Api;
 using HotelManagementApp.BUS;
 using HotelManagementApp.DAL;
+using HotelManagementApp.DAL.Entities;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,15 +14,94 @@ builder.Services.AddSingleton<IRoomCatalog, DemoRoomCatalog>();
 builder.Services.AddScoped<RoomSearch>();
 
 var connection = builder.Configuration.GetConnectionString("DefaultConnection");
-if (!string.IsNullOrWhiteSpace(connection))
+var demo = string.IsNullOrWhiteSpace(connection);
+if (!demo)
 {
+    var db = new SqlConnectionStringBuilder(connection).InitialCatalog;
+    if (new[] { "", "master", "tempdb", "model", "msdb" }.Contains(db.Trim(), StringComparer.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Cần cấu hình CSDL khách sạn riêng.");
     builder.Services.AddDbContext<HotelDbContext>(options => options.UseSqlServer(connection));
+    builder.Services.AddScoped<IAccessStore, AccessStore>();
+    builder.Services.AddScoped<AccessService>();
+    builder.Services.AddScoped<HotelSession>();
+    builder.Services.AddMemoryCache();
+    builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+        .AddCookie(o =>
+        {
+            o.EventsType = typeof(HotelSession);
+            o.Cookie.Name = "HotelDesk";
+            o.Cookie.SameSite = SameSiteMode.Strict;
+            o.Cookie.HttpOnly = true;
+            o.ExpireTimeSpan = TimeSpan.FromHours(8);
+            o.SlidingExpiration = false;
+        });
+    builder.Services.AddAuthorization(o =>
+    {
+        foreach (var code in new[] { "rooms", "access", "audit" })
+            o.AddPolicy(code, p => p.RequireClaim("permission", code));
+    });
+    builder.Services.AddRateLimiter(o =>
+    {
+        o.RejectionStatusCode = 429;
+        o.AddFixedWindowLimiter("login", l => { l.PermitLimit = 30; l.Window = TimeSpan.FromMinutes(1); });
+    });
+}
+else
+{
+    builder.Services.AddAuthentication();
+    builder.Services.AddAuthorization(o => o.AddPolicy("rooms", p => p.RequireAssertion(_ => true)));
 }
 
 var app = builder.Build();
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment()) app.MapOpenApi();
+
+app.Use(async (ctx, next) =>
 {
-    app.MapOpenApi();
+    var path = ctx.Request.Path;
+    ctx.Response.Headers.CacheControl = "no-store";
+    if (demo && (path.StartsWithSegments("/api/session") || path.StartsWithSegments("/api/access")))
+    {
+        ctx.Response.StatusCode = 404;
+        return;
+    }
+    if (!HttpMethods.IsGet(ctx.Request.Method) && !HttpMethods.IsHead(ctx.Request.Method)
+        && ctx.Request.Headers["X-Hotel-Request"] != "1")
+    {
+        ctx.Response.StatusCode = 400;
+        return;
+    }
+    try { await next(); }
+    catch (AccessError ex)
+    {
+        ctx.Response.StatusCode = 400;
+        await ctx.Response.WriteAsJsonAsync(new { message = ex.Message });
+    }
+    catch (DbUpdateException)
+    {
+        ctx.Response.StatusCode = 409;
+        await ctx.Response.WriteAsJsonAsync(new { message = "Dữ liệu đã thay đổi. Hãy kiểm tra lại." });
+    }
+});
+
+if (!demo) app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+if (!demo)
+{
+    if (builder.Configuration.GetValue<bool>("Database:Initialize"))
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HotelDbContext>();
+        await db.Database.MigrateAsync();
+        var password = builder.Configuration["Bootstrap:Password"];
+        if (!await db.Set<NguoiDung>().AnyAsync())
+        {
+            if (string.IsNullOrWhiteSpace(password))
+                throw new InvalidOperationException("Lần đầu chạy, dùng scripts/Start-HotelSql.ps1 -FirstRun hoặc cấu hình Bootstrap__Password.");
+            await scope.ServiceProvider.GetRequiredService<AccessService>()
+                .Create("admin", new("admin", "Quản trị hệ thống", null, password, [1]));
+        }
+    }
 }
 
 app.MapControllers();
@@ -26,8 +110,7 @@ app.MapGet("/api/health", async (IServiceProvider services, CancellationToken ca
     var database = services.GetService<HotelDbContext>();
     if (database is not null && !await database.Database.CanConnectAsync(cancellationToken))
         return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-
-    return Results.Ok(new { rooms = "demo", database = database is null ? "disabled" : "connected" });
+    return Results.Ok(new { rooms = "demo", database = demo ? "disabled" : "connected" });
 });
 
 app.Run();

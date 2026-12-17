@@ -17,6 +17,15 @@ public class RoomsApiTests(WebApplicationFactory<Program> app)
         Assert.All(rooms, room => Assert.Equal("A", room.Type));
     }
 
+    [Theory]
+    [InlineData("/api/session")]
+    [InlineData("/api/access")]
+    public async Task DemoDoesNotExposeAccounts(string path)
+    {
+        using var client = app.CreateClient();
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
+    }
+
     [Fact]
     public async Task HealthRespondsInDemoMode()
     {
