@@ -1,0 +1,9 @@
+**
+!Directory.Build.props
+!src/
+!src/**
+**/obj/
+**/bin/
+**/*.user
+**/*.local.json
+**/.env*

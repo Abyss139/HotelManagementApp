@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore HotelManagementApp.slnx
+      - run: dotnet build HotelManagementApp.slnx -c Release --no-restore
+      - run: dotnet test HotelManagementApp.slnx -c Release --no-build
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Start isolated SQL Server, API and UI
+        run: |
+          password="Ci9!$(openssl rand -hex 20)"
+          echo "::add-mask::$password"
+          export MSSQL_SA_PASSWORD="$password"
+          echo "MSSQL_SA_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 180
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/health | jq -e '.database == "connected"'
+      - name: Test room search through Nginx
+        working-directory: tests/E2ETests
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8080
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down --volumes

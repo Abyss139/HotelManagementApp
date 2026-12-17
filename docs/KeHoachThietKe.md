@@ -20,11 +20,11 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ### Kiến trúc ba lớp và công cụ phát triển
 
-Nhân viên mở ứng dụng trên trình duyệt. Tại máy phát triển, Node.js và npm chạy Vite để phát triển và đóng gói giao diện React. Visual Studio chạy ASP.NET Core Web API bằng C# trên .NET 10. Khi triển khai, API có thể phục vụ cả bản dựng React và các đường dẫn `/api` trên cùng một tên miền.
+Nhân viên mở ứng dụng trên trình duyệt. Tại máy phát triển, Node.js và npm chạy Vite để phát triển và đóng gói giao diện React. Visual Studio chạy ASP.NET Core Web API bằng C# trên .NET 10. Trong Docker Compose, Nginx phục vụ bản dựng React và chuyển tiếp `/api` đến ASP.NET Core.
 
 ```mermaid
 flowchart LR
-    UI["Trình duyệt · React + Tailwind"] -->|HTTPS / JSON| API["ASP.NET Core Web API"]
+    UI["Trình duyệt · React + Tailwind"] -->|JSON| API["ASP.NET Core Web API"]
     API --> BUS["Dịch vụ nghiệp vụ"]
     BUS --> DAL["Repository · EF Core"]
     DAL --> DB[("SQL Server")]
@@ -41,7 +41,7 @@ Theo chương 3 của báo cáo, React và controller tiếp nhận yêu cầu t
 
 Tạo `HotelManagementApp.slnx` tại gốc repo. Trong `src/`, tạo project **ASP.NET Core Web API** với controllers và HTTPS, đặt làm startup project. Thêm BUS và DAL theo mẫu **Class Library**. DAL tham chiếu BUS để triển khai các hợp đồng dữ liệu. API tham chiếu BUS và DAL, đăng ký dịch vụ và repository trong `Program.cs`. Controller gọi dịch vụ qua các hợp đồng. Khi xem trước và khi ghi hóa đơn, gọi cùng một hàm tính tiền phía máy chủ.
 
-**Quy ước khi khởi tạo dự án.** Dùng Vite cho React, tích hợp Tailwind và chuyển tiếp `/api` tới địa chỉ HTTPS của API khi phát triển. Lưu `package-lock.json` và cấu hình `npm run dev:mock` cho bản mẫu. Đặt `UserSecretsId` cho API, đọc `ConnectionStrings:DefaultConnection`. Dùng EF Core SQL Server 10.x trong DAL, EF Core Design trong API và lưu phiên bản `dotnet-ef` tương ứng trong manifest công cụ tại gốc repo. Tạo migration trong DAL. Nạp danh mục, nhóm, chức năng và tài khoản thử yêu cầu đổi mật khẩu. Đối chiếu quy trình khởi chạy với [README](../README.md) sau mỗi mốc.
+**Khung dự án hiện tại.** Vite chuyển tiếp `/api` tới cổng HTTP 5080 trên máy phát triển. Chế độ `npm run dev:mock` đọc cùng tệp phòng mẫu với DAL. Trong [README](../README.md) có hướng dẫn chạy từng chế độ và kiểm tra kết nối SQL Server. Mốc 2 sẽ bổ sung migration trong DAL, dữ liệu khởi tạo và tài khoản thử yêu cầu đổi mật khẩu.
 
 ### Giao tiếp giữa giao diện và API
 

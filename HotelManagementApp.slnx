@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HotelManagementApp.Api/HotelManagementApp.Api.csproj" />
+    <Project Path="src/HotelManagementApp.BUS/HotelManagementApp.BUS.csproj" />
+    <Project Path="src/HotelManagementApp.DAL/HotelManagementApp.DAL.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IntegrationTests/IntegrationTests.csproj" />
+    <Project Path="tests/UnitTests/UnitTests.csproj" />
+  </Folder>
+</Solution>
