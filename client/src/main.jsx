@@ -1,133 +1,379 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useState } from "react";
-import { BedDouble, Building2, RotateCcw, Search } from "lucide-react";
-import { filterRooms } from "./rooms";
+import { useEffect, useRef, useState } from "react";
+import {
+  Printer,
+  CalendarDays,
+  ClipboardList,
+  LayoutGrid,
+  X,
+  Plus,
+  Pencil,
+  KeyRound,
+  ChevronRight,
+  ConciergeBell,
+} from "lucide-react";
+import {
+  dateAt,
+  dateLabel,
+  emptyGuest,
+  customerNumber,
+  money,
+  roomStatus,
+  sampleSchedule,
+} from "./rooms";
+import { BookingForm, CheckInForm, Summary } from "./Forms";
+import { Board, Status } from "./Board";
 import "./index.css";
 
-const statuses = {
-  available: {
-    label: "Trống",
-    colors: "bg-emerald-50 text-emerald-800",
-    dot: "bg-emerald-500",
-  },
-  occupied: {
-    label: "Đang thuê",
-    colors: "bg-blue-50 text-blue-800",
-    dot: "bg-blue-500",
-  },
-  reserved: {
-    label: "Đã đặt",
-    colors: "bg-amber-50 text-amber-900",
-    dot: "bg-amber-500",
-  },
-  cleaning: {
-    label: "Đang dọn dẹp",
-    colors: "bg-slate-100 text-slate-700",
-    dot: "bg-slate-400",
-  },
-};
-const money = new Intl.NumberFormat("vi-VN", {
-  style: "currency",
-  currency: "VND",
-});
-const initialFilters = { number: "", type: "", status: "" };
-
-function RoomCard({ room }) {
-  const status = statuses[room.status];
+function Panel({ title, room, close, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const modal = ref.current;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+  useEffect(() => {
+    ref.current.scrollTop = 0;
+  }, [title]);
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-2xl font-bold">{room.number}</h3>
-        <span
-          className={`rounded-md px-2 py-1 text-xs font-semibold ${status.colors}`}
-        >
-          {status.label}
-        </span>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center gap-1.5 text-sm text-slate-600">
-        <BedDouble size={17} aria-hidden="true" /> Loại {room.type}
-        <span className="ml-auto">{money.format(room.price)}/ngày</span>
-      </div>
-    </article>
+    <dialog ref={ref} aria-labelledby="panel-title" onCancel={close}>
+      <header className="panel-title">
+        <div>
+          <h2 id="panel-title">{title}</h2>
+          {room && (
+            <p>
+              Phòng {room.number} · Loại {room.type} ·{" "}
+              {money.format(room.price)}/ngày
+            </p>
+          )}
+        </div>
+        <button className="icon" onClick={close} aria-label="Đóng">
+          <X />
+        </button>
+      </header>
+      <div className="panel-content">{children}</div>
+    </dialog>
   );
 }
 
-function RoomBoard({ rooms }) {
-  const [filters, setFilters] = useState(initialFilters);
-  const visible = filterRooms(rooms, filters);
-  const floors = Object.groupBy(visible, (room) =>
-    Math.floor(Number(room.number) / 100),
-  );
-  const types = [...new Set(rooms.map((room) => room.type))].sort();
+function StayReceipt({ stay, close }) {
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-3xl font-bold tracking-tight">
-          Sơ đồ phòng
-        </h1>
-        <label className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-          <Search size={17} aria-hidden="true" />
-          <input
-            aria-label="Số phòng"
-            placeholder="Tìm số phòng"
-            value={filters.number}
-            onChange={(e) => setFilters({ ...filters, number: e.target.value })}
-          />
-        </label>
-        <select
-          aria-label="Loại phòng"
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          value={filters.type}
-          onChange={(e) => setFilters({ ...filters, type: e.target.value })}
-        >
-          <option value="">Tất cả loại phòng</option>
-          {types.map((type) => (
-            <option key={type} value={type}>
-              Loại {type}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-5">
-        {Object.entries({ "": { label: "Tất cả" }, ...statuses }).map(
-          ([key, status]) => (
-            <button
-              key={key}
-              aria-pressed={filters.status === key}
-              onClick={() => setFilters({ ...filters, status: key })}
-              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium aria-pressed:border-teal-900 aria-pressed:bg-teal-900 aria-pressed:text-white"
-            >
-              {key && <span className={`size-2 rounded-full ${status.dot}`} />}
-              {status.label}
-              <span className="opacity-75">
-                {filterRooms(rooms, { ...filters, status: key }).length}
-              </span>
-            </button>
-          ),
+    <>
+      <Status status="occupied" />
+      <dl className="summary">
+        <dt>Ngày bắt đầu thuê</dt>
+        <dd>{dateLabel(stay.start)}</dd>
+        <dt>Đơn giá đã chốt</dt>
+        <dd>{money.format(stay.price)}</dd>
+        {stay.reservation && (
+          <>
+            <dt>Phiếu đặt</dt>
+            <dd>#{stay.reservation.id}</dd>
+          </>
         )}
-        <button
-          className="ml-auto flex items-center gap-2 p-2 text-sm text-teal-800"
-          onClick={() => setFilters(initialFilters)}
-        >
-          <RotateCcw size={15} /> Đặt lại
-        </button>
-      </div>
-      {visible.length === 0 && (
-        <p role="status" className="py-16 text-center">
-          Không tìm thấy phòng phù hợp.
-        </p>
-      )}
-      {Object.entries(floors).map(([floor, list]) => (
-        <section key={floor} className="mt-6">
-          <h2 className="mb-3 text-lg font-semibold">Tầng {floor}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
-            {list.map((room) => (
-              <RoomCard key={room.number} room={room} />
-            ))}
-          </div>
+      </dl>
+      <h3>Danh sách khách lưu trú</h3>
+      {stay.guests.map((guest, i) => (
+        <section key={guest.document} className="receipt">
+          <strong>
+            {i + 1}. {guest.name}
+          </strong>{" "}
+          · {guest.type}
+          <p>CCCD / Hộ chiếu · {guest.document}</p>
+          <p>Địa chỉ · {guest.address}</p>
         </section>
       ))}
-    </main>
+      <footer>
+        <button className="btn" onClick={() => window.print()}>
+          <Printer />
+          In phiếu
+        </button>
+        <button className="btn primary" onClick={close}>
+          Hoàn tất
+        </button>
+      </footer>
+    </>
+  );
+}
+
+function Desk({ rooms }) {
+  const [schedule, setSchedule] = useState(() => sampleSchedule(rooms));
+  const [view, setView] = useState("rooms");
+  const [panel, setPanel] = useState(null);
+
+  const [today, setToday] = useState(() => dateAt());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(dateAt()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  function openRoom(room, range) {
+    setPanel({ room, range, step: "room" });
+  }
+  function showBooking(booking) {
+    setPanel({
+      room: rooms.find((r) => r.number === booking.number),
+      step: "detail",
+      booking,
+    });
+  }
+  const room = panel?.room;
+  const booking = panel?.booking;
+  function close() {
+    setPanel(null);
+  }
+  function back() {
+    setPanel({ ...panel, step: booking ? "detail" : "room" });
+  }
+  function save(draft) {
+    const id = draft.id ?? schedule.length + 1;
+    const customerId = customerNumber(draft.guest, schedule);
+    const record = {
+      ...draft,
+      id,
+      customerId,
+      guest: { ...draft.guest, customerId },
+      created: draft.created ?? today,
+    };
+    setSchedule(
+      draft.id
+        ? schedule.map((item) => (item.id === draft.id ? record : item))
+        : [...schedule, record],
+    );
+    showBooking(record);
+  }
+  const initial = booking ?? {
+    ...panel?.range,
+    number: room?.number,
+    count: 1,
+    guest: emptyGuest,
+    deposit: 0,
+    note: "",
+    checkedIn: false,
+  };
+  const details = room
+    ? schedule
+        .filter((r) => r.number === room.number && (!r.end || r.end > today))
+        .sort((a, b) => a.start.localeCompare(b.start))
+    : [];
+  const roomToday = room && roomStatus(room, schedule, today, dateAt(1));
+  const titles = {
+    room: "Chi tiết phòng",
+    book: booking ? "Sửa phiếu đặt" : "Đặt phòng",
+    checkin: "Nhận phòng",
+    detail: booking?.checkedIn
+      ? "Phiếu thuê PT" + booking.id
+      : "Phiếu đặt #" + booking?.id,
+  };
+  const reservations = schedule
+    .flatMap((item) =>
+      item.checkedIn
+        ? item.reservation
+          ? [{ ...item.reservation, received: true }]
+          : []
+        : [item],
+    )
+    .sort((a, b) => b.id - a.id);
+  return (
+    <>
+      <header className="masthead">
+        <div className="wrap topbar">
+          <div className="brand">
+            <ConciergeBell size={27} />
+            Hotel Desk
+          </div>
+          <nav>
+            <button
+              aria-current={view === "rooms" ? "page" : undefined}
+              onClick={() => setView("rooms")}
+            >
+              <LayoutGrid />
+              Sơ đồ phòng
+            </button>
+            <button
+              aria-current={view === "bookings" ? "page" : undefined}
+              onClick={() => setView("bookings")}
+            >
+              <ClipboardList />
+              Phiếu đặt
+            </button>
+          </nav>
+          <div className="profile">
+            <span>LT</span>
+            <div>
+              Lễ tân<small>Dữ liệu mẫu</small>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main className="wrap">
+        <div hidden={view !== "rooms"}>
+          <Board
+            rooms={rooms}
+            today={today}
+            schedule={schedule}
+            openRoom={openRoom}
+          />
+        </div>
+        {view === "bookings" && (
+          <>
+            <div className="pageTitle">
+              <h1>Phiếu đặt phòng</h1>
+              <button className="btn primary" onClick={() => setView("rooms")}>
+                <Plus />
+                Chọn phòng
+              </button>
+            </div>
+            <div className="tableWrap">
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "Mã phiếu",
+                      "Người đặt",
+                      "Phòng",
+                      "Số khách",
+                      "Ngày nhận",
+                      "Ngày trả",
+                      "Ngày lập",
+                      "Ghi chú",
+                      "Tiền cọc",
+                      "Trạng thái",
+                      "",
+                    ].map((label) => (
+                      <th key={label}>{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {reservations.map((entry) => (
+                    <tr key={entry.id}>
+                      <td>#{entry.id}</td>
+                      <td>{entry.guest.name}</td>
+                      <td>{entry.number}</td>
+                      <td>{entry.count}</td>
+                      <td>{dateLabel(entry.start)}</td>
+                      <td>{dateLabel(entry.end)}</td>
+                      <td>{dateLabel(entry.created)}</td>
+                      <td className="note">{entry.note || "—"}</td>
+                      <td>{money.format(entry.deposit)}</td>
+                      <td>{entry.received ? "Đã nhận" : "Chưa nhận phòng"}</td>
+                      <td>
+                        <button
+                          className="link"
+                          onClick={() => showBooking(entry)}
+                        >
+                          Xem phiếu <ChevronRight />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </main>
+      {panel && (
+        <Panel
+          title={titles[panel.step]}
+          room={panel.step === "book" && booking ? null : room}
+          close={close}
+        >
+          {panel.step === "room" && (
+            <>
+              <div className="flex items-center justify-between">
+                <strong>Hôm nay · {dateLabel(today)}</strong>
+                <Status status={roomToday} />
+              </div>
+              <h3>Lịch phòng</h3>
+              {details.length === 0 ? (
+                <p className="muted">Chưa có lượt đặt hoặc thuê phòng.</p>
+              ) : (
+                details.map((entry) => (
+                  <button
+                    key={entry.id}
+                    className="record"
+                    onClick={() => showBooking(entry)}
+                  >
+                    <CalendarDays />
+                    <span>
+                      {entry.guest.name}
+                      <small>
+                        {dateLabel(entry.start)} –{" "}
+                        {entry.end ? dateLabel(entry.end) : "Chưa trả"}
+                      </small>
+                    </span>
+                    <span>{entry.checkedIn ? "Đang thuê" : "Đã đặt"}</span>
+                    <ChevronRight />
+                  </button>
+                ))
+              )}
+              <footer>
+                <button
+                  className="btn"
+                  onClick={() => setPanel({ ...panel, step: "book" })}
+                >
+                  <CalendarDays />
+                  Đặt phòng
+                </button>
+                {roomToday === "available" && initial.start === today && (
+                  <button
+                    className="btn primary"
+                    onClick={() => setPanel({ ...panel, step: "checkin" })}
+                  >
+                    <KeyRound />
+                    Nhận phòng
+                  </button>
+                )}
+              </footer>
+            </>
+          )}
+          {panel.step === "book" && (
+            <BookingForm {...{ initial, rooms, schedule, save, back }} />
+          )}
+          {panel.step === "checkin" && (
+            <CheckInForm {...{ initial, room, schedule, save, back }} />
+          )}
+          {panel.step === "detail" && (
+            <>
+              {booking.checkedIn ? (
+                <StayReceipt stay={booking} close={close} />
+              ) : (
+                <>
+                  <strong>
+                    {booking.received ? "Đã nhận" : "Chưa nhận phòng"}
+                  </strong>
+                  <Summary booking={booking} />
+                </>
+              )}
+              {!booking.checkedIn &&
+                !booking.received &&
+                booking.start >= today && (
+                  <footer>
+                    <button
+                      className="btn"
+                      onClick={() => setPanel({ ...panel, step: "book" })}
+                    >
+                      <Pencil />
+                      Sửa phiếu
+                    </button>
+                    {booking.start === today && (
+                      <button
+                        className="btn primary"
+                        onClick={() => setPanel({ ...panel, step: "checkin" })}
+                      >
+                        <KeyRound />
+                        Nhận phòng
+                      </button>
+                    )}
+                  </footer>
+                )}
+            </>
+          )}
+        </Panel>
+      )}
+    </>
   );
 }
 
@@ -143,28 +389,19 @@ function App() {
       .then(setRooms)
       .catch(() => setFailed(true));
   }, []);
-  return (
-    <>
-      <header className="bg-teal-950 text-white">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 py-4">
-          <Building2 size={25} aria-hidden="true" />
-          <span className="text-xl font-semibold">Hotel Desk</span>
-          <span className="ml-auto text-sm text-teal-100">Dữ liệu mẫu</span>
-        </div>
-      </header>
-      {failed ? (
-        <p role="alert" className="p-8 text-center">
-          Chưa tải được danh sách phòng.{" "}
-          <button className="underline" onClick={() => location.reload()}>
-            Thử lại
-          </button>
-        </p>
-      ) : rooms ? (
-        <RoomBoard rooms={rooms} />
-      ) : (
-        <p className="p-8 text-center">Đang tải phòng…</p>
-      )}
-    </>
+  if (failed)
+    return (
+      <p role="alert" className="p-8 text-center">
+        Chưa tải được danh sách phòng.{" "}
+        <button className="underline" onClick={() => location.reload()}>
+          Thử lại
+        </button>
+      </p>
+    );
+  return rooms ? (
+    <Desk rooms={rooms} />
+  ) : (
+    <p className="p-8 text-center">Đang tải phòng…</p>
   );
 }
 
