@@ -6,50 +6,75 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-Áp dụng phương pháp **từ trên xuống và tăng trưởng** của Chương 8, trang 5–6. Bắt đầu từ công việc lễ tân thực hiện trên trình duyệt. Với mỗi nghiệp vụ, nhóm dựng giao diện trên dữ liệu giả, kiểm tra cùng người dùng rồi thay từng phần giả lập bằng API và SQL Server. Mỗi mốc cần có bản demo, kết quả kiểm thử và danh sách lỗi cần xử lý.
+**Đã hoàn thành giai đoạn 0. Giai đoạn 1 đang thực hiện.** Sơ đồ hiển thị 24 phòng mẫu trên 4 tầng. Lễ tân đã có thể tìm theo số phòng, lọc loại và tình trạng, xem giá và đặt lại bộ lọc. Việc tiếp theo là nối phòng đã chọn với phiếu đặt BM6 và phiếu thuê BM2 trên bản mẫu.
 
-| Mốc | Việc cần làm theo thứ tự | Điều kiện hoàn thành |
+- [x] **Giai đoạn 0 · Khung dự án** — Tạo solution ba lớp, React, Docker Compose, bộ kiểm thử và workflow CI/CD.
+- [ ] **Giai đoạn 1 · Giao diện mẫu** — Hoàn thiện luồng tra cứu → đặt phòng → nhận phòng trên dữ liệu giả lập.
+- [ ] **Giai đoạn 2 · Dữ liệu và phân quyền** — Tạo CSDL bằng migration, nạp dữ liệu ban đầu, đăng nhập và chọn vai trò.
+- [ ] **Giai đoạn 3 · Phòng và khách hàng** — Quản lý phòng, hồ sơ khách, đặt phòng, nhận phòng và nhập Excel.
+- [ ] **Giai đoạn 4 · Dịch vụ và thanh toán** — Ghi dịch vụ, trả phòng, in hóa đơn và xem lịch sử lưu trú.
+- [ ] **Giai đoạn 5 · Báo cáo và quy định** — Tổng hợp doanh thu tháng, quản lý giá và phụ thu theo ngày hiệu lực.
+- [ ] **Giai đoạn 6 · Nghiệm thu và bàn giao** — Kiểm thử toàn hệ thống, phục hồi dữ liệu và kiểm tra hướng dẫn cài đặt.
+
+### Tiêu chí hoàn thành từng giai đoạn
+
+Áp dụng phương pháp **từ trên xuống và tăng trưởng** của Chương 8, trang 5–6. Nhóm thử giao diện sớm, thay từng phần giả lập bằng xử lý thật và kiểm tra lại cùng một tình huống. Khi hoàn thành một giai đoạn, cập nhật checklist ở đây và trong [README](../README.md#lộ-trình), kèm kết quả kiểm thử trong Pull Request.
+
+| Giai đoạn | Công việc và tiêu chí nghiệm thu |
+|---|---|
+| 0 | Mở được solution, build frontend và backend, chạy ba dịch vụ Compose, kiểm tra kết nối SQL và tra cứu phòng qua Nginx. [CI của bản khởi tạo](https://github.com/Abyss139/HotelManagementApp/actions/runs/50124718173) đã đạt cả ba job. |
+| 1 | Tìm phòng 101 trống trên BM3, lập BM6 cho hai khách đến hôm nay, nhận khách từ phiếu đó bằng BM2. Sơ đồ đổi sang “Đang thuê”. Thử trùng lịch và thiếu giấy tờ, kiểm tra dữ liệu nhập được giữ lại khi có lỗi. |
+| 2 | Chốt các đề xuất ở mục 4 trước khi tạo migration. Tạo CSDL khách sạn từ đầu, nạp danh mục và tham số mặc định để các giai đoạn sau có thể tính giá. Với BM9, dùng một tài khoản có hai nhóm để kiểm tra đổi vai trò và truy cập API trái quyền. |
+| 3 | Nối BM1, BM3, BM10, BM7, BM6 và BM2 với SQL Server. Chạy lại tình huống phòng 101 từ hai phiên lễ tân. Chỉ một lượt thuê được ghi, giá và khách được lưu đúng, tải lại trang vẫn thấy trạng thái mới. Kiểm tra thêm khách đến trực tiếp và lô Excel có dòng lỗi. |
+| 4 | Quản lý dịch vụ BM8, đối chiếu từng khoản của BM4 với ví dụ mục 5, xem lại hóa đơn trong BM7. Gộp nhiều phòng, thử nhấn thanh toán hai lần và in lại sau khi đổi giá. |
+| 5 | Thay đổi quy định QĐ6 và kiểm tra ngày hiệu lực. Đối chiếu BM5 với chi tiết hóa đơn, lập lại cùng kỳ và thử tháng có doanh thu bằng 0. |
+| 6 | Chạy các ca mục 7, đo hiệu năng, thử hủy và phục hồi trên bản sao. Một thành viên khác làm theo README từ bản clone mới và thực hiện trọn luồng nhận phòng đến báo cáo. |
+
+### Kiến trúc và triển khai
+
+[Solution .NET 10](../HotelManagementApp.slnx) gồm ba project ứng dụng và hai project kiểm thử. Theo chương 3 của báo cáo, React và controller thuộc lớp giao diện, BUS xử lý nghiệp vụ và DAL truy cập dữ liệu.
+
+| Thành phần | Hiện đã có | Phần cần triển khai |
 |---|---|---|
-| 1. Thử giao diện tại quầy | Dựng React + Tailwind, thống nhất dữ liệu vào/ra cho BM3 → BM6 → BM2. Giả lập quyền lễ tân, danh sách khách và lịch phòng. | Tìm phòng 101, đặt rồi nhận phòng ngay trên bản mẫu. Thử trường hợp trùng lịch và thiếu giấy tờ. Ghi nhận số thao tác và lỗi nhập liệu. |
-| 2. Kết nối dữ liệu và phân quyền | Tạo solution ASP.NET Core, chốt các quyết định ở mục 4, tạo migration và dữ liệu mẫu. Nối đăng nhập, chọn nhóm BM9, danh mục BM1, BM8, quy định QĐ6 và sơ đồ BM3 với API. | Tạo được CSDL từ đầu. Đổi nhóm làm thay đổi quyền. Lọc phòng theo giá và trạng thái, đổi giá đúng ngày hiệu lực. |
-| 3. Đặt và nhận phòng | Nối hồ sơ BM10, tìm khách BM7, đặt phòng BM6, nhận phòng BM2 và nhập Excel với API. Kiểm tra lịch ngay trước khi ghi. | Cả khách đến trực tiếp và khách đặt trước đều nhận được phòng. Hai phiên cùng nhận phòng 101 chỉ tạo một lượt thuê. Tải lại trang vẫn thấy đúng trạng thái. |
-| 4. Lưu trú và thu tiền | Ghi dịch vụ, tính và in BM4, hoàn thiện lịch sử BM7, xử lý trả phòng. | Đối chiếu được từng khoản ở mục 5. In lại hóa đơn nhiều phòng sau khi đổi giá vẫn ra đúng số tiền cũ. |
-| 5. Báo cáo và bàn giao | Tổng hợp, lưu, in BM5. Hoàn thiện hủy, phục hồi, kiểm thử phân quyền, hiệu năng và bản in. | Chạy trọn kịch bản mục 7 trên CSDL thử nghiệm, ghi lại thời gian và kết quả đối chiếu. |
+| [React và Tailwind](../client/src/) | Sơ đồ, thẻ phòng và bộ lọc tại trình duyệt | Lọc theo thời gian và giá, biểu mẫu giao dịch, bản in |
+| [ASP.NET Core Web API](../src/HotelManagementApp.Api/) | Controller tra cứu phòng, kiểm tra kết nối và OpenAPI | Xác thực, kiểm tra quyền, nhận dữ liệu và trả lỗi theo trường |
+| [BUS](../src/HotelManagementApp.BUS/) | `RoomSearch` lọc loại phòng qua hợp đồng `IRoomCatalog` | Kiểm tra lịch, điều phối giao dịch, dùng chung hàm tính tiền cho xem trước và chốt hóa đơn |
+| [DAL](../src/HotelManagementApp.DAL/) | `DemoRoomCatalog` đọc JSON, `HotelDbContext` kiểm tra kết nối SQL khi có cấu hình | Ánh xạ bảng, tạo migration, triển khai truy vấn và giao dịch bằng EF Core |
 
-**Mốc 1 và 3 dùng cùng một tình huống demo.** Đầu ca, phòng 101 trống. Lễ tân đặt cho hai khách đến hôm nay, nhận khách từ đúng phiếu và quay lại sơ đồ. Mốc 1 kiểm tra cách sử dụng. Mốc 3 kiểm tra thêm việc lưu giá, liên kết khách, trạng thái phiếu đặt và kết quả nhìn thấy từ máy lễ tân thứ hai.
+Khi chạy `npm run dev:mock`, Vite phục vụ trực tiếp [dữ liệu phòng mẫu](../src/HotelManagementApp.DAL/Data/rooms.json). Khi chạy `npm run dev`, Vite chuyển tiếp `/api` tới cổng 5080 của ASP.NET Core. Cả hai chế độ cùng dùng một bộ dữ liệu để đối chiếu kết quả.
 
-### Kiến trúc ba lớp và công cụ phát triển
-
-Nhân viên mở ứng dụng trên trình duyệt. Tại máy phát triển, Node.js và npm chạy Vite để phát triển và đóng gói giao diện React. Visual Studio chạy ASP.NET Core Web API bằng C# trên .NET 10. Trong Docker Compose, Nginx phục vụ bản dựng React và chuyển tiếp `/api` đến ASP.NET Core.
+**Sơ đồ chạy bằng [Docker Compose](../compose.yaml)**
 
 ```mermaid
 flowchart LR
-    UI["Trình duyệt · React + Tailwind"] -->|JSON| API["ASP.NET Core Web API"]
-    API --> BUS["Dịch vụ nghiệp vụ"]
-    BUS --> DAL["Repository · EF Core"]
-    DAL --> DB[("SQL Server")]
+    Browser["Trình duyệt"] -->|"localhost:8080"| Web
+    subgraph Compose["Docker Compose"]
+        Web["client · Nginx và bản dựng React"] -->|"/api/"| Api["api · ASP.NET Core"]
+        Api -->|"Tra cứu phòng"| Demo["DemoRoomCatalog · rooms.json"]
+        Api -->|"Kiểm tra kết nối"| Db[("db · SQL Server Developer")]
+        Db --> Volume[("Volume sql-data")]
+    end
 ```
 
-Theo chương 3 của báo cáo, React và controller tiếp nhận yêu cầu thuộc lớp giao diện, BUS xử lý nghiệp vụ, DAL truy cập dữ liệu. Ba lớp này được tổ chức thành các thành phần sau.
-
-| Project | Thành phần | Trách nhiệm |
-|---|---|---|
-| `client/` | React, Tailwind CSS, Vite, CSS in | Tổ chức theo nghiệp vụ, dùng chung thẻ phòng, ô tìm khách và bảng tiền. Tách hàm gọi API khỏi component để đổi từ dữ liệu giả sang dữ liệu thật. |
-| `HotelManagementApp.Api` | ASP.NET Core Web API, controllers, DTO | Nhận yêu cầu HTTP, kiểm tra định dạng và phiên đăng nhập, gọi dịch vụ, trả JSON và lỗi theo trường. |
-| `HotelManagementApp.BUS` | DTO, dịch vụ nghiệp vụ, hợp đồng repository | Kiểm tra quyền, lịch phòng, quy định và giá. Tính tiền, lập báo cáo, xác định phạm vi giao dịch. |
-| `HotelManagementApp.DAL` | EF Core SQL Server, DbContext, cấu hình bảng, migrations, repository | Cài đặt hợp đồng của BUS, truy vấn, khóa dữ liệu và thực hiện giao dịch SQL. |
-
-Tạo `HotelManagementApp.slnx` tại gốc repo. Trong `src/`, tạo project **ASP.NET Core Web API** với controllers và HTTPS, đặt làm startup project. Thêm BUS và DAL theo mẫu **Class Library**. DAL tham chiếu BUS để triển khai các hợp đồng dữ liệu. API tham chiếu BUS và DAL, đăng ký dịch vụ và repository trong `Program.cs`. Controller gọi dịch vụ qua các hợp đồng. Khi xem trước và khi ghi hóa đơn, gọi cùng một hàm tính tiền phía máy chủ.
-
-**Khung dự án hiện tại.** Vite chuyển tiếp `/api` tới cổng HTTP 5080 trên máy phát triển. Chế độ `npm run dev:mock` đọc cùng tệp phòng mẫu với DAL. Trong [README](../README.md) có hướng dẫn chạy từng chế độ và kiểm tra kết nối SQL Server. Mốc 2 sẽ bổ sung migration trong DAL, dữ liệu khởi tạo và tài khoản thử yêu cầu đổi mật khẩu.
+Hiện tại, API kiểm tra kết nối tới `master`. Giai đoạn 2 sẽ tạo CSDL riêng cho khách sạn và chạy migration tại đó. Giai đoạn 3 sẽ chuyển tra cứu phòng sang repository EF Core và đối chiếu kết quả với dữ liệu trong CSDL.
 
 ### Giao tiếp giữa giao diện và API
 
-Các đường dẫn dưới đây là hợp đồng dự kiến cho luồng chính. Phần giả lập và API thật dùng cùng định dạng. Ngày nhận, trả dùng `YYYY-MM-DD`, tiền tính theo đồng và mã giấy tờ dùng chuỗi để giữ số 0 đầu.
+**Đã triển khai trong ASP.NET Core**
+
+| Đường dẫn | Kết quả |
+|---|---|
+| `GET /api/rooms` | Trả danh sách phòng mẫu với `number`, `type`, `price`, `status`. API hỗ trợ lọc loại bằng `?type=A`. Giao diện hiện tải cả danh sách và lọc tại trình duyệt. |
+| `GET /api/health` | Trả `rooms: demo` và `database: disabled` hoặc `connected`. Nếu đã cấu hình SQL nhưng kết nối thất bại, trả HTTP 503. |
+| `GET /openapi/v1.json` | Mô tả API khi chạy trực tiếp ASP.NET Core trong môi trường Development. |
+
+**Hợp đồng dự kiến cho các giai đoạn tiếp theo**
+
+Ngày nhận, trả dùng `YYYY-MM-DD`, tiền tính theo đồng và mã giấy tờ dùng chuỗi để giữ số 0 đầu.
 
 | Thao tác | API đề xuất | Dữ liệu và phản hồi cần kiểm tra |
 |---|---|---|
-| Tìm phòng BM3 | `GET /api/rooms` | Lọc theo khoảng ngày, loại, giá và trạng thái. Mỗi kết quả có mã phòng, tên phòng, giá, tình trạng hiện tại và khả năng đặt theo lịch. |
+| Mở rộng tra cứu BM3 | `GET /api/rooms` | Lọc theo khoảng ngày, loại, giá và trạng thái. Mỗi kết quả có mã phòng, tên phòng, giá, tình trạng hiện tại và khả năng đặt theo lịch. |
 | Lập hoặc sửa BM6 | `POST /api/reservations`, `PUT /api/reservations/{id}` | Gửi phòng, khách đại diện, ngày, số khách và cọc. Trả mã phiếu cùng trạng thái hoặc báo xung đột lịch. |
 | Nhận phòng BM2 | `POST /api/stays` | Gửi phòng, ngày, danh sách khách và mã đặt nếu có. Trả mã thuê và đơn giá đã chốt. Tải lại sơ đồ sau khi thành công. |
 | Ghi dịch vụ | `POST /api/stays/{id}/services` | Gửi mã dịch vụ và số lượng. Máy chủ chốt giá, trả thành tiền. |
@@ -62,7 +87,14 @@ Khi API báo lỗi nhập liệu (400), giữ dữ liệu và đánh dấu trư�
 
 Theo Chương 8, trang 8–9, nhóm thống nhất cách đặt tên, bố cục và chú thích. Đặt tên component React, lớp và phương thức C# theo PascalCase, biến cục bộ và thuộc tính JSON theo camelCase. Mỗi dịch vụ phụ trách một nhóm nghiệp vụ. Ghi rõ đầu vào, đầu ra và tình huống lỗi cho các phép tính, cập nhật chú thích khi thay đổi quy định. Trước mỗi lần tích hợp, chạy lại ca kiểm thử liên quan và ghi kết quả.
 
-## 2. Màn hình và luồng thao tác
+### Quy trình Git và CI/CD
+
+1. Mỗi thành viên làm việc trên nhánh cá nhân. Chia commit theo công việc, ví dụ `feat: lập phiếu đặt phòng BM6`, `fix: chặn trùng lịch khi sửa phiếu` hoặc `test: kiểm tra ngày nhận và trả liền kề`.
+2. Push nhánh lên GitHub và mở Pull Request vào `main`. Ghi rõ BM/QĐ liên quan, cách kiểm tra và kết quả. Đính kèm ảnh khi thay đổi màn hình và hướng dẫn migration khi thay đổi lược đồ.
+3. [CI](../.github/workflows/ci.yml) chạy khi push nhánh phát triển hoặc cập nhật Pull Request vào `main`. Kiểm tra cả ba job ở mục 7, xử lý lỗi và nhờ thành viên khác review trước khi merge.
+4. Khi `main` được cập nhật, [CD](../.github/workflows/cd.yml) gọi lại CI. Nếu đạt, workflow phát hành hai image API và client lên GitHub Container Registry, gắn cùng mã SHA của commit. Việc triển khai lên máy chủ là bước riêng khi nhóm có môi trường đích.
+
+## 2. Màn hình và luồng thao tác dự kiến
 
 Áp dụng bài giảng *Thiết kế giao diện* trang 7–18, 20–25, 31–34 và ví dụ đặt phòng trong *Thiết kế giao diện với AI* trang 27–31. Mỗi màn hình có tiêu đề, vùng nhập, nút thao tác và kết quả. Các công việc chính cách màn hình đầu tối đa ba thao tác điều hướng.
 
@@ -138,11 +170,13 @@ Các quyền bổ sung cần có mã chức năng riêng. Gán quyền quản l�
 - Dùng BCrypt theo chương 3, cookie xác thực, kiểm tra trạng thái khóa và cờ đổi mật khẩu. Kiểm tra quyền tại máy chủ cho cả URL trực tiếp và thao tác ghi. Khi đổi nhóm hoặc thu hồi quyền, kiểm tra lại quyền trước yêu cầu tiếp theo.
 - Ghi người dùng, thao tác, đối tượng, thời gian vào nhật ký. Giữ ổn định tên đăng nhập đã liên kết với hóa đơn. Chặn xóa hóa đơn, phòng đang thuê và loại phòng có phòng tham chiếu.
 - Theo mục 2.1.3.2, đề xuất chỉ hủy thật sự phiếu thuê lập nhầm khi có quyền riêng, chưa có hóa đơn và đã xử lý các phát sinh. Sao lưu trước khi hủy, ghi nhật ký, xóa chi tiết và phiếu, khôi phục trạng thái phòng và phiếu đặt liên quan trong cùng giao dịch. Chặn hủy nếu còn dịch vụ chưa xử lý.
-- Phục hồi phiếu, hóa đơn và báo cáo bằng cách khôi phục bản sao lưu sang CSDL riêng, kiểm tra khóa và đối chiếu với dữ liệu hiện tại trước khi phục hồi phần thiếu. Thử quy trình trên dữ liệu mẫu ở mốc 5.
+- Phục hồi phiếu, hóa đơn và báo cáo bằng cách khôi phục bản sao lưu sang CSDL riêng, kiểm tra khóa và đối chiếu với dữ liệu hiện tại trước khi phục hồi phần thiếu. Thử quy trình trên dữ liệu mẫu ở giai đoạn 6.
 
 ## 4. Thiết kế dữ liệu và ràng buộc
 
 Mục 3.1 ghi 22 bảng. Sơ đồ 4.2, danh sách 4.3 và mô tả 4.4.1–4.4.21 cùng xác định **21 bảng gốc**. Dùng đúng tên bảng ở chương 4, kể cả `CT_KHACHHANG` mà thuật toán chương 2 gọi là KHACHHANG.
+
+**Trạng thái dữ liệu.** 21 bảng dưới đây thuộc thiết kế gốc. Giai đoạn 2 cần xác nhận các thay đổi ở cuối bảng, đặc biệt là đề xuất thêm `LICHGIAPHONG`, trước khi tạo migration đầu tiên trong DAL.
 
 | Nhóm | Bảng gốc | Quan hệ và ràng buộc cần triển khai |
 |---|---|---|
@@ -208,13 +242,23 @@ Chặn ngày thanh toán trước ngày bắt đầu. Dùng kiểu decimal, đ�
 
 ## 7. Kiểm thử và nghiệm thu
 
+### Phạm vi kiểm thử hiện tại
+
+| Job CI | Công cụ và ca kiểm thử đã có | Phạm vi |
+|---|---|---|
+| `frontend` | ESLint, Prettier, [2 ca Vitest](../client/src/rooms.test.js), Vite build | Kết hợp ba bộ lọc và đặt lại danh sách phòng |
+| `backend` | Build Release, xUnit với [4 ca đơn vị](../tests/UnitTests/RoomSearchTests.cs) và [2 ca tích hợp](../tests/IntegrationTests/RoomsApiTests.cs) | Lọc loại phòng với dữ liệu biên, kiểm tra kết quả API loại A và phản hồi health |
+| `compose` | Khởi động các container, kiểm tra SQL qua `/api/health`, chạy [1 ca Playwright](../tests/E2ETests/rooms.spec.js) qua Nginx | Xem 24 phòng, tìm phòng 101, lọc đến khi rỗng rồi đặt lại |
+
+### Kế hoạch mở rộng theo Chương 9
+
 Áp dụng tiến trình của Chương 9, trang 10–19. Với từng ca, lưu mã BM/QĐ, dữ liệu đầu vào, bước thực hiện, kết quả mong đợi, kết quả thực tế, phiên bản kiểm tra và trạng thái đạt hoặc lỗi. Sau khi sửa, chạy lại ca bị lỗi và các nghiệp vụ dùng chung dữ liệu.
 
 | Cấp kiểm thử | Nội dung kiểm tra | Thời điểm |
 |---|---|---|
 | Đơn vị | Kiểm tra nhánh xử lý và giá trị biên trong BUS, như 0, 1, 3, 4 khách khi giới hạn là 3, ngày trả bằng ngày nhận và tổng doanh thu bằng 0. | Khi viết từng quy tắc |
 | Tích hợp | Gọi API với SQL Server thử nghiệm. Kiểm tra khóa, rollback khi lỗi giữa giao dịch và quyền của từng nhóm. | Khi thay phần giả lập bằng API |
-| Hệ thống | Chạy luồng từ trình duyệt đến hóa đơn và BM5, kiểm tra hai phiên đồng thời, quyền truy cập, hiệu năng và bản in. | Cuối mỗi mốc có luồng hoàn chỉnh |
+| Hệ thống | Chạy luồng từ trình duyệt đến hóa đơn và BM5, kiểm tra hai phiên đồng thời, quyền truy cập, hiệu năng và bản in. | Cuối mỗi giai đoạn có luồng hoàn chỉnh |
 | Chấp nhận | Người đóng vai lễ tân và quản lý làm theo tình huống tại quầy, đối chiếu biểu mẫu, số tiền và báo cáo với kết quả dự kiến. | Khi demo và trước bàn giao |
 
 ### Các tình huống cần chạy

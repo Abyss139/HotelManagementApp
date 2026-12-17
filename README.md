@@ -136,10 +136,12 @@ Thành viên phát triển trên nhánh cá nhân, push rồi mở Pull Request 
 
 ## Lộ trình
 
-- [x] Đối chiếu báo cáo, thiết kế màn hình, dữ liệu và kịch bản nghiệm thu.
-- [x] Tạo khung ba lớp, sơ đồ phòng mẫu, kiểm thử và cấu hình CI/CD.
-- [ ] **Mốc 1** — Bổ sung luồng đặt và nhận phòng trên giao diện mẫu.
-- [ ] **Mốc 2** — Kết nối API, SQL Server, phân quyền, danh mục và quy định.
-- [ ] **Mốc 3** — Lưu hồ sơ khách, phiếu đặt và phiếu thuê, kiểm tra trùng lịch và nhập Excel.
-- [ ] **Mốc 4** — Ghi dịch vụ, thanh toán, in hóa đơn và tra cứu lịch sử.
-- [ ] **Mốc 5** — Lập báo cáo, kiểm thử toàn hệ thống và bàn giao.
+- [x] **Giai đoạn 0 · Khung dự án** — Tạo solution ba lớp, React, Docker Compose, bộ kiểm thử và workflow CI/CD.
+- [ ] **Giai đoạn 1 · Giao diện mẫu** — Hoàn thiện luồng tra cứu → đặt phòng → nhận phòng trên dữ liệu giả lập.
+- [ ] **Giai đoạn 2 · Dữ liệu và phân quyền** — Tạo CSDL bằng migration, nạp dữ liệu ban đầu, đăng nhập và chọn vai trò.
+- [ ] **Giai đoạn 3 · Phòng và khách hàng** — Quản lý phòng, hồ sơ khách, đặt phòng, nhận phòng và nhập Excel.
+- [ ] **Giai đoạn 4 · Dịch vụ và thanh toán** — Ghi dịch vụ, trả phòng, in hóa đơn và xem lịch sử lưu trú.
+- [ ] **Giai đoạn 5 · Báo cáo và quy định** — Tổng hợp doanh thu tháng, quản lý giá và phụ thu theo ngày hiệu lực.
+- [ ] **Giai đoạn 6 · Nghiệm thu và bàn giao** — Kiểm thử toàn hệ thống, phục hồi dữ liệu và kiểm tra hướng dẫn cài đặt.
+
+Xem [tiêu chí hoàn thành từng giai đoạn](docs/KeHoachThietKe.md#tiêu-chí-hoàn-thành-từng-giai-đoạn) để đối chiếu khi review Pull Request.
