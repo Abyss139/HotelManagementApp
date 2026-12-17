@@ -8,27 +8,115 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 **Đã hoàn thành giai đoạn 0. Giai đoạn 1 đang thực hiện.** Sơ đồ hiển thị 24 phòng mẫu trên 4 tầng. Lễ tân đã có thể tìm theo số phòng, lọc loại và tình trạng, xem giá và đặt lại bộ lọc. Việc tiếp theo là nối phòng đã chọn với phiếu đặt BM6 và phiếu thuê BM2 trên bản mẫu.
 
-- [x] **Giai đoạn 0 · Khung dự án** — Tạo solution ba lớp, React, Docker Compose, bộ kiểm thử và workflow CI/CD.
-- [ ] **Giai đoạn 1 · Giao diện mẫu** — Hoàn thiện luồng tra cứu → đặt phòng → nhận phòng trên dữ liệu giả lập.
-- [ ] **Giai đoạn 2 · Dữ liệu và phân quyền** — Tạo CSDL bằng migration, nạp dữ liệu ban đầu, đăng nhập và chọn vai trò.
-- [ ] **Giai đoạn 3 · Phòng và khách hàng** — Quản lý phòng, hồ sơ khách, đặt phòng, nhận phòng và nhập Excel.
-- [ ] **Giai đoạn 4 · Dịch vụ và thanh toán** — Ghi dịch vụ, trả phòng, in hóa đơn và xem lịch sử lưu trú.
-- [ ] **Giai đoạn 5 · Báo cáo và quy định** — Tổng hợp doanh thu tháng, quản lý giá và phụ thu theo ngày hiệu lực.
-- [ ] **Giai đoạn 6 · Nghiệm thu và bàn giao** — Kiểm thử toàn hệ thống, phục hồi dữ liệu và kiểm tra hướng dẫn cài đặt.
+| Giai đoạn | Đã xong | Trạng thái |
+|---|---:|---|
+| 0 · Khung dự án | 8/8 | Hoàn thành |
+| 1 · Giao diện mẫu | 2/9 | Đang thực hiện |
+| 2 · Dữ liệu và phân quyền | 0/10 | Chưa bắt đầu |
+| 3 · Phòng và khách hàng | 0/10 | Chưa bắt đầu |
+| 4 · Dịch vụ và thanh toán | 0/8 | Chưa bắt đầu |
+| 5 · Báo cáo và quy định | 0/7 | Chưa bắt đầu |
+| 6 · Nghiệm thu và bàn giao | 0/9 | Chưa bắt đầu |
 
 ### Tiêu chí hoàn thành từng giai đoạn
 
-Áp dụng phương pháp **từ trên xuống và tăng trưởng** của Chương 8, trang 5–6. Nhóm thử giao diện sớm, thay từng phần giả lập bằng xử lý thật và kiểm tra lại cùng một tình huống. Khi hoàn thành một giai đoạn, cập nhật checklist ở đây và trong [README](../README.md#lộ-trình), kèm kết quả kiểm thử trong Pull Request.
+Theo phương pháp **từ trên xuống và tăng trưởng** ở Chương 8, nhóm thử giao diện sớm, thay từng phần giả lập bằng xử lý thật và kiểm tra lại cùng một tình huống. Mỗi ô tương ứng một đầu việc. Khi đã kiểm tra được kết quả, đánh dấu `[x]` và cập nhật số việc đã xong ở bảng trên. Dùng mã đầu việc để phân công và ghi nhận lỗi, ví dụ `1.6` cho phần kiểm tra trùng lịch trên bản mẫu.
 
-| Giai đoạn | Công việc và tiêu chí nghiệm thu |
-|---|---|
-| 0 | Mở được solution, build frontend và backend, chạy ba dịch vụ Compose, kiểm tra kết nối SQL và tra cứu phòng qua Nginx. [CI của bản khởi tạo](https://github.com/Abyss139/HotelManagementApp/actions/runs/50124718173) đã đạt cả ba job. |
-| 1 | Tìm phòng 101 trống trên BM3, lập BM6 cho hai khách đến hôm nay, nhận khách từ phiếu đó bằng BM2. Sơ đồ đổi sang “Đang thuê”. Thử trùng lịch và thiếu giấy tờ, kiểm tra dữ liệu nhập được giữ lại khi có lỗi. |
-| 2 | Chốt các đề xuất ở mục 4 trước khi tạo migration. Tạo CSDL khách sạn từ đầu, nạp danh mục và tham số mặc định để các giai đoạn sau có thể tính giá. Với BM9, dùng một tài khoản có hai nhóm để kiểm tra đổi vai trò và truy cập API trái quyền. |
-| 3 | Nối BM1, BM3, BM10, BM7, BM6 và BM2 với SQL Server. Chạy lại tình huống phòng 101 từ hai phiên lễ tân. Chỉ một lượt thuê được ghi, giá và khách được lưu đúng, tải lại trang vẫn thấy trạng thái mới. Kiểm tra thêm khách đến trực tiếp và lô Excel có dòng lỗi. |
-| 4 | Quản lý dịch vụ BM8, đối chiếu từng khoản của BM4 với ví dụ mục 5, xem lại hóa đơn trong BM7. Gộp nhiều phòng, thử nhấn thanh toán hai lần và in lại sau khi đổi giá. |
-| 5 | Thay đổi quy định QĐ6 và kiểm tra ngày hiệu lực. Đối chiếu BM5 với chi tiết hóa đơn, lập lại cùng kỳ và thử tháng có doanh thu bằng 0. |
-| 6 | Chạy các ca mục 7, đo hiệu năng, thử hủy và phục hồi trên bản sao. Một thành viên khác làm theo README từ bản clone mới và thực hiện trọn luồng nhận phòng đến báo cáo. |
+#### 0. Khung dự án
+
+- [x] **0.1** Tạo [solution .NET 10](../HotelManagementApp.slnx) gồm API, BUS, DAL và hai project kiểm thử.
+- [x] **0.2** Cấu hình React, Vite và Tailwind CSS. Chạy được cả giao diện giả lập và giao diện gọi API.
+- [x] **0.3** Cho `GET /api/rooms` đọc danh mục mẫu qua `RoomSearch` và `DemoRoomCatalog`, hỗ trợ lọc theo loại.
+- [x] **0.4** Thêm `GET /api/health` để kiểm tra kết nối SQL Server và mở đặc tả OpenAPI trong môi trường phát triển.
+- [x] **0.5** Chạy ba dịch vụ Compose, kiểm tra Nginx chuyển tiếp yêu cầu đến API và API kết nối được SQL Server.
+- [x] **0.6** Chạy thành công xUnit, Vitest và Playwright cho luồng tra cứu mẫu.
+- [x] **0.7** Cấu hình CI cho nhánh phát triển và Pull Request, kiểm tra cả ba job trên GitHub Actions.
+- [x] **0.8** Cấu hình workflow CD để phát hành hai image lên GHCR khi CI trên `main` đạt.
+
+**Nghiệm thu** — [CI của bản khởi tạo](https://github.com/Abyss139/HotelManagementApp/actions/runs/50124718173) đã đạt cả ba job. Việc kiểm tra image sau lần phát hành trên `main` thuộc giai đoạn 6.
+
+#### 1. Giao diện mẫu
+
+- [x] **1.1** Hiển thị 24 phòng mẫu theo 4 tầng, mỗi thẻ có số phòng, loại, đơn giá và nhãn trạng thái (BM3).
+- [x] **1.2** Kết hợp bộ lọc số phòng, loại, tình trạng. Hiện thông báo khi rỗng và khôi phục đủ 24 phòng khi đặt lại.
+- [ ] **1.3** Bổ sung bộ lọc khoảng giá, ngày nhận và ngày trả. Dùng lịch mẫu để phân biệt phòng trống hiện tại và phòng có thể đặt trong khoảng đã chọn.
+- [ ] **1.4** Cho chuyển giữa thẻ và bảng BM3, giữ bộ lọc khi mở chi tiết rồi quay lại.
+- [ ] **1.5** Mở BM6 từ phòng đã chọn, điền sẵn phòng và ngày, cho nhập số khách, người đặt, giấy tờ, điện thoại, cọc và ghi chú.
+- [ ] **1.6** Hiện tóm tắt trước khi lưu BM6. Cho sửa phiếu mẫu hợp lệ và báo trùng lịch ngay trên biểu mẫu.
+- [ ] **1.7** Mở BM2 từ phiếu đặt hoặc từ phòng trống. Cho tìm khách mẫu, thêm người ở cùng và hiển thị số khách so với giới hạn.
+- [ ] **1.8** Báo lỗi thiếu giấy tờ, trùng giấy tờ hoặc vượt số khách tại đúng dòng, giữ lại dữ liệu đã nhập.
+- [ ] **1.9** Cập nhật sơ đồ và trạng thái phiếu đặt sau khi xác nhận nhận phòng. Chạy Playwright cho luồng BM3 → BM6 → BM2.
+
+**Nghiệm thu** — Đặt phòng 101 cho hai khách đến hôm nay, nhận khách từ đúng phiếu và thấy phòng chuyển sang “Đang thuê”. Thử lại với lịch trùng và một khách thiếu giấy tờ.
+
+#### 2. Dữ liệu và phân quyền
+
+- [ ] **2.1** Đối chiếu 21 bảng gốc với mục 4. Ghi quyết định về lịch giá, khóa phụ thu, ngày trả dự kiến và loại phòng tại thời điểm nhận.
+- [ ] **2.2** Tạo CSDL khách sạn riêng cho môi trường phát triển và cấu hình API kết nối đúng CSDL.
+- [ ] **2.3** Ánh xạ các bảng vào EF Core, khai báo khóa, quan hệ, kiểu tiền và ràng buộc dữ liệu theo thiết kế đã chốt.
+- [ ] **2.4** Tạo migration đầu tiên trong DAL, chạy thử từ CSDL trống và kiểm tra chạy lại an toàn.
+- [ ] **2.5** Nạp loại phòng, giá A/B/C, loại khách, hệ số, phụ thu và giới hạn khách mặc định. Kiểm tra nạp lại không tạo bản ghi trùng.
+- [ ] **2.6** Nạp nhóm, chức năng và quyền ban đầu theo mục 3. Tạo tài khoản thử thuộc hai nhóm.
+- [ ] **2.7** Thực hiện đăng nhập, đăng xuất, băm mật khẩu bằng BCrypt và yêu cầu đổi mật khẩu lần đầu.
+- [ ] **2.8** Xây màn hình BM9 để tạo, khóa tài khoản, gán nhóm và cấp hoặc thu hồi quyền.
+- [ ] **2.9** Áp dụng đúng một vai trò cho từng phiên, cập nhật menu và kiểm tra quyền ở API khi chuyển vai trò.
+- [ ] **2.10** Ghi nhật ký người thao tác, đối tượng và thời điểm. Kiểm thử truy cập trái quyền, khóa tài khoản và thu hồi quyền.
+
+**Nghiệm thu** — Dựng CSDL từ đầu, đăng nhập cùng tài khoản với hai vai trò và xác minh API từ chối thao tác ngoài quyền của vai trò đang chọn.
+
+#### 3. Phòng và khách hàng
+
+- [ ] **3.1** Lưu danh mục phòng BM1 theo lô. Kiểm tra trùng số phòng, loại phòng đang áp dụng và hoàn tác khi một dòng sai.
+- [ ] **3.2** Thay `DemoRoomCatalog` bằng truy vấn EF Core cho BM3. Đối chiếu giá và tình trạng hiển thị với CSDL.
+- [ ] **3.3** Thêm và sửa hồ sơ BM10, kiểm tra trường bắt buộc và bảo toàn mã khách hàng.
+- [ ] **3.4** Tìm khách BM7 theo mã, tên, giấy tờ hoặc điện thoại. Phân trang và sắp xếp lượt ở mới nhất trước.
+- [ ] **3.5** Kiểm tra lịch của cả phiếu đặt và lượt thuê. Thử đặt liền ngày trả, đặt chồng lịch và sửa chính phiếu đang xét.
+- [ ] **3.6** Lưu và sửa BM6 theo QĐ7. Xác nhận phiếu đã nhận hoặc quá ngày nhận bị chặn sửa.
+- [ ] **3.7** Nhận khách trực tiếp bằng BM2, lưu khách cùng phòng, chốt giá và đổi trạng thái trong một giao dịch.
+- [ ] **3.8** Nhận khách từ BM6, liên kết mã đặt với đúng một phiếu thuê, giữ cọc để đối chiếu khi trả phòng.
+- [ ] **3.9** Nhập BM2 từ Excel, hiển thị dòng lỗi và xem trước. Thử một lô hợp lệ và một lô có dòng sai.
+- [ ] **3.10** Chạy hai phiên đồng thời đặt hoặc nhận cùng phòng. Kiểm tra lỗi 409, dữ liệu sau khi tải lại và khả năng chọn phòng khác.
+
+**Nghiệm thu** — Lặp lại tình huống phòng 101 từ giai đoạn 1 trên hai máy. Chỉ một lượt thuê được tạo và cả hai máy thấy đúng trạng thái sau khi tải lại.
+
+#### 4. Dịch vụ và thanh toán
+
+- [ ] **4.1** Thêm, sửa, ngừng cung cấp dịch vụ BM8. Chỉ cho chọn dịch vụ đang cung cấp khi ghi phát sinh.
+- [ ] **4.2** Ghi từng lần dùng dịch vụ cho phiếu đang thuê. Lưu thời điểm, số lượng, đơn giá và thành tiền tại lúc ghi.
+- [ ] **4.3** Tính số ngày thuê, phụ thu theo số khách và hệ số khách cao nhất. Viết kiểm thử cho trả cùng ngày, khách thứ ba và phòng có khách nước ngoài.
+- [ ] **4.4** Xem trước BM4 bằng hàm tính tiền dùng chung. Tách tiền phòng, phụ thu, dịch vụ, cọc và số còn phải thu.
+- [ ] **4.5** Gộp nhiều phòng trên một hóa đơn. Đối chiếu số tiền khi mỗi phòng có nhiều khách và nhiều lần dùng dịch vụ.
+- [ ] **4.6** Chốt hóa đơn, chi tiết, phiếu thuê và tình trạng phòng trong một giao dịch. Thử nhấn hai lần và ghi dịch vụ khi đang thanh toán.
+- [ ] **4.7** In và in lại BM4 từ số liệu đã chốt sau khi đổi giá. Kiểm tra bản in nhiều trang.
+- [ ] **4.8** Hiển thị ngày trả, trạng thái và mã hóa đơn trên BM7. Kiểm tra tổng tiền khi một hóa đơn có nhiều phòng.
+
+**Nghiệm thu** — Đối chiếu ví dụ ở mục 5. Phòng A còn thu 502.500 đ. Khi gộp thêm phòng B như mục 7, tổng còn thu là 672.500 đ.
+
+#### 5. Báo cáo và quy định
+
+- [ ] **5.1** Quản lý loại phòng và giá theo ngày hiệu lực. Kiểm tra giá mới đúng ngày và phiếu thuê cũ vẫn giữ giá chốt.
+- [ ] **5.2** Quản lý loại khách, hệ số và giới hạn khách. Thử cập nhật hồ sơ có loại khách đã ngừng nhận.
+- [ ] **5.3** Thay đổi phụ thu QĐ6 theo thứ tự khách và ngày áp dụng. Kiểm tra trùng dòng, tỷ lệ ngoài miền và sửa mức đã có hiệu lực.
+- [ ] **5.4** Hiển thị giá trị cũ, giá trị mới, đơn vị và lỗi tại trường nhập. Kiểm tra quyền thay đổi từng danh mục.
+- [ ] **5.5** Tổng hợp BM5 theo tháng thanh toán và loại phòng đã chốt. Đối chiếu tiền phòng riêng với dịch vụ và cọc.
+- [ ] **5.6** Tính tỷ lệ từng loại, xử lý tháng doanh thu bằng 0 và cập nhật cùng kỳ khi lập lại báo cáo.
+- [ ] **5.7** Xem trước và in BM5, đối chiếu tổng trên màn hình, bản in và chi tiết hóa đơn.
+
+**Nghiệm thu** — Với bộ dữ liệu chỉ gồm hóa đơn gộp ở giai đoạn 4, BM5 phải ghi nhận 732.500 đ tiền phòng. Lập lại cùng kỳ vẫn có đúng một báo cáo.
+
+#### 6. Nghiệm thu và bàn giao
+
+- [ ] **6.1** Đối chiếu 11 yêu cầu ở mục 2 với ca kiểm thử, kết quả thực tế và phiên bản đã kiểm tra.
+- [ ] **6.2** Thử quyền theo từng nhóm và gọi trực tiếp các API bị hạn chế. Kiểm tra nhật ký sau thao tác.
+- [ ] **6.3** Kiểm tra chặn xóa hóa đơn, phòng đang thuê và loại phòng đang dùng. Thử hủy phiếu lập nhầm theo mục 3.
+- [ ] **6.4** Phục hồi phiếu, hóa đơn và báo cáo trên bản sao. So sánh khóa liên kết, trạng thái và số tiền trước và sau phục hồi.
+- [ ] **6.5** Đo thời gian cho năm thao tác ở mục 7 với 50 phòng và đủ lịch sử để phân trang. Ghi kết quả so với từng ngưỡng.
+- [ ] **6.6** Kiểm tra nhập liệu bằng bàn phím, tình huống rỗng, lỗi nhập và bản in A4 nhiều trang.
+- [ ] **6.7** Chạy lại ca lỗi sau khi sửa, kiểm thử hồi quy các luồng liên quan và ghi nhận kết quả CI của phiên bản bàn giao.
+- [ ] **6.8** Sau khi hợp nhất vào `main`, kiểm tra hai image API và client trên GHCR có cùng tag SHA của phiên bản bàn giao.
+- [ ] **6.9** Nhờ một thành viên khác chạy từ bản clone mới theo README, thực hiện luồng nhận phòng đến báo cáo và ghi lại các bước cần bổ sung.
+
+**Nghiệm thu** — Đính kèm kết quả nghiệm thu, danh sách lỗi còn mở, hướng dẫn chạy và mã commit dùng để demo.
 
 ### Kiến trúc và triển khai
 
