@@ -6,13 +6,13 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-**Đã hoàn thành giai đoạn 0. Giai đoạn 1 đang thực hiện.** Sơ đồ hiển thị 24 phòng mẫu trên 4 tầng. Lễ tân đã có thể tìm theo số phòng, lọc loại và tình trạng, xem giá và đặt lại bộ lọc. Việc tiếp theo là nối phòng đã chọn với phiếu đặt BM6 và phiếu thuê BM2 trên bản mẫu.
+**Hoàn thành giai đoạn 0–2, đạt 27/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. BM9 lưu vào SQL Server. BM3, BM6 và BM2 còn dùng dữ liệu mẫu, tải lại trang sẽ mất thay đổi. Tiếp theo là 3.1, lưu danh mục phòng theo lô và kiểm tra hoàn tác.
 
 | Giai đoạn | Đã xong | Trạng thái |
 |---|---:|---|
 | 0 · Khung dự án | 8/8 | Hoàn thành |
-| 1 · Giao diện mẫu | 2/9 | Đang thực hiện |
-| 2 · Dữ liệu và phân quyền | 0/10 | Chưa bắt đầu |
+| 1 · Giao diện mẫu | 9/9 | Hoàn thành |
+| 2 · Dữ liệu và phân quyền | 10/10 | Hoàn thành |
 | 3 · Phòng và khách hàng | 0/10 | Chưa bắt đầu |
 | 4 · Dịch vụ và thanh toán | 0/8 | Chưa bắt đầu |
 | 5 · Báo cáo và quy định | 0/7 | Chưa bắt đầu |
@@ -39,30 +39,38 @@ Theo phương pháp **từ trên xuống và tăng trưởng** ở Chương 8, n
 
 - [x] **1.1** Hiển thị 24 phòng mẫu theo 4 tầng, mỗi thẻ có số phòng, loại, đơn giá và nhãn trạng thái (BM3).
 - [x] **1.2** Kết hợp bộ lọc số phòng, loại, tình trạng. Hiện thông báo khi rỗng và khôi phục đủ 24 phòng khi đặt lại.
-- [ ] **1.3** Bổ sung bộ lọc khoảng giá, ngày nhận và ngày trả. Dùng lịch mẫu để phân biệt phòng trống hiện tại và phòng có thể đặt trong khoảng đã chọn.
-- [ ] **1.4** Cho chuyển giữa thẻ và bảng BM3, giữ bộ lọc khi mở chi tiết rồi quay lại.
-- [ ] **1.5** Mở BM6 từ phòng đã chọn, điền sẵn phòng và ngày, cho nhập số khách, người đặt, giấy tờ, điện thoại, cọc và ghi chú.
-- [ ] **1.6** Hiện tóm tắt trước khi lưu BM6. Cho sửa phiếu mẫu hợp lệ và báo trùng lịch ngay trên biểu mẫu.
-- [ ] **1.7** Mở BM2 từ phiếu đặt hoặc từ phòng trống. Cho tìm khách mẫu, thêm người ở cùng và hiển thị số khách so với giới hạn.
-- [ ] **1.8** Báo lỗi thiếu giấy tờ, trùng giấy tờ hoặc vượt số khách tại đúng dòng, giữ lại dữ liệu đã nhập.
-- [ ] **1.9** Cập nhật sơ đồ và trạng thái phiếu đặt sau khi xác nhận nhận phòng. Chạy Playwright cho luồng BM3 → BM6 → BM2.
+- [x] **1.3** Bổ sung bộ lọc khoảng giá, ngày nhận và ngày trả. Dùng lịch mẫu để phân biệt phòng trống hiện tại và phòng có thể đặt trong khoảng đã chọn.
+- [x] **1.4** Cho chuyển giữa thẻ và bảng BM3, giữ bộ lọc khi mở chi tiết rồi quay lại.
+- [x] **1.5** Mở BM6 từ phòng đã chọn, điền sẵn phòng và ngày, cho nhập số khách, người đặt, giấy tờ, điện thoại, cọc và ghi chú.
+- [x] **1.6** Hiện tóm tắt trước khi lưu BM6. Cho sửa phiếu mẫu hợp lệ và báo trùng lịch ngay trên biểu mẫu.
+- [x] **1.7** Mở BM2 từ phiếu đặt hoặc từ phòng trống. Cho tìm khách mẫu, thêm người ở cùng và hiển thị số khách so với giới hạn.
+- [x] **1.8** Báo lỗi thiếu giấy tờ, trùng giấy tờ hoặc vượt số khách tại đúng dòng, giữ lại dữ liệu đã nhập.
+- [x] **1.9** Cập nhật sơ đồ và trạng thái phiếu đặt sau khi xác nhận nhận phòng. Chạy Playwright cho luồng BM3 → BM6 → BM2.
 
 **Nghiệm thu** — Đặt phòng 101 cho hai khách đến hôm nay, nhận khách từ đúng phiếu và thấy phòng chuyển sang “Đang thuê”. Thử lại với lịch trùng và một khách thiếu giấy tờ.
 
+Đã kiểm tra bản `244845f` bằng 4 ca Vitest, 4 kịch bản Playwright và 6 ca xUnit. [GitHub Actions](https://github.com/Abyss139/HotelManagementApp/actions/runs/50130045369) đạt cả frontend, backend và Compose.
+
 #### 2. Dữ liệu và phân quyền
 
-- [ ] **2.1** Đối chiếu 21 bảng gốc với mục 4. Ghi quyết định về lịch giá, khóa phụ thu, ngày trả dự kiến và loại phòng tại thời điểm nhận.
-- [ ] **2.2** Tạo CSDL khách sạn riêng cho môi trường phát triển và cấu hình API kết nối đúng CSDL.
-- [ ] **2.3** Ánh xạ các bảng vào EF Core, khai báo khóa, quan hệ, kiểu tiền và ràng buộc dữ liệu theo thiết kế đã chốt.
-- [ ] **2.4** Tạo migration đầu tiên trong DAL, chạy thử từ CSDL trống và kiểm tra chạy lại an toàn.
-- [ ] **2.5** Nạp loại phòng, giá A/B/C, loại khách, hệ số, phụ thu và giới hạn khách mặc định. Kiểm tra nạp lại không tạo bản ghi trùng.
-- [ ] **2.6** Nạp nhóm, chức năng và quyền ban đầu theo mục 3. Tạo tài khoản thử thuộc hai nhóm.
-- [ ] **2.7** Thực hiện đăng nhập, đăng xuất, băm mật khẩu bằng BCrypt và yêu cầu đổi mật khẩu lần đầu.
-- [ ] **2.8** Xây màn hình BM9 để tạo, khóa tài khoản, gán nhóm và cấp hoặc thu hồi quyền.
-- [ ] **2.9** Áp dụng đúng một vai trò cho từng phiên, cập nhật menu và kiểm tra quyền ở API khi chuyển vai trò.
-- [ ] **2.10** Ghi nhật ký người thao tác, đối tượng và thời điểm. Kiểm thử truy cập trái quyền, khóa tài khoản và thu hồi quyền.
+- [x] **2.1** Đối chiếu 21 bảng gốc với mục 4. Ghi quyết định về lịch giá, khóa phụ thu, ngày trả dự kiến và loại phòng tại thời điểm nhận.
+- [x] **2.2** Tạo CSDL khách sạn riêng cho môi trường phát triển và cấu hình API kết nối đúng CSDL.
+- [x] **2.3** Ánh xạ các bảng vào EF Core, khai báo khóa, quan hệ, kiểu tiền và ràng buộc dữ liệu theo thiết kế đã chốt.
+- [x] **2.4** Tạo migration đầu tiên trong DAL, chạy thử từ CSDL trống và kiểm tra chạy lại an toàn.
+- [x] **2.5** Nạp loại phòng, giá A/B/C, loại khách, hệ số, phụ thu và giới hạn khách mặc định. Kiểm tra nạp lại không tạo bản ghi trùng.
+- [x] **2.6** Nạp nhóm, chức năng và quyền ban đầu theo mục 3. Tạo tài khoản thử thuộc hai nhóm.
+- [x] **2.7** Thực hiện đăng nhập, đăng xuất, băm mật khẩu bằng BCrypt và yêu cầu đổi mật khẩu lần đầu.
+- [x] **2.8** Xây màn hình BM9 để tạo, khóa tài khoản, gán nhóm và cấp hoặc thu hồi quyền.
+- [x] **2.9** Áp dụng đúng một vai trò cho từng phiên, cập nhật menu và kiểm tra quyền ở API khi chuyển vai trò.
+- [x] **2.10** Ghi nhật ký người thao tác, đối tượng và thời điểm. Kiểm thử truy cập trái quyền, khóa tài khoản và thu hồi quyền.
 
 **Nghiệm thu** — Dựng CSDL từ đầu, đăng nhập cùng tài khoản với hai vai trò và xác minh API từ chối thao tác ngoài quyền của vai trò đang chọn.
+
+Bản `f23d6df` đã kiểm tra trên SQL Server cục bộ. Migration tạo 21 bảng nghiệp vụ, 21 khóa ngoại và 14 ràng buộc kiểm tra. Chạy lần hai không nạp trùng. Hai CSDL E2E tạm đã được dọn sau khi kiểm thử. Tài khoản thử chỉ tạo trong môi trường kiểm thử. [CI giai đoạn 2](https://github.com/Abyss139/HotelManagementApp/actions/runs/50133136788) đã đạt cả ba job. Kiểm tra cục bộ đạt 9 ca xUnit với cả SDK 10.0.405 và 11.0.101, 4 ca Vitest, 5 ca Playwright với SQL Server.
+
+- Lần đầu trên máy có SDK hỗ trợ .NET 10 và SQL Server localhost, chạy `.\scripts\Start-HotelSql.ps1 -FirstRun` tại gốc repo, nhập mật khẩu tạm cho `admin` và chạy `npm.cmd run dev` trong `client`. Đăng nhập tại http://localhost:5173, đổi mật khẩu rồi đăng nhập lại. Các lần sau dùng profile `HotelSql` trong Visual Studio.
+- Với Compose, đặt `HOTEL_ADMIN_PASSWORD` riêng với `MSSQL_SA_PASSWORD` trong `.env`. Không dùng chuỗi kết nối trỏ đến `master`. Chạy `npm.cmd run dev:mock` khi chỉ cần xem bản mẫu.
+- Phiên đăng nhập dùng cookie và bộ nhớ của một tiến trình API. Khởi động lại API cần đăng nhập lại. Các quyền bổ sung cho lễ tân dựa vào mục 3, cần đối chiếu trước khi nghiệm thu.
 
 #### 3. Phòng và khách hàng
 
@@ -124,10 +132,10 @@ Theo phương pháp **từ trên xuống và tăng trưởng** ở Chương 8, n
 
 | Thành phần | Hiện đã có | Phần cần triển khai |
 |---|---|---|
-| [React và Tailwind](../client/src/) | Sơ đồ, thẻ phòng và bộ lọc tại trình duyệt | Lọc theo thời gian và giá, biểu mẫu giao dịch, bản in |
-| [ASP.NET Core Web API](../src/HotelManagementApp.Api/) | Controller tra cứu phòng, kiểm tra kết nối và OpenAPI | Xác thực, kiểm tra quyền, nhận dữ liệu và trả lỗi theo trường |
-| [BUS](../src/HotelManagementApp.BUS/) | `RoomSearch` lọc loại phòng qua hợp đồng `IRoomCatalog` | Kiểm tra lịch, điều phối giao dịch, dùng chung hàm tính tiền cho xem trước và chốt hóa đơn |
-| [DAL](../src/HotelManagementApp.DAL/) | `DemoRoomCatalog` đọc JSON, `HotelDbContext` kiểm tra kết nối SQL khi có cấu hình | Ánh xạ bảng, tạo migration, triển khai truy vấn và giao dịch bằng EF Core |
+| [React và Tailwind](../client/src/) | Sơ đồ, danh sách, bộ lọc ngày và giá, phiếu mẫu, bản in, đăng nhập và quản trị BM9 | Nối dữ liệu thật cho biểu mẫu nghiệp vụ |
+| [ASP.NET Core Web API](../src/HotelManagementApp.Api/) | Tra cứu phòng mẫu, kiểm tra kết nối, OpenAPI, xác thực, phân quyền và nhật ký | API phòng, khách hàng và lưu trú |
+| [BUS](../src/HotelManagementApp.BUS/) | `RoomSearch` lọc loại phòng và `AccessService` xử lý tài khoản | Kiểm tra lịch, điều phối giao dịch, dùng chung hàm tính tiền cho xem trước và chốt hóa đơn |
+| [DAL](../src/HotelManagementApp.DAL/) | EF Core, migration 21 bảng, dữ liệu ban đầu và `AccessStore`. Phòng mẫu đọc JSON | Truy vấn và giao dịch cho các nghiệp vụ còn lại |
 
 Khi chạy `npm run dev:mock`, Vite phục vụ trực tiếp [dữ liệu phòng mẫu](../src/HotelManagementApp.DAL/Data/rooms.json). Khi chạy `npm run dev`, Vite chuyển tiếp `/api` tới cổng 5080 của ASP.NET Core. Cả hai chế độ cùng dùng một bộ dữ liệu để đối chiếu kết quả.
 
@@ -139,12 +147,12 @@ flowchart LR
     subgraph Compose["Docker Compose"]
         Web["client · Nginx và bản dựng React"] -->|"/api/"| Api["api · ASP.NET Core"]
         Api -->|"Tra cứu phòng"| Demo["DemoRoomCatalog · rooms.json"]
-        Api -->|"Kiểm tra kết nối"| Db[("db · SQL Server Developer")]
+        Api -->|"Tài khoản, phân quyền, nhật ký"| Db[("db · SQL Server Developer")]
         Db --> Volume[("Volume sql-data")]
     end
 ```
 
-Hiện tại, API kiểm tra kết nối tới `master`. Giai đoạn 2 sẽ tạo CSDL riêng cho khách sạn và chạy migration tại đó. Giai đoạn 3 sẽ chuyển tra cứu phòng sang repository EF Core và đối chiếu kết quả với dữ liệu trong CSDL.
+Profile `HotelSql` kết nối `HotelManagementApp_Dev` và áp dụng migration. `/api/session` xử lý phiên, đổi vai trò và mật khẩu. `/api/access` quản lý nhóm, tài khoản và nhật ký. Giai đoạn 3 sẽ chuyển tra cứu phòng sang EF Core.
 
 ### Giao tiếp giữa giao diện và API
 
@@ -155,6 +163,11 @@ Hiện tại, API kiểm tra kết nối tới `master`. Giai đoạn 2 sẽ t�
 | `GET /api/rooms` | Trả danh sách phòng mẫu với `number`, `type`, `price`, `status`. API hỗ trợ lọc loại bằng `?type=A`. Giao diện hiện tải cả danh sách và lọc tại trình duyệt. |
 | `GET /api/health` | Trả `rooms: demo` và `database: disabled` hoặc `connected`. Nếu đã cấu hình SQL nhưng kết nối thất bại, trả HTTP 503. |
 | `GET /openapi/v1.json` | Mô tả API khi chạy trực tiếp ASP.NET Core trong môi trường Development. |
+| `GET`, `POST`, `DELETE /api/session` | Xem phiên, đăng nhập và đăng xuất. Sau khi đổi mật khẩu phải đăng nhập lại. |
+| `POST /api/session/password`, `POST /api/session/role` | Đổi mật khẩu hoặc chọn một nhóm đã được gán. |
+| `GET /api/access`, `GET /api/access/audit` | Đọc tài khoản, nhóm và quyền hoặc 100 mục nhật ký gần nhất. |
+| `POST /api/access/accounts`, `PUT /api/access/accounts/{username}` | Tạo, khóa, mở khóa, gán nhóm và yêu cầu đổi mật khẩu. |
+| `PUT /api/access/roles/{role}` | Cập nhật danh sách chức năng của nhóm. Phiên đang mở được kiểm tra lại ở yêu cầu tiếp theo. |
 
 **Hợp đồng dự kiến cho các giai đoạn tiếp theo**
 
@@ -220,7 +233,7 @@ Báo cáo      │ 101 · A             102 · B                103 · C
              │ [Nhận] [Đặt]        [Xem lưu trú]          [Xem phiếu đặt]
 ```
 
-Thanh bên tùy quyền. Mỗi thẻ có nhãn chữ và màu đi kèm (xanh lá cho trống, xanh lam cho đang thuê, vàng cho đã đặt, xám cho đang dọn dẹp). Tách tình trạng hiện tại và khả năng nhận khách trong khoảng đang tìm. Khi chọn ngày tương lai, chỉ hiện tác vụ phù hợp với lịch. Giữ bộ lọc khi quay lại. Trên màn hình hẹp, thu menu và đưa khung tóm tắt xuống dưới biểu mẫu.
+Thanh điều hướng phía trên tùy quyền. Mỗi thẻ có nhãn chữ và màu đi kèm (xanh lá cho trống, xanh lam cho đang thuê, vàng cho đã đặt, xám cho đang dọn dẹp). Tách tình trạng hiện tại và khả năng nhận khách trong khoảng đang tìm. Khi chọn ngày tương lai, chỉ hiện tác vụ phù hợp với lịch. Giữ bộ lọc khi quay lại. Trên màn hình hẹp, thu menu và đưa khung tóm tắt xuống dưới biểu mẫu.
 
 ### Đối chiếu 11 yêu cầu với giao diện
 
@@ -264,7 +277,7 @@ Các quyền bổ sung cần có mã chức năng riêng. Gán quyền quản l�
 
 Mục 3.1 ghi 22 bảng. Sơ đồ 4.2, danh sách 4.3 và mô tả 4.4.1–4.4.21 cùng xác định **21 bảng gốc**. Dùng đúng tên bảng ở chương 4, kể cả `CT_KHACHHANG` mà thuật toán chương 2 gọi là KHACHHANG.
 
-**Trạng thái dữ liệu.** 21 bảng dưới đây thuộc thiết kế gốc. Giai đoạn 2 cần xác nhận các thay đổi ở cuối bảng, đặc biệt là đề xuất thêm `LICHGIAPHONG`, trước khi tạo migration đầu tiên trong DAL.
+**Trạng thái dữ liệu.** Giữ 21 bảng theo mục 4.2–4.4. Các điều chỉnh dưới đây là quyết định triển khai cho những điểm chưa khớp giữa lược đồ và luồng xử lý.
 
 | Nhóm | Bảng gốc | Quan hệ và ràng buộc cần triển khai |
 |---|---|---|
@@ -282,11 +295,11 @@ Mục 3.1 ghi 22 bảng. Sơ đồ 4.2, danh sách 4.3 và mô tả 4.4.1–4.4.
 
 | Vấn đề cần giải quyết | Phương án và lý do |
 |---|---|
-| Giá hiện tại và lịch đổi giá | Mục 4.1.1 chỉ lưu một giá trên loại phòng, trong khi bảng 2.3 cho hẹn ngày. Đề xuất thêm bảng thứ 22 `LICHGIAPHONG(MaLoaiPhong, NgayApDung, DonGia)`, khóa ghép hai cột đầu. Nạp giá ban đầu, lấy bản gần nhất đã hiệu lực và đồng bộ giá hiện hành trên LOAIPHONG khi đến hạn. Khi nhận phòng, tra lịch trực tiếp để chốt giá kể cả lúc tác vụ đồng bộ chạy muộn. |
+| Giá hiện tại và lịch đổi giá | Giữ giá đang dùng trên LOAIPHONG và thêm cặp DonGiaKeTiep, NgayDoiGia để hẹn một lần đổi giá theo bảng 2.3. Khi nhận phòng, lấy giá đã hiệu lực theo ngày rồi chốt trên PHIEUTHUE. Nếu cần hẹn nhiều lần đổi giá cùng lúc sẽ phải mở rộng lược đồ. |
 | Khóa và giới hạn phụ thu | Mục 4.4.19 ghi khóa KhachThu, ngày duy nhất và KhachThu ≥ số khách tối đa. Áp dụng thuật toán 2.2.1.4 với khóa ghép (KhachThu, NgayApDung), cho phép nhiều mức cùng ngày và nhiều phiên bản theo thời gian. BUS kiểm tra 2 ≤ KhachThu ≤ SoKhachToiDa. |
-| Lịch của khách thuê trực tiếp | BM2 thiếu ngày trả dự kiến để kiểm tra QĐ7. Đề xuất thêm `PHIEUTHUE.NgayTraDuKien`, lấy từ BM6 hoặc nhập tại quầy. Khi khách quá hạn, cảnh báo xung đột và chặn nhận khách mới đến khi phòng thực sự trống. |
+| Lịch của khách thuê trực tiếp | BM2 thiếu ngày trả dự kiến để kiểm tra QĐ7. Thêm `PHIEUTHUE.NgayTraDuKien`, lấy từ BM6 hoặc nhập tại quầy. Khi khách quá hạn, cảnh báo xung đột và chặn nhận khách mới đến khi phòng thực sự trống. |
 | Nhiều khách thuê trực tiếp | Tạo chỉ mục duy nhất có điều kiện trên MaDatPhong khi khác NULL và trên MaPhong khi phiếu “Đang thuê”. Như vậy nhiều lượt thuê trực tiếp được phép để trống mã đặt. |
-| Giữ đúng loại phòng khi lập lại báo cáo | Đề xuất lưu thêm MaLoaiPhong tại thời điểm nhận trên PHIEUTHUE, khóa ngoại đến LOAIPHONG. BM5 nhóm theo giá trị này để việc đổi loại phòng về sau không làm dịch chuyển doanh thu cũ. |
+| Giữ đúng loại phòng khi lập lại báo cáo | Lưu thêm MaLoaiPhong tại thời điểm nhận trên PHIEUTHUE, khóa ngoại đến LOAIPHONG. BM5 nhóm theo giá trị này để việc đổi loại phòng về sau không làm dịch chuyển doanh thu cũ. |
 | Trạng thái phòng | Dùng “Trống” sau thanh toán theo mục 2.2.5. “Đang dọn dẹp” chặn nhận phòng. “Đã đặt” hiển thị theo lịch còn hiệu lực trong khoảng tìm, tránh khóa phòng hôm nay do có đặt trong tương lai. |
 | Báo cáo mật độ sử dụng | Chương 1 nhắc đến mật độ. Bảng 2.1 và BM5 đặc tả doanh thu. Đề xuất đưa mật độ vào đợt mở rộng sau khi chốt mẫu, cách tính ngày sử dụng và mẫu số. |
 
@@ -334,9 +347,9 @@ Chặn ngày thanh toán trước ngày bắt đầu. Dùng kiểu decimal, đ�
 
 | Job CI | Công cụ và ca kiểm thử đã có | Phạm vi |
 |---|---|---|
-| `frontend` | ESLint, Prettier, [2 ca Vitest](../client/src/rooms.test.js), Vite build | Kết hợp ba bộ lọc và đặt lại danh sách phòng |
-| `backend` | Build Release, xUnit với [4 ca đơn vị](../tests/UnitTests/RoomSearchTests.cs) và [2 ca tích hợp](../tests/IntegrationTests/RoomsApiTests.cs) | Lọc loại phòng với dữ liệu biên, kiểm tra kết quả API loại A và phản hồi health |
-| `compose` | Khởi động các container, kiểm tra SQL qua `/api/health`, chạy [1 ca Playwright](../tests/E2ETests/rooms.spec.js) qua Nginx | Xem 24 phòng, tìm phòng 101, lọc đến khi rỗng rồi đặt lại |
+| `frontend` | ESLint, Prettier, [4 ca Vitest](../client/src/rooms.test.js), Vite build | Tra cứu, lịch phòng và kiểm tra biểu mẫu |
+| `backend` | Build Release, [4 ca đơn vị](../tests/UnitTests/) và [5 ca tích hợp](../tests/IntegrationTests/) | Tra cứu, trạng thái API, cô lập chế độ mẫu và lược đồ EF Core |
+| `compose` | SQL Server, API, Nginx và [5 ca Playwright](../tests/E2ETests/) | BM3 → BM6 → BM2 và BM9 với hai phiên, kiểm tra khóa và thu hồi quyền |
 
 ### Kế hoạch mở rộng theo Chương 9
 
