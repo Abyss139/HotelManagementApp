@@ -44,19 +44,16 @@ Giao diện React gọi API qua HTTPS. API chuyển yêu cầu cho lớp nghiệ
 
 ### 2. Tải repo
 
-Mở PowerShell tại thư mục chứa các dự án. Bản thiết kế này nằm trên nhánh `phamdangkhoi_branch`. Để tải đúng nhánh trong lần đầu, chạy các lệnh sau.
+Lần đầu tải dự án, mở PowerShell tại thư mục muốn lưu repo và chạy các lệnh sau.
 
 ```powershell
-git clone --branch phamdangkhoi_branch https://github.com/Abyss139/HotelManagementApp.git
+git clone https://github.com/Abyss139/HotelManagementApp.git
 Set-Location HotelManagementApp
 ```
 
-Nếu đã clone, mở PowerShell tại thư mục chứa `README.md`, lưu các thay đổi đang làm rồi chuyển nhánh.
+Nếu đã clone, mở PowerShell tại thư mục gốc của repo và tiếp tục với bước 3.
 
-```powershell
-git fetch origin
-git switch phamdangkhoi_branch
-```
+### 3. Kiểm tra môi trường
 
 Kiểm tra các công cụ và dịch vụ SQL Server cục bộ.
 
