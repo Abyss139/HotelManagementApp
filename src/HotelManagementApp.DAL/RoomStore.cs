@@ -85,74 +85,59 @@ public sealed class RoomStore(HotelDbContext db) : IRoomStore
     public async Task<RoomItem[]> CreateBatch(string actor, RoomBatchItem[] items, DateOnly today)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
-        try
+        var types = await db.Set<LoaiPhong>().AsNoTracking()
+            .ToDictionaryAsync(t => t.MaLoaiPhong);
+        var existingNames = (await db.Set<Phong>().AsNoTracking()
+            .Select(p => p.TenPhong).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var errors = new List<RowError>();
+        var entities = new List<Phong>(items.Length);
+
+        for (var i = 0; i < items.Length; i++)
         {
-            var types = await db.Set<LoaiPhong>().AsNoTracking()
-                .ToDictionaryAsync(t => t.MaLoaiPhong);
-            var existingNames = (await db.Set<Phong>().AsNoTracking()
-                .Select(p => p.TenPhong).ToListAsync())
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var row = i + 1;
+            var item = items[i];
+            if (existingNames.Contains(item.Number))
+                errors.Add(new(row, "number", $"Số phòng '{item.Number}' đã tồn tại trong CSDL."));
 
-            var errors = new List<RowError>();
-            var entities = new List<Phong>(items.Length);
+            if (!types.TryGetValue(item.RoomTypeId, out var roomType))
+                errors.Add(new(row, "roomTypeId", "Loại phòng không tồn tại."));
+            else if (roomType.TrangThai != ActiveType)
+                errors.Add(new(row, "roomTypeId", $"Loại phòng '{roomType.TenLoaiPhong}' đã ngừng áp dụng."));
 
-            for (var i = 0; i < items.Length; i++)
+            entities.Add(new Phong
             {
-                var row = i + 1;
-                var item = items[i];
-                if (existingNames.Contains(item.Number))
-                    errors.Add(new(row, "number", $"Số phòng '{item.Number}' đã tồn tại trong CSDL."));
-
-                if (!types.TryGetValue(item.RoomTypeId, out var roomType))
-                    errors.Add(new(row, "roomTypeId", "Loại phòng không tồn tại."));
-                else if (roomType.TrangThai != ActiveType)
-                    errors.Add(new(row, "roomTypeId", $"Loại phòng '{roomType.TenLoaiPhong}' đã ngừng áp dụng."));
-
-                entities.Add(new Phong
-                {
-                    TenPhong = item.Number,
-                    MaLoaiPhong = item.RoomTypeId,
-                    GhiChu = item.Note,
-                    TinhTrang = Available
-                });
-            }
-
-            if (errors.Count > 0)
-            {
-                await tx.RollbackAsync();
-                throw new ValidationError("Danh mục phòng có lỗi. Toàn bộ lô đã được hoàn tác.", [.. errors]);
-            }
-
-            db.Set<Phong>().AddRange(entities);
-            db.Set<NhatKy>().Add(new NhatKy
-            {
-                TenDangNhap = actor,
-                ThaoTac = "Lập danh mục phòng",
-                DoiTuong = string.Join(", ", entities.Select(e => e.TenPhong).Take(10)) is var list && entities.Count > 10
-                    ? $"{list} (+{entities.Count - 10})"
-                    : list,
-                ThoiGian = DateTime.UtcNow
+                TenPhong = item.Number,
+                MaLoaiPhong = item.RoomTypeId,
+                GhiChu = item.Note,
+                TinhTrang = Available
             });
+        }
 
-            await db.SaveChangesAsync();
-            await tx.CommitAsync();
+        if (errors.Count > 0)
+        {
+            throw new ValidationError("Danh mục phòng có lỗi. Toàn bộ lô đã được hoàn tác.", [.. errors]);
+        }
 
-            return entities.Select(e =>
-            {
-                var t = types[e.MaLoaiPhong];
-                var price = ScheduleRules.EffectivePrice(t.DonGia, t.DonGiaKeTiep, t.NgayDoiGia, today);
-                return new RoomItem(e.MaPhong, e.TenPhong, t.TenLoaiPhong, e.MaLoaiPhong, price, "available", "available", e.GhiChu);
-            }).ToArray();
-        }
-        catch (ValidationError)
+        db.Set<Phong>().AddRange(entities);
+        db.Set<NhatKy>().Add(new NhatKy
         {
-            throw;
-        }
-        catch
+            TenDangNhap = actor,
+            ThaoTac = "Lập danh mục phòng",
+            DoiTuong = NhatKy.Summary($"{entities.Count} phòng · {string.Join(", ", entities.Select(e => e.TenPhong).Take(10))}"),
+            ThoiGian = DateTime.UtcNow
+        });
+
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        return entities.Select(e =>
         {
-            await tx.RollbackAsync();
-            throw;
-        }
+            var t = types[e.MaLoaiPhong];
+            var price = ScheduleRules.EffectivePrice(t.DonGia, t.DonGiaKeTiep, t.NgayDoiGia, today);
+            return new RoomItem(e.MaPhong, e.TenPhong, t.TenLoaiPhong, e.MaLoaiPhong, price, "available", "available", e.GhiChu);
+        }).ToArray();
     }
 }
 

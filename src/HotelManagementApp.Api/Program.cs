@@ -113,6 +113,18 @@ app.Use(async (ctx, next) =>
         ctx.Response.StatusCode = 409;
         await ctx.Response.WriteAsJsonAsync(new { message = ex.Message });
     }
+    catch (Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })
+    {
+        app.Logger.LogWarning("SQL deadlock 1205, trace {TraceId}", ctx.TraceIdentifier);
+        ctx.Response.StatusCode = 409;
+        await ctx.Response.WriteAsJsonAsync(new { message = "Giao dịch bị hủy do tranh chấp. Hãy tải lại trước khi thử lại.", traceId = ctx.TraceIdentifier });
+    }
+    catch (Exception ex) when ((ex as SqlException ?? ex.InnerException as SqlException) is { Number: not (2601 or 2627) } sql)
+    {
+        app.Logger.LogError("SQL error {Number}, trace {TraceId}", sql.Number, ctx.TraceIdentifier);
+        ctx.Response.StatusCode = 503;
+        await ctx.Response.WriteAsJsonAsync(new { message = "Không thể xác nhận kết quả. Hãy kiểm tra lại dữ liệu trước khi thử lại.", traceId = ctx.TraceIdentifier });
+    }
     catch (DbUpdateException)
     {
         ctx.Response.StatusCode = 409;

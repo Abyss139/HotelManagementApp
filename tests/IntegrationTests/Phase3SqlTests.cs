@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests;
 
+[Collection("SQL")]
 public sealed class Phase3SqlTests : IAsyncLifetime
 {
     private const string AdminPassword = "AdminPassword!2026";
@@ -62,12 +63,7 @@ public sealed class Phase3SqlTests : IAsyncLifetime
 
         if (_connectionString is not null && _dbName is not null)
         {
-            var builder = new SqlConnectionStringBuilder(_connectionString) { InitialCatalog = "master" };
-            await using var conn = new SqlConnection(builder.ConnectionString);
-            await conn.OpenAsync();
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"IF DB_ID(N'{_dbName}') IS NOT NULL BEGIN ALTER DATABASE [{_dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_dbName}]; END";
-            await cmd.ExecuteNonQueryAsync();
+            ReliabilityFixture.DropOwnedDatabase(_connectionString, _dbName);
         }
     }
 
@@ -131,7 +127,7 @@ public sealed class Phase3SqlTests : IAsyncLifetime
         Assert.Equal("001099000101", guest1.Document);
 
         var updateGuestRes = await PutJson(reception, $"/api/guests/{guest1.Id}",
-            new GuestInput("Nguyễn Minh Anh", 1, "001099000101", "0901234567", "TP. Hồ Chí Minh"));
+            new GuestInput("Nguyễn Minh Anh", 1, "001099000101", "0901234567", "TP. Hồ Chí Minh", guest1.Version));
         updateGuestRes.EnsureSuccessStatusCode();
         var updatedGuest = (await updateGuestRes.Content.ReadFromJsonAsync<GuestDto>())!;
         Assert.Equal(guest1.Id, updatedGuest.Id);

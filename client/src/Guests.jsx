@@ -97,6 +97,7 @@ export function GuestsView() {
         document: editing.document,
         phone: editing.phone,
         address: editing.address,
+        version: editing.version,
       };
       if (editing.id) {
         const updated = await request(`guests/${editing.id}`, "PUT", payload);
@@ -108,6 +109,7 @@ export function GuestsView() {
       setEditing(null);
       await loadDirectory(q, page);
     } catch (err) {
+      if (err.status === 409) await loadDirectory(q, page);
       setError(err.message);
     } finally {
       setBusy(false);

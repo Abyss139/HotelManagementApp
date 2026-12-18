@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests;
 
+[Collection("SQL")]
 public sealed class Phase5SqlTests : IAsyncLifetime
 {
     private const string AdminPassword = "AdminPassword!2026";
@@ -54,12 +55,7 @@ public sealed class Phase5SqlTests : IAsyncLifetime
         if (_factory is not null) await _factory.DisposeAsync();
         if (_connectionString is not null && _dbName is not null)
         {
-            var builder = new SqlConnectionStringBuilder(_connectionString) { InitialCatalog = "master" };
-            await using var conn = new SqlConnection(builder.ConnectionString);
-            await conn.OpenAsync();
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"IF DB_ID(N'{_dbName}') IS NOT NULL BEGIN ALTER DATABASE [{_dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_dbName}]; END";
-            await cmd.ExecuteNonQueryAsync();
+            ReliabilityFixture.DropOwnedDatabase(_connectionString, _dbName);
         }
     }
 
@@ -144,7 +140,7 @@ public sealed class Phase5SqlTests : IAsyncLifetime
 
         // Updating existing guest keeping stopped type succeeds
         (await PutJson(reception, $"/api/guests/{vipGuest.Id}",
-            new GuestInput("Khách VIP Updated", vipType.Id, "079099999999", "0909999999", "Đà Nẵng"))).EnsureSuccessStatusCode();
+            new GuestInput("Khách VIP Updated", vipType.Id, "079099999999", "0909999999", "Đà Nẵng", vipGuest.Version))).EnsureSuccessStatusCode();
 
         // Update max guests to 4
         (await PutJson(director, "/api/rules/max-guests", new MaxGuestsInput(4))).EnsureSuccessStatusCode();

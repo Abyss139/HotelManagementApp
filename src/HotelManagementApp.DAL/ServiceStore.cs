@@ -34,6 +34,7 @@ public sealed class ServiceStore(HotelDbContext db) : IServiceStore
             DonGia = input.Price,
             TrangThai = ActiveService
         };
+        await using var tx = await db.Database.BeginTransactionAsync();
         db.Set<DichVu>().Add(entity);
         await db.SaveChangesAsync();
 
@@ -41,11 +42,12 @@ public sealed class ServiceStore(HotelDbContext db) : IServiceStore
         {
             TenDangNhap = actor,
             ThaoTac = "Thêm dịch vụ",
-            DoiTuong = $"DV{entity.MaDichVu} ({entity.TenDichVu})",
+            DoiTuong = NhatKy.Summary($"DV{entity.MaDichVu} ({entity.TenDichVu})"),
             ThoiGian = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
 
+        await tx.CommitAsync();
         return new ServiceDto(entity.MaDichVu, $"DV{entity.MaDichVu}", entity.TenDichVu, entity.DonViTinh, entity.DonGia, entity.TrangThai);
     }
 
@@ -70,7 +72,7 @@ public sealed class ServiceStore(HotelDbContext db) : IServiceStore
         {
             TenDangNhap = actor,
             ThaoTac = entity.TrangThai == ActiveService ? "Cập nhật dịch vụ" : "Ngừng cung cấp dịch vụ",
-            DoiTuong = $"DV{entity.MaDichVu} ({entity.TenDichVu})",
+            DoiTuong = NhatKy.Summary($"DV{entity.MaDichVu} ({entity.TenDichVu})"),
             ThoiGian = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
@@ -98,62 +100,54 @@ public sealed class ServiceStore(HotelDbContext db) : IServiceStore
     public async Task<ServiceUsageDto> RecordUsage(string actor, int stayId, ServiceUsageInput input)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
-        try
+        var stay = await db.Set<PhieuThue>()
+            .FromSqlInterpolated($"SELECT * FROM PHIEUTHUE WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuThue = {stayId}")
+            .SingleOrDefaultAsync()
+            ?? throw new ValidationError("Không tìm thấy phiếu thuê.");
+
+        if (stay.TinhTrang != ActiveStay)
+            throw new ConflictError("Phiếu thuê đã thanh toán, không thể ghi nhận thêm dịch vụ.");
+
+        var service = await db.Set<DichVu>().AsNoTracking()
+            .SingleOrDefaultAsync(s => s.MaDichVu == input.ServiceId)
+            ?? throw new ValidationError("Không tìm thấy dịch vụ.");
+
+        if (service.TrangThai != ActiveService)
+            throw new ValidationError($"Dịch vụ '{service.TenDichVu}' đã ngừng cung cấp.");
+
+        var amount = input.Quantity * service.DonGia;
+        var usage = new SuDungDichVu
         {
-            var stay = await db.Set<PhieuThue>()
-                .FromSqlInterpolated($"SELECT * FROM PHIEUTHUE WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuThue = {stayId}")
-                .SingleOrDefaultAsync()
-                ?? throw new ValidationError("Không tìm thấy phiếu thuê.");
+            MaPhieuThue = stay.MaPhieuThue,
+            MaDichVu = service.MaDichVu,
+            NgaySuDung = DateTime.UtcNow,
+            SoLuong = input.Quantity,
+            DonGiaSuDung = service.DonGia,
+            ThanhTien = amount
+        };
+        db.Set<SuDungDichVu>().Add(usage);
+        await db.SaveChangesAsync();
 
-            if (stay.TinhTrang != ActiveStay)
-                throw new ConflictError("Phiếu thuê đã thanh toán, không thể ghi nhận thêm dịch vụ.");
-
-            var service = await db.Set<DichVu>().AsNoTracking()
-                .SingleOrDefaultAsync(s => s.MaDichVu == input.ServiceId)
-                ?? throw new ValidationError("Không tìm thấy dịch vụ.");
-
-            if (service.TrangThai != ActiveService)
-                throw new ValidationError($"Dịch vụ '{service.TenDichVu}' đã ngừng cung cấp.");
-
-            var amount = input.Quantity * service.DonGia;
-            var usage = new SuDungDichVu
-            {
-                MaPhieuThue = stay.MaPhieuThue,
-                MaDichVu = service.MaDichVu,
-                NgaySuDung = DateTime.UtcNow,
-                SoLuong = input.Quantity,
-                DonGiaSuDung = service.DonGia,
-                ThanhTien = amount
-            };
-            db.Set<SuDungDichVu>().Add(usage);
-            await db.SaveChangesAsync();
-
-            db.Set<NhatKy>().Add(new NhatKy
-            {
-                TenDangNhap = actor,
-                ThaoTac = "Ghi nhận sử dụng dịch vụ",
-                DoiTuong = $"PT{stay.MaPhieuThue} · {service.TenDichVu} x{input.Quantity}",
-                ThoiGian = DateTime.UtcNow
-            });
-            await db.SaveChangesAsync();
-            await tx.CommitAsync();
-
-            return new ServiceUsageDto(
-                usage.MaSuDung,
-                usage.MaPhieuThue,
-                usage.MaDichVu,
-                service.TenDichVu,
-                service.DonViTinh,
-                usage.NgaySuDung,
-                usage.SoLuong,
-                usage.DonGiaSuDung,
-                usage.ThanhTien);
-        }
-        catch
+        db.Set<NhatKy>().Add(new NhatKy
         {
-            await tx.RollbackAsync();
-            throw;
-        }
+            TenDangNhap = actor,
+            ThaoTac = "Ghi nhận sử dụng dịch vụ",
+            DoiTuong = NhatKy.Summary($"PT{stay.MaPhieuThue} · {service.TenDichVu} x{input.Quantity}"),
+            ThoiGian = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        return new ServiceUsageDto(
+            usage.MaSuDung,
+            usage.MaPhieuThue,
+            usage.MaDichVu,
+            service.TenDichVu,
+            service.DonViTinh,
+            usage.NgaySuDung,
+            usage.SoLuong,
+            usage.DonGiaSuDung,
+            usage.ThanhTien);
     }
 }
 

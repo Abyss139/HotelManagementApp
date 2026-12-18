@@ -30,7 +30,7 @@ test("Giai đoạn 3: BM1, BM3, BM10, BM6, BM2, BM7 và tranh chấp 2 phiên (4
   await expect(dirPage.getByRole("status")).toContainText("Đã lưu 2 phòng mới");
   await dirPage.close();
 
-  // Two simultaneous reception sessions competing for room 101
+  // Two simultaneous reception sessions competing for room 501
   const recA = await browser.newPage({
     baseURL: test.info().project.use.baseURL,
   });
@@ -49,6 +49,21 @@ test("Giai đoạn 3: BM1, BM3, BM10, BM6, BM2, BM7 và tranh chấp 2 phiên (4
   await recA.getByLabel("Địa chỉ khách").fill("Đà Nẵng");
   await btn(recA, "Lưu hồ sơ").click();
   await expect(recA.getByRole("status")).toContainText("Đã thêm khách hàng");
+
+  // Both editors start with the same version. The second keeps its draft on conflict.
+  await btn(recB, "Khách hàng").click();
+  for (const tab of [recA, recB]) {
+    await tab.getByRole("row").filter({ hasText: "001099887766" })
+      .getByRole("button", { name: "Sửa" }).click();
+  }
+  await recA.getByLabel("Địa chỉ khách").fill("Huế");
+  await btn(recA, "Lưu hồ sơ").click();
+  await expect(recA.getByRole("status")).toContainText("Đã cập nhật hồ sơ");
+  await recB.getByLabel("Địa chỉ khách").fill("Hà Nội");
+  await btn(recB, "Lưu hồ sơ").click();
+  await expect(recB.getByRole("alert")).toContainText("Hồ sơ khách đã thay đổi");
+  await expect(recB.getByLabel("Địa chỉ khách")).toHaveValue("Hà Nội");
+  await btn(recB, "Sơ đồ phòng").click();
 
   // Both sessions open room 501 check-in form simultaneously
   await btn(recA, "Sơ đồ phòng").click();

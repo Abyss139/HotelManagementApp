@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests;
 
+[Collection("SQL")]
 public sealed class Phase4SqlTests : IAsyncLifetime
 {
     private const string AdminPassword = "AdminPassword!2026";
@@ -54,12 +55,7 @@ public sealed class Phase4SqlTests : IAsyncLifetime
         if (_factory is not null) await _factory.DisposeAsync();
         if (_connectionString is not null && _dbName is not null)
         {
-            var builder = new SqlConnectionStringBuilder(_connectionString) { InitialCatalog = "master" };
-            await using var conn = new SqlConnection(builder.ConnectionString);
-            await conn.OpenAsync();
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"IF DB_ID(N'{_dbName}') IS NOT NULL BEGIN ALTER DATABASE [{_dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_dbName}]; END";
-            await cmd.ExecuteNonQueryAsync();
+            ReliabilityFixture.DropOwnedDatabase(_connectionString, _dbName);
         }
     }
 

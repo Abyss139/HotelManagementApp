@@ -20,99 +20,91 @@ public sealed class InvoiceStore(HotelDbContext db) : IInvoiceStore
     public async Task<InvoiceDetailDto> CreateInvoice(string actor, InvoiceCreateInput input, DateOnly paymentDate)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
-        try
+        var orderedStayIds = input.StayIds.Distinct().Order().ToArray();
+        var lockedStays = new List<PhieuThue>(orderedStayIds.Length);
+        foreach (var stayId in orderedStayIds)
         {
-            var orderedStayIds = input.StayIds.Distinct().Order().ToArray();
-            var lockedStays = new List<PhieuThue>(orderedStayIds.Length);
-            foreach (var stayId in orderedStayIds)
+            var stay = await db.Set<PhieuThue>()
+                .FromSqlInterpolated($"SELECT * FROM PHIEUTHUE WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuThue = {stayId}")
+                .SingleOrDefaultAsync()
+                ?? throw new ValidationError($"Không tìm thấy phiếu thuê PT{stayId}.");
+            lockedStays.Add(stay);
+        }
+
+        if (lockedStays.Any(s => s.TinhTrang != ActiveStay))
+            throw new ConflictError("Một hoặc nhiều phiếu thuê đã được thanh toán.");
+
+        if (await db.Set<ChiTietHoaDon>().AnyAsync(ct => orderedStayIds.Contains(ct.MaPhieuThue)))
+            throw new ConflictError("Phiếu thuê đã tồn tại trên một hóa đơn khác.");
+
+        var orderedRoomIds = lockedStays.Select(s => s.MaPhong).Distinct().Order().ToArray();
+        var lockedRooms = new Dictionary<int, Phong>(orderedRoomIds.Length);
+        foreach (var roomId in orderedRoomIds)
+        {
+            var room = await db.Set<Phong>()
+                .FromSqlInterpolated($"SELECT * FROM PHONG WITH (UPDLOCK, HOLDLOCK) WHERE MaPhong = {roomId}")
+                .SingleAsync();
+            lockedRooms[roomId] = room;
+        }
+
+        var inputs = await BuildChargeInputs(orderedStayIds, requireActive: true);
+        var surcharges = await LoadSurcharges();
+        var calc = BillingCalculator.Calculate(inputs, surcharges, paymentDate);
+
+        if (calc.RefundDue > 0)
+            throw new ValidationError(
+                $"Tiền đặt cọc vượt tổng chi phí {calc.RefundDue:N0} đ. Cần xử lý hoàn tiền trước khi chốt hóa đơn.");
+
+        if (input.ExpectedTotal.HasValue && input.ExpectedTotal.Value != calc.NetTotal)
+            throw new ConflictError(
+                "Số tiền hóa đơn đã thay đổi sau khi xem trước (có phát sinh dịch vụ mới). Vui lòng xem trước lại trước khi xác nhận.");
+
+        var paymentDateTime = paymentDate.ToDateTime(TimeOnly.FromDateTime(DateTime.UtcNow));
+        var invoice = new HoaDon
+        {
+            NgayThanhToan = paymentDateTime,
+            TenKhachHangCoQuan = input.PayerName,
+            DiaChi = input.PayerAddress,
+            TienPhong = calc.TotalRoomAmount,
+            TienDichVu = calc.TotalServiceAmount,
+            TienDatCoc = calc.TotalDepositAmount,
+            TriGia = calc.NetTotal,
+            TenDangNhap = actor
+        };
+        db.Set<HoaDon>().Add(invoice);
+        await db.SaveChangesAsync();
+
+        foreach (var line in calc.Lines)
+        {
+            db.Set<ChiTietHoaDon>().Add(new ChiTietHoaDon
             {
-                var stay = await db.Set<PhieuThue>()
-                    .FromSqlInterpolated($"SELECT * FROM PHIEUTHUE WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuThue = {stayId}")
-                    .SingleOrDefaultAsync()
-                    ?? throw new ValidationError($"Không tìm thấy phiếu thuê PT{stayId}.");
-                lockedStays.Add(stay);
-            }
-
-            if (lockedStays.Any(s => s.TinhTrang != ActiveStay))
-                throw new ConflictError("Một hoặc nhiều phiếu thuê đã được thanh toán.");
-
-            if (await db.Set<ChiTietHoaDon>().AnyAsync(ct => orderedStayIds.Contains(ct.MaPhieuThue)))
-                throw new ConflictError("Phiếu thuê đã tồn tại trên một hóa đơn khác.");
-
-            var orderedRoomIds = lockedStays.Select(s => s.MaPhong).Distinct().Order().ToArray();
-            var lockedRooms = new Dictionary<int, Phong>(orderedRoomIds.Length);
-            foreach (var roomId in orderedRoomIds)
-            {
-                var room = await db.Set<Phong>()
-                    .FromSqlInterpolated($"SELECT * FROM PHONG WITH (UPDLOCK, HOLDLOCK) WHERE MaPhong = {roomId}")
-                    .SingleAsync();
-                lockedRooms[roomId] = room;
-            }
-
-            var inputs = await BuildChargeInputs(orderedStayIds, requireActive: true);
-            var surcharges = await LoadSurcharges();
-            var calc = BillingCalculator.Calculate(inputs, surcharges, paymentDate);
-
-            if (calc.RefundDue > 0)
-                throw new ValidationError(
-                    $"Tiền đặt cọc vượt tổng chi phí {calc.RefundDue:N0} đ. Cần xử lý hoàn tiền trước khi chốt hóa đơn.");
-
-            if (input.ExpectedTotal.HasValue && input.ExpectedTotal.Value != calc.NetTotal)
-                throw new ConflictError(
-                    "Số tiền hóa đơn đã thay đổi sau khi xem trước (có phát sinh dịch vụ mới). Vui lòng xem trước lại trước khi xác nhận.");
-
-            var paymentDateTime = paymentDate.ToDateTime(TimeOnly.FromDateTime(DateTime.UtcNow));
-            var invoice = new HoaDon
-            {
-                NgayThanhToan = paymentDateTime,
-                TenKhachHangCoQuan = input.PayerName,
-                DiaChi = input.PayerAddress,
-                TienPhong = calc.TotalRoomAmount,
-                TienDichVu = calc.TotalServiceAmount,
-                TienDatCoc = calc.TotalDepositAmount,
-                TriGia = calc.NetTotal,
-                TenDangNhap = actor
-            };
-            db.Set<HoaDon>().Add(invoice);
-            await db.SaveChangesAsync();
-
-            foreach (var line in calc.Lines)
-            {
-                db.Set<ChiTietHoaDon>().Add(new ChiTietHoaDon
-                {
-                    MaHoaDon = invoice.MaHoaDon,
-                    MaPhieuThue = line.StayId,
-                    SoNgayThue = line.Days,
-                    DonGiaPhong = line.BasePrice,
-                    TiLePhuThuApDung = line.SurchargeRate,
-                    HeSoKhachApDung = line.MaxGuestCoefficient,
-                    DonGiaApDung = line.AppliedUnitPrice,
-                    ThanhTien = line.RoomAmount
-                });
-            }
-
-            foreach (var stay in lockedStays)
-                stay.TinhTrang = PaidStay;
-            foreach (var room in lockedRooms.Values)
-                room.TinhTrang = AvailableRoom;
-
-            db.Set<NhatKy>().Add(new NhatKy
-            {
-                TenDangNhap = actor,
-                ThaoTac = "Lập hóa đơn thanh toán",
-                DoiTuong = $"HD{invoice.MaHoaDon} · {string.Join(", ", calc.Lines.Select(l => $"Phòng {l.RoomNumber}"))}",
-                ThoiGian = DateTime.UtcNow
+                MaHoaDon = invoice.MaHoaDon,
+                MaPhieuThue = line.StayId,
+                SoNgayThue = line.Days,
+                DonGiaPhong = line.BasePrice,
+                TiLePhuThuApDung = line.SurchargeRate,
+                HeSoKhachApDung = line.MaxGuestCoefficient,
+                DonGiaApDung = line.AppliedUnitPrice,
+                ThanhTien = line.RoomAmount
             });
-            await db.SaveChangesAsync();
-            await tx.CommitAsync();
+        }
 
-            return (await GetInvoice(invoice.MaHoaDon))!;
-        }
-        catch
+        foreach (var stay in lockedStays)
+            stay.TinhTrang = PaidStay;
+        foreach (var room in lockedRooms.Values)
+            room.TinhTrang = AvailableRoom;
+
+        db.Set<NhatKy>().Add(new NhatKy
         {
-            await tx.RollbackAsync();
-            throw;
-        }
+            TenDangNhap = actor,
+            ThaoTac = "Lập hóa đơn thanh toán",
+            DoiTuong = NhatKy.Summary($"HD{invoice.MaHoaDon} · {string.Join(", ", calc.Lines.Select(l => $"Phòng {l.RoomNumber}"))}"),
+            ThoiGian = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        return (await GetInvoice(invoice.MaHoaDon))!;
     }
 
     public async Task<InvoiceSummaryDto[]> ListInvoices()
