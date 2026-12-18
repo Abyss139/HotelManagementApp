@@ -21,32 +21,12 @@ public sealed class Phase5SqlTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var server = Environment.GetEnvironmentVariable("TEST_SQL_SERVER") ?? @"localhost\MSSQLSERVER1";
         _dbName = $"HotelPhase5Test_{Guid.NewGuid():N}";
-        var candidate = $"Server={server};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True";
-
-        try
+        _connectionString = new SqlConnectionStringBuilder
         {
-            await using var master = new SqlConnection($"Server={server};Database=master;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=3");
-            await master.OpenAsync();
-        }
-        catch
-        {
-            try
-            {
-                server = "localhost";
-                candidate = $"Server={server};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True";
-                await using var master = new SqlConnection($"Server={server};Database=master;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=3");
-                await master.OpenAsync();
-            }
-            catch
-            {
-                _dbName = null;
-                return;
-            }
-        }
-
-        _connectionString = candidate;
+            DataSource = Environment.GetEnvironmentVariable("TEST_SQL_SERVER"),
+            InitialCatalog = _dbName, IntegratedSecurity = true, TrustServerCertificate = true, ConnectTimeout = 10
+        }.ConnectionString;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -83,10 +63,10 @@ public sealed class Phase5SqlTests : IAsyncLifetime
         }
     }
 
-    [Fact]
+    [SqlFact]
     public async Task Phase5RulesAndMonthlyRevenueReportOnSqlServer()
     {
-        if (_factory is null) return;
+        Assert.NotNull(_factory);
 
         using var director = CreateClient();
         await Login(director, "director", StaffPassword + "1");

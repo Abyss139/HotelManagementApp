@@ -12,6 +12,15 @@ public sealed class StaysController(FrontDeskService service, ServiceCatalogServ
 {
     private string Actor => User.Identity!.Name!;
 
+    public record CancelRequest(string Reason);
+
+    [HttpPost("{id:int}/cancel"), Authorize("cancel_stay"), Authorize("stays")]
+    public async Task<IActionResult> Cancel(int id, CancelRequest request)
+    {
+        await service.CancelStay(Actor, id, request.Reason);
+        return NoContent();
+    }
+
     [HttpGet, Authorize("stays")]
     public Task<StayDto[]> List() => service.ListStays();
 
@@ -31,7 +40,7 @@ public sealed class StaysController(FrontDeskService service, ServiceCatalogServ
     public IActionResult Template()
     {
         using var wb = new XLWorkbook();
-        var ws = wb.Worksheets.Add("BM2_NhanPhong");
+        var ws = wb.Worksheets.Add("Nhận phòng");
         string[] headers =
         [
             "Số phòng",
@@ -69,7 +78,7 @@ public sealed class StaysController(FrontDeskService service, ServiceCatalogServ
         return File(
             ms.ToArray(),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "BM2_MauNhapPhieuThue.xlsx");
+            "MauNhapPhieuThue.xlsx");
     }
 
     [HttpPost("import/preview"), Authorize("import")]

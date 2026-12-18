@@ -82,7 +82,7 @@ export function ServicesView() {
     <section>
       <div className="pageTitle">
         <div>
-          <h1>Danh mục dịch vụ (BM8)</h1>
+          <h1>Danh mục dịch vụ</h1>
           <p>
             Thêm, sửa hoặc ngừng cung cấp dịch vụ. Chỉ dịch vụ đang cung cấp mới
             hiển thị khi ghi nhận phát sinh cho phòng.
@@ -115,9 +115,7 @@ export function ServicesView() {
       {editing && (
         <form onSubmit={save} noValidate className="panelCard">
           <h3>
-            {editing.id
-              ? `Sửa dịch vụ ${editing.code}`
-              : "Thêm dịch vụ mới (BM8)"}
+            {editing.id ? `Sửa dịch vụ ${editing.code}` : "Thêm dịch vụ mới"}
           </h3>
           <div className="fields mt-3">
             <label>

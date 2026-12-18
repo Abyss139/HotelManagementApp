@@ -120,6 +120,14 @@ public sealed class GuestService(IGuestStore store)
 
 public sealed class FrontDeskService(IFrontDeskStore store)
 {
+    public Task CancelStay(string actor, int id, string reason)
+    {
+        reason = reason.Trim();
+        if (id <= 0 || reason.Length is < 1 or > 80 || reason.Any(char.IsControl))
+            throw new ValidationError("Cần mã phiếu hợp lệ và lý do hủy từ 1 đến 80 ký tự trên một dòng.");
+        return store.CancelStay(actor, id, reason);
+    }
+
     public Task<int> MaxGuestsPerRoom() => store.MaxGuestsPerRoom();
     public Task<ReservationDto[]> ListReservations() => store.ListReservations();
     public Task<StayDto[]> ListStays() => store.ListStays();

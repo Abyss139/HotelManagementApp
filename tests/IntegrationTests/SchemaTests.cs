@@ -11,7 +11,7 @@ public class SchemaTests
     {
         using var db = new HotelDbContext(new DbContextOptionsBuilder<HotelDbContext>()
             .UseSqlServer("Server=localhost;Database=HotelSchemaCheck;Trusted_Connection=True").Options);
-        Assert.Single(db.Database.GetMigrations());
+        Assert.Contains(db.Database.GetMigrations(), name => name.EndsWith("_StayCancellation"));
         Assert.False(db.Database.HasPendingModelChanges());
         var tables = db.Model.GetEntityTypes().ToArray();
         Assert.Equal(21, tables.Length);

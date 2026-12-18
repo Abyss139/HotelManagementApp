@@ -42,6 +42,24 @@ jobs:
       - run: dotnet build HotelManagementApp.slnx -c Release --no-restore
       - run: dotnet test HotelManagementApp.slnx -c Release --no-build
 
+  sql-integration:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      TEST_SQL_SERVER: '(localdb)\MSSQLLocalDB'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: sqllocaldb start MSSQLLocalDB
+      - run: dotnet test tests/IntegrationTests -c Release --logger "trx;LogFileName=integration.trx"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sql-integration
+          path: tests/IntegrationTests/TestResults/*.trx
+
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -70,7 +88,7 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-          npm test
+          npm test -- --workers=1
       - if: failure()
         run: docker compose logs --tail 60
       - if: always()

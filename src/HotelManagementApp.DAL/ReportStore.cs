@@ -71,7 +71,7 @@ public sealed class ReportStore(HotelDbContext db) : IReportStore
             {
                 TenDangNhap = actor,
                 ThaoTac = "Lập báo cáo doanh thu tháng",
-                DoiTuong = $"BM5 · {month:D2}/{year} ({total:N0} đ)",
+                DoiTuong = $"Doanh thu tháng {month:D2}/{year} ({total:N0} đ)",
                 ThoiGian = DateTime.UtcNow
             });
             await db.SaveChangesAsync();

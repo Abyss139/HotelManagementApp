@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useDialog } from "./useDialog";
 import {
   Printer,
   CalendarDays,
@@ -43,12 +44,7 @@ import "./index.css";
 import "./booking.css";
 
 function Panel({ title, room, close, children }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const modal = ref.current;
-    modal.showModal();
-    return () => modal.close();
-  }, []);
+  const ref = useDialog();
   useEffect(() => {
     ref.current.scrollTop = 0;
   }, [title]);
@@ -84,7 +80,31 @@ function Panel({ title, room, close, children }) {
   );
 }
 
-function StayReceipt({ stay, close, demo, canUsage, canInvoice, onCheckout }) {
+function StayReceipt({
+  stay,
+  close,
+  demo,
+  canUsage,
+  canInvoice,
+  onCheckout,
+  onCancel,
+}) {
+  const [cancel, setCancel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  async function cancelStay(event) {
+    event.preventDefault();
+    const reason = new FormData(event.currentTarget).get("reason").trim();
+    setBusy(true);
+    try {
+      await request(`stays/${stay.id}/cancel`, "POST", { reason });
+    } catch (e) {
+      setProblem(e.message);
+      setBusy(false);
+      return;
+    }
+    onCancel();
+  }
   const [usages, setUsages] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [serviceId, setServiceId] = useState("");
@@ -231,6 +251,51 @@ function StayReceipt({ stay, close, demo, canUsage, canInvoice, onCheckout }) {
           )}
         </div>
       )}
+      {onCancel &&
+        (cancel ? (
+          <form
+            className="grid gap-3 rounded-lg border border-red-200 bg-red-50 p-4 print:hidden"
+            onSubmit={cancelStay}
+          >
+            <strong>
+              Xóa phiếu thuê PT{stay.id} của phòng {stay.number}?
+            </strong>
+            <p>
+              Thao tác này xóa phiếu và danh sách lưu trú trên phiếu.
+              {stay.reservation &&
+                " Phiếu đặt sẽ trở về trạng thái chưa nhận phòng."}
+            </p>
+            <label>
+              Lý do hủy
+              <input required name="reason" maxLength={80} />
+            </label>
+            {problem && (
+              <p role="alert" className="error">
+                {problem}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => {
+                  setCancel(false);
+                  setProblem("");
+                }}
+              >
+                Giữ phiếu
+              </button>
+              <button type="submit" className="btn" disabled={busy}>
+                Xác nhận hủy phiếu
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button className="btn print:hidden" onClick={() => setCancel(true)}>
+            Hủy phiếu lập nhầm
+          </button>
+        ))}
       <footer>
         <button className="btn" onClick={() => window.print()}>
           <Printer />
@@ -794,6 +859,14 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                   stay={booking}
                   close={close}
                   demo={!!user.demo}
+                  onCancel={
+                    !user.demo && can("cancel_stay") && can("stays")
+                      ? () => {
+                          close();
+                          refreshDesk().catch(() => window.location.reload());
+                        }
+                      : null
+                  }
                   canUsage={can("usage")}
                   canInvoice={can("invoices")}
                   onCheckout={(stayId) => {

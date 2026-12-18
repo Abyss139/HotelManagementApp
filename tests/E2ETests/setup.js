@@ -44,6 +44,14 @@ export default async function setup(config) {
     roles: [2],
   });
 
+  if (process.env.HOTEL_ACCEPTANCE === "1") {
+    await login("reception", temporary);
+    await change(temporary);
+    await api.dispose();
+    process.env.E2E_PASSWORD = password;
+    return;
+  }
+
   // Director activates password and seeds the 24 baseline rooms via BM1 batch API
   await login("director", temporary);
   await change(temporary);
@@ -116,6 +124,8 @@ export default async function setup(config) {
     },
   });
 
+  // Reuse the seeded reception session for room-only flows, without persisting cookies.
+  process.env.E2E_RECEPTION_COOKIES = JSON.stringify((await api.storageState()).cookies);
   await api.dispose();
   process.env.E2E_PASSWORD = password;
 }

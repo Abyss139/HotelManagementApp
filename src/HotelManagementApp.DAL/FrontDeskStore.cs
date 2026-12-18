@@ -546,6 +546,45 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
         return new ExcelImportPreview(errors.Count == 0, [.. groups], [.. errors.OrderBy(e => e.Row)]);
     }
 
+    public async Task CancelStay(string actor, int id, string reason)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        // Same lock order as checkout. A concurrent usage or payment must finish first.
+        var stay = await db.Set<PhieuThue>()
+            .FromSqlInterpolated($"SELECT * FROM PHIEUTHUE WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuThue = {id}")
+            .SingleOrDefaultAsync();
+        if (stay is null || stay.TinhTrang != ActiveStay ||
+            await db.Set<ChiTietHoaDon>().AnyAsync(x => x.MaPhieuThue == id))
+            throw new ConflictError("Phiếu không còn hoạt động hoặc đã thanh toán.");
+        if (await db.Set<SuDungDichVu>().AnyAsync(x => x.MaPhieuThue == id))
+            throw new ConflictError("Không thể hủy phiếu đã ghi dịch vụ.");
+
+        var room = await LockRoom(stay.MaPhong);
+        if (room is null || room.TinhTrang != ActiveStay)
+            throw new ConflictError("Tình trạng phòng đã thay đổi.");
+        var details = await db.Set<ChiTietPhieuThue>().Where(x => x.MaPhieuThue == id).ToArrayAsync();
+        var booking = stay.MaDatPhong is int key ? await db.Set<PhieuDatPhong>().FindAsync(key) : null;
+        if (stay.MaDatPhong.HasValue && (booking?.TrangThai != ReceivedReservation || booking.MaPhong != room.MaPhong))
+            throw new ConflictError("Phiếu đặt không còn khớp với phiếu thuê.");
+
+        db.Add(new NhatKy
+        {
+            TenDangNhap = actor, ThoiGian = DateTime.UtcNow, ThaoTac = "Hủy phiếu thuê",
+            DoiTuong = $"PT{id} · {reason}",
+            BanSaoPhieuThue = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                stay, details, room.TinhTrang, TrangThaiDat = booking?.TrangThai
+            })
+        });
+        await db.SaveChangesAsync();
+        if (booking != null) booking.TrangThai = PendingReservation;
+        room.TinhTrang = "Trống"; // Availability is derived from the restored reservation.
+        db.RemoveRange(details);
+        db.Remove(stay);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
+
     private async Task<Phong?> LockRoom(int roomId)
     {
         return await db.Set<Phong>()

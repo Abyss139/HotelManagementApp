@@ -99,7 +99,7 @@ test("Giai đoạn 3: BM1, BM3, BM10, BM6, BM2, BM7 và tranh chấp 2 phiên (4
 
   // BM7: Verify stay history shows the stay
   await btn(recA, "Khách hàng").click();
-  await btn(recA, "Lịch sử (BM7)").click();
+  await btn(recA, "Lịch sử").click();
   await expect(recA.getByRole("table")).toContainText("Nguyễn E2E");
   await expect(recA.getByRole("table")).toContainText("Chưa thanh toán");
 

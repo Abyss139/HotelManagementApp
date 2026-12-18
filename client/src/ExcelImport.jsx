@@ -73,7 +73,7 @@ export function ExcelImportView({ onImported }) {
     <section>
       <div className="pageTitle">
         <div>
-          <h1>Nhập phiếu thuê từ Excel (BM2)</h1>
+          <h1>Nhập phiếu thuê từ Excel</h1>
           <p>
             Mỗi dòng tương ứng một khách. Hệ thống tự nhóm theo phòng và ngày,
             kiểm tra toàn bộ trước khi lưu trong một giao dịch.
@@ -101,7 +101,7 @@ export function ExcelImportView({ onImported }) {
           <input
             type="file"
             accept=".xlsx"
-            aria-label="Chọn tệp Excel BM2"
+            aria-label="Chọn tệp Excel"
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null);
               setPreview(null);

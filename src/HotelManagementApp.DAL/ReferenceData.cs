@@ -37,7 +37,8 @@ internal static class ReferenceData
             (11, "access", "Quản lý tài khoản và phân quyền", [1]),
             (12, "import", "Nhập Excel", [3]),
             (13, "audit", "Xem nhật ký", [1]),
-            (14, "restore", "Phục hồi dữ liệu", [1])
+            (14, "restore", "Phục hồi dữ liệu", [1]),
+            (15, "cancel_stay", "Hủy phiếu thuê lập nhầm", [])
         ];
         model.Entity<ChucNang>().HasData(permissions.Select(p =>
             new ChucNang { MaChucNang = p.Id, TenChucNang = p.Name, TenManHinhDuocLoad = p.Code }));

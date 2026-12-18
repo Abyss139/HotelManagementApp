@@ -53,6 +53,7 @@ if (!demo)
     {
         foreach (var code in new[] { "rooms", "catalog", "stays", "bookings", "guests", "import", "services", "usage", "invoices", "rules", "reports", "access", "audit" })
             o.AddPolicy(code, p => p.RequireClaim("permission", code));
+        o.AddPolicy("cancel_stay", p => p.RequireClaim("permission", "cancel_stay"));
         o.AddPolicy("services_read", p => p.RequireAssertion(ctx =>
             ctx.User.HasClaim("permission", "services") || ctx.User.HasClaim("permission", "usage")));
     });

@@ -1,23 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useDialog } from "./useDialog";
+import { createPortal } from "react-dom";
 import { BarChart3, Printer, X } from "lucide-react";
 import { request } from "./Access";
 import { money } from "./rooms";
 
 function ReportPrintModal({ report, close }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const modal = ref.current;
-    modal.showModal();
-    return () => modal.close();
-  }, []);
+  const ref = useDialog();
 
-  return (
-    <dialog ref={ref} aria-labelledby="bm5-print-title" onCancel={close}>
+  return createPortal(
+    <dialog ref={ref} aria-labelledby="report-print-title" onCancel={close}>
       <header className="panel-title">
         <div>
-          <h2 id="bm5-print-title">
+          <h2 id="report-print-title">
             Báo cáo doanh thu tháng {String(report.month).padStart(2, "0")}/
-            {report.year} (BM5)
+            {report.year}
           </h2>
           <p>Doanh thu tiền phòng theo loại phòng đã chốt trên hóa đơn</p>
         </div>
@@ -69,7 +66,8 @@ function ReportPrintModal({ report, close }) {
           </button>
         </footer>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 
@@ -133,7 +131,7 @@ export function ReportsView() {
     <section>
       <div className="pageTitle">
         <div>
-          <h1>Báo cáo doanh thu tháng (BM5)</h1>
+          <h1>Báo cáo doanh thu tháng</h1>
           <p>
             Tổng hợp doanh thu tiền phòng theo tháng thanh toán và loại phòng đã
             chốt khi nhận phòng (không tính dịch vụ và cọc).
@@ -201,7 +199,7 @@ export function ReportsView() {
             </div>
             <button className="btn" onClick={() => setPrinting(current)}>
               <Printer />
-              Xem trước & In (BM5)
+              Xem trước và in
             </button>
           </div>
 

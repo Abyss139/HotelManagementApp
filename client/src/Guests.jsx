@@ -125,7 +125,7 @@ export function GuestsView() {
       <div className="pageTitle">
         <div>
           <h1>Khách hàng & Lịch sử lưu trú</h1>
-          <p>Quản lý hồ sơ khách (BM10) và tra cứu lịch sử lưu trú (BM7).</p>
+          <p>Quản lý hồ sơ khách và tra cứu lịch sử lưu trú.</p>
         </div>
         <div className="switch">
           <button
@@ -133,14 +133,14 @@ export function GuestsView() {
             onClick={() => setTab("directory")}
           >
             <Users />
-            Hồ sơ khách (BM10)
+            Hồ sơ khách
           </button>
           <button
             aria-pressed={tab === "history"}
             onClick={() => setTab("history")}
           >
             <History />
-            Lịch sử (BM7)
+            Lịch sử
           </button>
         </div>
       </div>
@@ -200,7 +200,7 @@ export function GuestsView() {
               <h3>
                 {editing.id
                   ? `Sửa hồ sơ ${editing.code}`
-                  : "Thêm hồ sơ khách hàng (BM10)"}
+                  : "Thêm hồ sơ khách hàng"}
               </h3>
               <div className="fields mt-2">
                 {editing.id && (

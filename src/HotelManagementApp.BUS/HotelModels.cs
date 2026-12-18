@@ -184,6 +184,7 @@ public interface IGuestStore
 
 public interface IFrontDeskStore
 {
+    Task CancelStay(string actor, int id, string reason);
     Task<int> MaxGuestsPerRoom();
     Task<ReservationDto[]> ListReservations();
     Task<ReservationDto> CreateReservation(string actor, ReservationInput input, DateOnly today);

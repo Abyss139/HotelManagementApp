@@ -71,6 +71,9 @@ public sealed class NhatKy
 {
     public int MaNhatKy { get; set; }
 
+    // Internal recovery copy. Never expose it through the audit list.
+    public string? BanSaoPhieuThue { get; set; }
+
     [Column(TypeName = "varchar(50)")]
     public required string TenDangNhap { get; set; }
 

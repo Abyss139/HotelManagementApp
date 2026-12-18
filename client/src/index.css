@@ -929,6 +929,38 @@ dd {
     box-shadow: none;
     overflow: visible;
   }
+  dialog .panelCover,
+  dialog form,
+  dialog button {
+    display: none;
+  }
+  dialog .panel-content,
+  dialog .panel-title {
+    padding: 4mm 0;
+  }
+  dialog .tableWrap {
+    overflow: visible;
+    box-shadow: none;
+  }
+  dialog table {
+    white-space: normal;
+    font-size: 9pt;
+  }
+  dialog th,
+  dialog td {
+    padding: 2mm 1mm;
+    overflow-wrap: anywhere;
+  }
+  dialog thead {
+    display: table-header-group;
+  }
+  dialog tr,
+  dialog .summary {
+    break-inside: avoid;
+  }
+  dialog h3 {
+    break-after: avoid;
+  }
   dialog::backdrop {
     background: transparent;
   }

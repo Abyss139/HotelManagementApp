@@ -1,18 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useDialog } from "./useDialog";
+import { createPortal } from "react-dom";
 import { Check, Printer, ReceiptText, FileText, X } from "lucide-react";
 import { request } from "./Access";
 import { dateAt, dateLabel, money } from "./rooms";
 
 function InvoicePrintModal({ invoice, close }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const modal = ref.current;
-    modal.showModal();
-    return () => modal.close();
-  }, []);
+  const ref = useDialog();
 
   const payDate = invoice.paymentDate.slice(0, 10);
-  return (
+  return createPortal(
     <dialog ref={ref} aria-labelledby="inv-print-title" onCancel={close}>
       <header className="panel-title">
         <div>
@@ -39,7 +36,7 @@ function InvoicePrintModal({ invoice, close }) {
           <dd>{dateLabel(payDate)}</dd>
         </dl>
 
-        <h3>Chi tiết tiền phòng (BM4)</h3>
+        <h3>Chi tiết tiền phòng</h3>
         <div className="tableWrap">
           <table>
             <thead>
@@ -130,7 +127,8 @@ function InvoicePrintModal({ invoice, close }) {
           </button>
         </footer>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 
@@ -251,7 +249,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
     <section>
       <div className="pageTitle">
         <div>
-          <h1>Thanh toán & Hóa đơn (BM4)</h1>
+          <h1>Thanh toán & Hóa đơn</h1>
           <p>
             Chọn một hoặc nhiều phòng đang thuê để xem trước tiền phòng, phụ
             thu, dịch vụ, cọc và chốt hóa đơn.
@@ -263,7 +261,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
             onClick={() => setTab("checkout")}
           >
             <ReceiptText />
-            Lập hóa đơn (BM4)
+            Lập hóa đơn
           </button>
           <button aria-pressed={tab === "list"} onClick={() => setTab("list")}>
             <FileText />
@@ -377,7 +375,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
 
           {preview && (
             <div className="panelCard">
-              <h3>2. Bảng kê xem trước (BM4)</h3>
+              <h3>2. Bảng kê xem trước</h3>
               <div className="tableWrap">
                 <table>
                   <thead>

@@ -207,7 +207,7 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
             db.Set<NhatKy>().Add(new NhatKy
             {
                 TenDangNhap = actor,
-                ThaoTac = "Thêm mức phụ thu QĐ6",
+                ThaoTac = "Thêm mức phụ thu",
                 DoiTuong = $"{added.Count} mức phụ thu",
                 ThoiGian = DateTime.UtcNow
             });

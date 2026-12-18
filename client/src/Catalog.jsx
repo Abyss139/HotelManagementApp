@@ -70,7 +70,7 @@ export function RoomCatalog({ onSaved }) {
     <section>
       <div className="pageTitle">
         <div>
-          <h1>Danh mục phòng (BM1)</h1>
+          <h1>Danh mục phòng</h1>
           <p>
             Thêm nhiều phòng theo lô. Nếu có dòng lỗi, toàn bộ lô sẽ được hoàn
             tác để đảm bảo toàn vẹn.

@@ -127,7 +127,7 @@ export function RulesView({ onChanged }) {
         effectiveDate: r.effectiveDate,
       }));
       const added = await request("rules/surcharges/batch", "POST", payload);
-      setNotice(`Đã lưu ${added.length} mức phụ thu mới theo QĐ6.`);
+      setNotice(`Đã lưu ${added.length} mức phụ thu mới.`);
       setSurchargeRows([
         { guestOrder: 3, ratePercent: 25, effectiveDate: dateAt(1) },
       ]);
@@ -153,7 +153,7 @@ export function RulesView({ onChanged }) {
     <section>
       <div className="pageTitle">
         <div>
-          <h1>Thay đổi quy định (QĐ6)</h1>
+          <h1>Thay đổi quy định</h1>
           <p>
             Quản lý loại phòng và lịch đổi giá, loại khách và hệ số, giới hạn
             khách tối đa và phụ thu theo thứ tự khách.

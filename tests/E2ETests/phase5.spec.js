@@ -40,7 +40,7 @@ test("Giai đoạn 5: Quy định QĐ6 và Báo cáo doanh thu tháng BM5", asyn
   await btn(recPage, "Báo cáo").click();
   await btn(recPage, "Lập báo cáo tháng").click();
   await expect(recPage.getByRole("status")).toContainText("Đã tổng hợp báo cáo");
-  await btn(recPage, "Xem trước & In (BM5)").click();
+  await btn(recPage, "Xem trước và in").click();
   await expect(recPage.getByRole("dialog")).toContainText("Báo cáo doanh thu tháng");
   await btn(recPage, "Hoàn tất").click();
   await recPage.close();
