@@ -9,6 +9,13 @@ public sealed class ReportStore(HotelDbContext db) : IReportStore
     public async Task<RevenueReportDto> Generate(string actor, int month, int year)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
+        var report = await GenerateInTransaction(actor, month, year);
+        await tx.CommitAsync();
+        return report;
+    }
+
+    internal async Task<RevenueReportDto> GenerateInTransaction(string actor, int month, int year)
+    {
         var periodStart = new DateTime(year, month, 1);
         var periodEnd = periodStart.AddMonths(1);
 
@@ -73,8 +80,6 @@ public sealed class ReportStore(HotelDbContext db) : IReportStore
             ThoiGian = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
-        await tx.CommitAsync();
-
         return new RevenueReportDto(report.MaBaoCao, report.Thang, report.Nam, report.TongDoanhThu, lines);
     }
 

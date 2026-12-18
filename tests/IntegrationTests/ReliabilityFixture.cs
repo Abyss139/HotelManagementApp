@@ -100,7 +100,7 @@ public sealed class ReliabilityFixture : IAsyncLifetime
     {
         var builder = new SqlConnectionStringBuilder(connection);
         if (builder.InitialCatalog != name ||
-            !System.Text.RegularExpressions.Regex.IsMatch(name, @"\AHotel(?:Phase[345]Test|Reliability)_[a-f0-9]{32}\z"))
+            !System.Text.RegularExpressions.Regex.IsMatch(name, @"\AHotel(?:(?:Phase[345]Test|Reliability)_[a-f0-9]{32}|ManagementApp_E2E_[a-f0-9]{32}(?:_Demo)?)\z"))
             throw new InvalidOperationException("Unexpected test database.");
         using var pool = new SqlConnection(connection);
         SqlConnection.ClearPool(pool);

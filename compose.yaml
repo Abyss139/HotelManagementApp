@@ -3,7 +3,7 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_PID: Developer
+      MSSQL_PID: ${MSSQL_PID:-Developer}
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
     volumes:
       - sql-data:/var/opt/mssql
@@ -21,7 +21,9 @@ services:
     environment:
       ConnectionStrings__DefaultConnection: 'Server=db;Database=HotelManagementApp;User Id=sa;Password="${MSSQL_SA_PASSWORD}";TrustServerCertificate=True;Connect Timeout=5'
       Database__Initialize: "true"
+      Database__SeedDemoData: ${SEED_DEMO_DATA:-false}
       Bootstrap__Password: ${HOTEL_ADMIN_PASSWORD:?Set HOTEL_ADMIN_PASSWORD in .env}
+      Bootstrap__DemoPassword: ${HOTEL_DEMO_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

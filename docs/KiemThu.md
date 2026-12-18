@@ -1,5 +1,23 @@
 # Biên bản kiểm thử HotelManagementApp
 
+## Kiểm thử Demo và Production
+
+Ngày 19/12/2026, **154/154 ca tự động đạt trên máy**. Có 40 ca đơn vị, 97 ca tích hợp SQL và API, 4 ca Vitest, 11 ca Playwright nghiệp vụ, 1 ca Demo SQL và 1 ca hiệu năng kèm in. Hai tệp kết quả .NET là `Deployment_net10.0_20261219010717.trx` và `Deployment_net10.0_20261219010915.trx`. Không có ca .NET bị bỏ qua khi bật SQL Server. Lượt riêng tắt SQL đạt 45 ca và báo bỏ qua 29 mục.
+
+| Mã | Tình huống kiểm tra | Kết quả thực tế |
+|---|---|---|
+| DEP-01 | Khởi tạo mặc định, thêm phòng P001, đổi sang Demo rồi quay lại Production | Đạt. Production giữ P001 và admin. Demo có 50 phòng, 200 khách, 10 dịch vụ, 100 phiếu đặt, 300 phiếu thuê, 250 hóa đơn. Tổng từng báo cáo khớp tiền phòng trong 12 tháng. |
+| DEP-02 | Đăng nhập theo vai trò, đổi mật khẩu và sửa tên phòng rồi khởi động lại khi không còn mật khẩu mẫu | Đạt. Giữ tên phòng đã sửa, mật khẩu đã đổi, 3 tài khoản, 12 báo cáo và một lần ghi nhật ký khởi tạo. |
+| DEP-03 | Đặt mật khẩu mẫu giống admin hoặc quá ngắn, sau đó sửa cấu hình | Đạt. Giao dịch lỗi không để lại tài khoản hoặc nhật ký dở dang. Lần chạy lại tạo đủ 250 hóa đơn. |
+| DEP-04 | Thử nạp mẫu khi đã có phòng hoặc sai CSDL | Đạt. Từ chối thao tác, giữ nguyên phòng có sẵn và không thêm tài khoản. |
+| DEP-05 | Đăng nhập lễ tân trên Chrome trong Demo SQL, đổi mật khẩu và mở báo cáo | Đạt. Hiện cảnh báo dữ liệu thử, nhãn Demo, 50 phòng và 12 kỳ báo cáo. |
+
+[Bốn ca tích hợp](../tests/IntegrationTests/DatabaseBootstrapTests.cs) chạy với `TEST_SQL_SERVER` trên CSDL ngẫu nhiên. [Ca trình duyệt](../tests/E2ETests/demo.smoke.js) chạy với `HOTEL_DEMO_SMOKE=1`, `E2E_BASE_URL` trỏ đến Demo SQL mới và `HOTEL_DEMO_PASSWORD` là mật khẩu tạm của lễ tân. Ca này tự đặt mật khẩu mới ngẫu nhiên, chỉ chạy trên CSDL thử dùng một lần.
+
+Đã kiểm tra cấu hình Compose gốc và GHCR với ba lựa chọn bỏ trống, true và false. Chạy Chrome với API và Vite trên máy, kiểm tra đủ 15 phép đo hiệu năng và xác nhận bản in hóa đơn 3 trang, báo cáo 1 trang. Job [Compose trên CI](../.github/workflows/ci.yml) chạy qua Nginx và thử đổi chế độ nhiều lần với cùng volume.
+
+## Kết quả các phiên bản trước
+
 **Cập nhật ngày 18/12/2026 · [8099d9c](https://github.com/Abyss139/HotelManagementApp/commit/8099d9c)** — Đã bổ sung 105 ca, tổng cộng 149/149 ca tự động đạt trong các lượt chạy cục bộ cuối. Xem [kết quả từng ca và các lượt lỗi](KiemThuDongThoi.md). Số liệu 44 ca bên dưới thuộc các phiên bản trước.
 
 **Đợt nghiệm thu ngày 18/12/2026 · Nhóm 4 · SE104.R11**

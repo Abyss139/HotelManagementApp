@@ -3,5 +3,6 @@
     <ProjectReference Include="../HotelManagementApp.BUS/HotelManagementApp.BUS.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
     <EmbeddedResource Include="Data/rooms.json" />
+    <EmbeddedResource Include="../../scripts/Seed-Demo.sql" LogicalName="Seed-Demo.sql" />
   </ItemGroup>
 </Project>

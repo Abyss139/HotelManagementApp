@@ -355,7 +355,7 @@ function mapStay(s) {
   };
 }
 
-function Desk({ rooms, reloadRooms, user, onSession, change }) {
+function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
   const can = (code) => user.permissions.includes(code);
   const showAdmin = can("access") || can("audit");
   const [schedule, setSchedule] = useState(() =>
@@ -530,7 +530,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
         <div className="wrap topbar">
           <div className="brand">
             <Icon name="apartment" />
-            Hotel Desk
+            Hotel Desk{seeded && " · Demo"}
           </div>
           <nav>
             {can("rooms") && (
@@ -898,16 +898,16 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
 }
 
 const demo = { demo: true, permissions: ["rooms", "bookings", "stays"] };
-async function loadUser() {
-  if (
-    import.meta.env.MODE === "mock" ||
-    (await request("health")).database === "disabled"
-  )
-    return demo;
+async function loadUser(setSeeded) {
+  if (import.meta.env.MODE === "mock") return demo;
+  const health = await request("health");
+  if (health.database === "disabled") return demo;
+  setSeeded(health.mode === "demo");
   return request("session");
 }
 
 function App() {
+  const [seeded, setSeeded] = useState(false);
   const [user, setUser] = useState(undefined);
   const [rooms, setRooms] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -921,7 +921,7 @@ function App() {
       update(null);
     }
     window.addEventListener("session-ended", end);
-    loadUser()
+    loadUser(setSeeded)
       .then(update)
       .catch((e) => {
         if (e.status !== 401) setFailed(true);
@@ -961,6 +961,7 @@ function App() {
   if (!user || change || user.mustChange || (!user.demo && !user.role))
     return (
       <SignIn
+        seeded={seeded}
         user={user}
         onSession={update}
         cancel={change ? () => setChange(false) : null}
@@ -968,6 +969,7 @@ function App() {
     );
   return (
     <Desk
+      seeded={seeded}
       key={user.role + "-" + user.permissions.join(",")}
       rooms={rooms ?? []}
       reloadRooms={reloadRooms}

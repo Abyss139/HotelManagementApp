@@ -106,43 +106,73 @@ Mở [localhost:5173](http://localhost:5173), làm theo [hướng dẫn đăng n
 
 ## Docker Compose
 
-[compose.yaml](compose.yaml) chạy SQL Server Developer, API và Nginx phục vụ React. Chỉ Nginx mở cổng trên `127.0.0.1`. Môi trường này dành cho phát triển và kiểm thử. Đọc điều khoản SQL Server trước khi chạy vì Compose đặt `ACCEPT_EULA=Y`.
+[compose.yaml](compose.yaml) chạy SQL Server, API và Nginx phục vụ React. Chọn **một** chế độ dữ liệu trong `.env`. Cả hai dùng SQL Server, đăng nhập thật và lưu thay đổi qua các lần khởi động.
 
-Mở Docker Desktop ở chế độ Linux containers. Từ gốc repo, tạo tệp cấu hình nếu chưa có
+| Chế độ | Cấu hình | CSDL và dữ liệu khi tạo lần đầu |
+|---|---|---|
+| Production (mặc định) | `SEED_DEMO_DATA=false` | `HotelManagementApp` có `admin`, nhóm quyền, loại phòng, loại khách, giá và phụ thu. Các danh mục phòng, khách, dịch vụ và giao dịch còn trống. |
+| Demo | `SEED_DEMO_DATA=true` | `HotelManagementApp_Demo` có thêm `director`, `reception`, 50 phòng, 200 khách giả lập, 10 dịch vụ, 100 phiếu đặt đã nhận, 300 phiếu thuê đã thanh toán, 250 hóa đơn và 12 báo cáo tháng. |
+
+Khác với `dev:mock` dùng 24 phòng trong trình duyệt, Demo SQL có đầy đủ nghiệp vụ. Lịch sử mẫu thuộc 12 tháng trọn vẹn trước lần tạo đầu tiên. Có 50 hóa đơn gộp hai phòng. Mở **Báo cáo → Các kỳ báo cáo đã lưu** để xem lịch sử.
+
+### Chuẩn bị cấu hình
+
+Mở Docker Desktop ở chế độ Linux containers. Ở gốc repo, tạo tệp cấu hình nếu chưa có
 
 ```powershell
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
 ```
 
-Trong `.env`, điền hai mật khẩu riêng cho `MSSQL_SA_PASSWORD` (SQL Server) và `HOTEL_ADMIN_PASSWORD` (`admin` lần đầu). Có thể dùng chuỗi ngẫu nhiên 20 ký tự gồm chữ hoa, chữ thường và số cho mỗi mật khẩu. Giữ nguyên mật khẩu SQL khi dùng lại volume. Không commit `.env`.
+Điền vào `.env` theo [.env.example](.env.example). Nếu đã có `.env` từ bản trước, chỉ thêm các biến còn thiếu. Đặt mật khẩu riêng cho từng biến, chẳng hạn chuỗi ngẫu nhiên 20 ký tự gồm chữ hoa, chữ thường và số. Không commit `.env`.
 
-**Chọn một cách chạy**. Hai cách dưới đây dùng chung volume SQL nếu chạy trong cùng dự án Compose. Dừng phiên đang chạy trước khi chuyển cách chạy.
+| Biến | Cách đặt |
+|---|---|
+| `MSSQL_SA_PASSWORD` | Mật khẩu SQL Server. Giữ nguyên khi dùng lại volume. |
+| `HOTEL_ADMIN_PASSWORD` | Mật khẩu ban đầu của `admin` trong từng CSDL. Compose yêu cầu biến này mỗi lần chạy. |
+| `SEED_DEMO_DATA` | Đặt `true` để chạy thử có dữ liệu. Đặt `false` hoặc bỏ biến để chạy Production. |
+| `HOTEL_DEMO_PASSWORD` | Đặt mật khẩu tạm khác mật khẩu admin cho lần đầu tạo Demo. Hai tài khoản mẫu dùng chung mật khẩu tạm này, sau đó từng tài khoản phải đổi mật khẩu riêng. Để trống khi chạy Production. |
+| `HOTEL_PORT` | Cổng trên máy, mặc định `8080`. |
+| `MSSQL_PID` | Phiên bản SQL Server. Mặc định `Developer` dành cho phát triển và kiểm thử. |
+
+**Phạm vi Production** ở đây là chế độ dữ liệu sạch. Cấu hình đi kèm chỉ mở Nginx trên `127.0.0.1`, dùng tài khoản SQL `sa` để khởi tạo và truy cập dữ liệu. Trước khi vận hành với dữ liệu thật, chọn phiên bản SQL phù hợp, tách tài khoản ứng dụng khỏi tài khoản quản trị, cấu hình HTTPS, bảo vệ bí mật và kiểm tra phục hồi từ bản sao lưu. Đọc điều khoản SQL Server trước khi chạy vì Compose đặt `ACCEPT_EULA=Y`.
 
 ### A. Build từ mã nguồn đang mở
 
+Dùng cách này để thử cả hai chế độ trên nhánh cá nhân.
+
 ```powershell
 docker compose config --quiet
-docker compose up --build --wait
+docker compose up --build --wait --wait-timeout 180
 docker compose ps
+Invoke-RestMethod http://localhost:8080/api/health
 ```
 
 ### B. Dùng image đã phát hành trên GHCR
 
-[Phiên bản đã kiểm tra](https://github.com/Abyss139/HotelManagementApp/actions/runs/50343273204) dùng cùng một tag cho API và giao diện. [Tệp cấu hình bổ sung](compose.ghcr.yaml) giữ nguyên kết nối SQL, cổng và volume. Chạy các lệnh sau trong cùng cửa sổ PowerShell. Chỉ chạy `up` khi `pull` thành công.
+Chỉ dùng [cấu hình GHCR](compose.ghcr.yaml) với phiên bản đã tích hợp hai chế độ. Sau khi merge, lấy SHA đầy đủ của commit trên `main` đã [phát hành thành công cả hai image](https://github.com/Abyss139/HotelManagementApp/actions/workflows/cd.yml). Các image cũ có thể bỏ qua cờ Demo và kết nối thẳng tới dữ liệu Production. Nếu chưa có bản phát hành tương ứng, dùng cách A.
 
 ```powershell
-$env:HOTEL_IMAGE_TAG = '1302e336405639ebdcd96e5a830177ae424f500e'
+$env:HOTEL_IMAGE_TAG = Read-Host 'SHA cua phien ban da phat hanh'
 docker compose -f compose.yaml -f compose.ghcr.yaml config --images
 docker compose -f compose.yaml -f compose.ghcr.yaml pull
-docker compose -f compose.yaml -f compose.ghcr.yaml up --no-build --wait
-docker compose ps
+if ($LASTEXITCODE -ne 0) { throw 'Khong tai duoc image' }
+docker compose -f compose.yaml -f compose.ghcr.yaml up --no-build --wait --wait-timeout 180
+Invoke-RestMethod http://localhost:8080/api/health
 ```
 
-Để dùng bản khác, lấy SHA đầy đủ của commit trên `main` có cả hai job phát hành thành công. Nếu muốn chạy mã vừa sửa trên nhánh cá nhân, chọn cách A.
+### Kiểm tra và đổi chế độ
 
-Sau khi các dịch vụ khởi động, mở [localhost:8080](http://localhost:8080) và [kiểm tra kết nối SQL](http://localhost:8080/api/health). Dùng `docker compose logs --tail 60` để xem log. Dừng bằng `docker compose down` để giữ dữ liệu trong volume.
+1. Kiểm tra [trạng thái API](http://localhost:8080/api/health) trước khi nhập liệu. Cần có `database: connected` và `mode: demo` hoặc `mode: production` đúng với lựa chọn. Nếu đổi `HOTEL_PORT`, dùng địa chỉ tương ứng.
+2. Mở [Hotel Desk](http://localhost:8080). Demo có thông báo tại trang đăng nhập và nhãn **Hotel Desk · Demo** sau đăng nhập. Chỉ sử dụng thông tin giả lập khi thử.
+3. Muốn chuyển chế độ, dừng bằng `docker compose down`, sửa `SEED_DEMO_DATA` trong `.env`, rồi chạy lại cách A hoặc B. Kiểm tra `mode`, tải lại trang và đăng nhập lại. `docker compose restart` không đọc lại `.env`.
+
+Mỗi CSDL khởi tạo một lần. Khi mở lại, hệ thống giữ nguyên mật khẩu đã đổi, phòng, giao dịch và báo cáo. Hai CSDL nằm trên cùng volume `sql-data` của dự án Compose. **Không dùng `docker compose down -v` để chuyển chế độ** vì lệnh này xóa cả volume. Nên dùng dự án Compose và máy chủ riêng khi trình diễn để tách khỏi dữ liệu vận hành.
 
 ## Đăng nhập và chạy thử
+
+**Demo SQL** — Đăng nhập bằng `reception` để xem phòng, khách, hóa đơn và báo cáo, hoặc `director` để quản lý danh mục và quy định. Dùng `HOTEL_DEMO_PASSWORD` lần đầu, đổi mật khẩu rồi đăng nhập lại. `admin` dùng `HOTEL_ADMIN_PASSWORD`. Mỗi mật khẩu ứng dụng cần tối thiểu 10 ký tự và tối đa 72 byte UTF-8. Không chạy thêm `scripts/Seed-Demo.sql`.
+
+**Production hoặc Windows với CSDL thử trống** — Các bước dưới đây dành cho dữ liệu thử mới. Trong Demo, phòng 101 và dịch vụ nước suối đã tồn tại.
 
 1. Đăng nhập bằng `admin` và mật khẩu tạm đã đặt trong script hoặc `HOTEL_ADMIN_PASSWORD`. Đổi mật khẩu rồi đăng nhập lại. Nếu tài khoản thuộc nhiều nhóm, chọn vai trò cho phiên hiện tại.
 2. Trong **Quản trị**, tạo hai tài khoản riêng thuộc nhóm **Ban giám đốc** và **Ban quản lý (lễ tân)**. Mỗi tài khoản đổi mật khẩu ở lần đầu đăng nhập.
@@ -164,14 +194,15 @@ Theo [dữ liệu phân quyền ban đầu](src/HotelManagementApp.DAL/Reference
 
 ## Kiểm thử
 
-[Biên bản trên máy tại `8099d9c`](docs/KiemThuDongThoi.md) ghi nhận **149/149 ca đạt** sau các lượt chạy dưới đây. [Biên bản nghiệm thu](docs/KiemThu.md) ghi chi tiết dữ liệu, lỗi đã gặp, hiệu năng, in và phục hồi.
+[Lượt kiểm thử ngày 19/12/2026](docs/KiemThu.md#kiểm-thử-demo-và-production) đạt **154/154 ca** trên máy. Bộ này bổ sung 5 ca cho hai chế độ triển khai vào [149 ca trước đó](docs/KiemThuDongThoi.md).
 
 | Bộ kiểm thử | Số ca đạt | Điều kiện |
 |---|---:|---|
 | xUnit đơn vị | 40 | .NET 10 |
-| xUnit tích hợp | 93 | 5 ca độc lập và 88 ca cần SQL Server |
+| xUnit tích hợp | 97 | 5 ca độc lập và 92 ca cần SQL Server |
 | Vitest | 4 | Node.js và thư viện trong `client` |
 | Playwright nghiệp vụ | 11 | API, giao diện và CSDL thử mới |
+| Playwright Demo SQL | 1 | Đổi mật khẩu lễ tân, kiểm tra nhãn Demo, số phòng và các kỳ báo cáo |
 | Playwright hiệu năng và in | 1 | Lượt riêng với 50 phòng và 300 phiếu thuê lịch sử |
 
 **.NET và React** — Chạy tại gốc repo. Thay `localhost` bằng instance SQL thử nếu cần. Tài khoản Windows phải có quyền tạo và dọn các CSDL kiểm thử riêng.
@@ -186,9 +217,9 @@ npm.cmd --prefix client test
 npm.cmd --prefix client run build
 ```
 
-Khi bỏ qua dòng đặt `TEST_SQL_SERVER` trong terminal mới và biến này chưa được cấu hình, chỉ 40 ca đơn vị và 5 ca tích hợp chạy. xUnit có thể báo **25 mục bị bỏ qua** vì các bài tham số hóa chưa tách thành 88 ca dữ liệu.
+Khi chưa đặt `TEST_SQL_SERVER`, .NET chỉ chạy 40 ca đơn vị và 5 ca tích hợp. xUnit báo **29 mục bị bỏ qua** vì các bài tham số hóa chưa tách thành 92 ca dữ liệu.
 
-**Playwright với dữ liệu mẫu** — Giữ `dev:mock` chạy trên cổng 5173. Mở terminal mới tại gốc repo, không đặt `E2E_BOOTSTRAP` hoặc `HOTEL_ACCEPTANCE`.
+**Playwright với dữ liệu mẫu** — Giữ `dev:mock` chạy trên cổng 5173. Mở terminal mới tại gốc repo, không đặt `E2E_BOOTSTRAP`, `HOTEL_ACCEPTANCE` hoặc `HOTEL_DEMO_SMOKE`.
 
 ```powershell
 Set-Location tests/E2ETests
@@ -199,7 +230,7 @@ npm.cmd test
 
 Nếu đã có Chrome, có thể thay bước cài Chromium bằng `$env:PLAYWRIGHT_CHANNEL='chrome'`. Chế độ mẫu chạy 4 trong 11 ca và bỏ qua 7 ca cần đăng nhập. Không cộng trùng 4 ca này vào tổng.
 
-**Playwright với SQL Server** — Làm theo [hướng dẫn chạy lại](docs/KiemThu.md#chạy-lại) để chạy đủ 11 ca và lượt hiệu năng riêng. Chỉ đặt `E2E_BOOTSTRAP` trên CSDL thử mới vì bước chuẩn bị sẽ đổi mật khẩu quản trị và ghi dữ liệu.
+**Playwright với SQL Server** — Làm theo [hướng dẫn chạy lại](docs/KiemThu.md#chạy-lại) để chạy đủ 11 ca và lượt hiệu năng riêng. Chỉ đặt `E2E_BOOTSTRAP` trên CSDL thử mới vì bước chuẩn bị sẽ đổi mật khẩu quản trị và ghi dữ liệu. [Ca Demo SQL](tests/E2ETests/demo.smoke.js) chạy riêng trên CSDL Demo dùng một lần trong CI vì sẽ đổi mật khẩu lễ tân.
 
 ## Xử lý sự cố
 
@@ -210,6 +241,7 @@ Nếu đã có Chrome, có thể thay bước cài Chromium bằng `$env:PLAYWRI
 | `/api/health` trả `database: disabled` | Dừng API đang chạy bằng profile `http` hoặc `https`. Khởi động lại bằng `HotelSql`, dùng `-FirstRun` nếu CSDL chưa có người dùng. |
 | Cổng 5080 hoặc 5173 đang được dùng | Tìm tiến trình bằng `Get-NetTCPConnection -LocalPort 5080,5173 -State Listen`. Dừng đúng phiên API hoặc Vite cũ trước khi chạy lại. |
 | Cổng Docker 8080 đang được dùng | Đổi `HOTEL_PORT` trong `.env`, ví dụ thành `8081`, rồi chạy lại lệnh `up` tương ứng và mở cổng mới. |
+| Demo không khởi động hoặc API báo sai chế độ | Xem `docker compose logs --tail 60 api`. Kiểm tra mật khẩu tạm, giá trị `SEED_DEMO_DATA` và phiên bản image. Nếu CSDL demo đã có dữ liệu từ nguồn khác, giữ nguyên dữ liệu và chạy thử trên một dự án Compose mới. |
 | Đăng nhập được nhưng chưa có phòng hoặc thiếu menu | CSDL mới chỉ có danh mục ban đầu. Kiểm tra vai trò đang chọn và làm theo [các bước tạo dữ liệu](#đăng-nhập-và-chạy-thử). |
 | Không đăng nhập được bằng mật khẩu tạm sau lần đầu | Dùng mật khẩu đã đổi. Việc thay `HOTEL_ADMIN_PASSWORD` hoặc chạy lại `-FirstRun` không đặt lại tài khoản có sẵn. |
 

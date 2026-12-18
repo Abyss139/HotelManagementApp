@@ -1,7 +1,6 @@
 using HotelManagementApp.Api;
 using HotelManagementApp.BUS;
 using HotelManagementApp.DAL;
-using HotelManagementApp.DAL.Entities;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.SqlClient;
@@ -14,13 +13,20 @@ builder.Services.AddSingleton<IRoomCatalog, DemoRoomCatalog>();
 builder.Services.AddScoped<RoomSearch>();
 
 var connection = builder.Configuration.GetConnectionString("DefaultConnection");
+var seedDemo = builder.Configuration.GetValue<bool>("Database:SeedDemoData");
+var initialize = builder.Configuration.GetValue<bool>("Database:Initialize");
 var demo = string.IsNullOrWhiteSpace(connection);
+if (seedDemo && (demo || !initialize))
+    throw new InvalidOperationException("Demo có dữ liệu cần kết nối SQL Server và Database__Initialize=true.");
 if (!demo)
 {
-    var db = new SqlConnectionStringBuilder(connection).InitialCatalog;
+    var sql = new SqlConnectionStringBuilder(connection);
+    var db = sql.InitialCatalog;
     if (new[] { "", "master", "tempdb", "model", "msdb" }.Contains(db.Trim(), StringComparer.OrdinalIgnoreCase))
         throw new InvalidOperationException("Cần cấu hình CSDL khách sạn riêng.");
-    builder.Services.AddDbContext<HotelDbContext>(options => options.UseSqlServer(connection));
+    if (seedDemo)
+        sql.InitialCatalog = DatabaseBootstrap.DemoCatalog(db);
+    builder.Services.AddDbContext<HotelDbContext>(options => options.UseSqlServer(sql.ConnectionString));
     builder.Services.AddScoped<IAccessStore, AccessStore>();
     builder.Services.AddScoped<AccessService>();
     builder.Services.AddScoped<IRoomStore, RoomStore>();
@@ -135,22 +141,13 @@ app.Use(async (ctx, next) =>
 if (!demo) app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-if (!demo)
+if (!demo && initialize)
 {
-    if (builder.Configuration.GetValue<bool>("Database:Initialize"))
-    {
-        using var scope = app.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<HotelDbContext>();
-        await db.Database.MigrateAsync();
-        var password = builder.Configuration["Bootstrap:Password"];
-        if (!await db.Set<NguoiDung>().AnyAsync())
-        {
-            if (string.IsNullOrWhiteSpace(password))
-                throw new InvalidOperationException("Lần đầu chạy, dùng scripts/Start-HotelSql.ps1 -FirstRun hoặc cấu hình Bootstrap__Password.");
-            await scope.ServiceProvider.GetRequiredService<AccessService>()
-                .Create("admin", new("admin", "Quản trị hệ thống", null, password, [1]));
-        }
-    }
+    using var scope = app.Services.CreateScope();
+    var services = scope.ServiceProvider;
+    await DatabaseBootstrap.Initialize(services.GetRequiredService<HotelDbContext>(),
+        services.GetRequiredService<AccessService>(), seedDemo,
+        app.Configuration["Bootstrap:Password"], app.Configuration["Bootstrap:DemoPassword"]);
 }
 
 app.MapControllers();
@@ -159,7 +156,12 @@ app.MapGet("/api/health", async (IServiceProvider services, CancellationToken ca
     var database = services.GetService<HotelDbContext>();
     if (database is not null && !await database.Database.CanConnectAsync(cancellationToken))
         return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-    return Results.Ok(new { rooms = demo ? "demo" : "sql", database = demo ? "disabled" : "connected" });
+    return Results.Ok(new
+    {
+        rooms = demo ? "demo" : "sql",
+        database = demo ? "disabled" : "connected",
+        mode = demo ? "mock" : seedDemo ? "demo" : "production"
+    });
 });
 
 app.Run();

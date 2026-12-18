@@ -29,7 +29,7 @@ export async function request(path, method = "GET", body) {
   return data;
 }
 
-export function SignIn({ user, onSession, cancel }) {
+export function SignIn({ user, onSession, cancel, seeded }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -94,6 +94,11 @@ export function SignIn({ user, onSession, cancel }) {
                     : "Đăng nhập bằng tài khoản nội bộ của khách sạn."}
             </p>
           </div>
+          {seeded && (
+            <p className="muted">
+              Bản demo có lưu thay đổi. Chỉ sử dụng thông tin khách giả lập.
+            </p>
+          )}
           {notice && (
             <p role="status" className="bannerOk">
               {notice}
