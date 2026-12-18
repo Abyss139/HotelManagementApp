@@ -146,15 +146,12 @@ export function GuestsView() {
       </div>
 
       {notice && (
-        <p
-          role="status"
-          className="mb-3 rounded bg-emerald-50 p-3 text-emerald-800"
-        >
+        <p role="status" className="bannerOk">
           {notice}
         </p>
       )}
       {error && (
-        <p role="alert" className="error mb-3">
+        <p role="alert" className="bannerError">
           {error}
         </p>
       )}
@@ -199,11 +196,7 @@ export function GuestsView() {
           </div>
 
           {editing && (
-            <form
-              onSubmit={saveGuest}
-              noValidate
-              className="mb-4 rounded border border-slate-200 bg-white p-4"
-            >
+            <form onSubmit={saveGuest} noValidate className="panelCard mt-4">
               <h3>
                 {editing.id
                   ? `Sửa hồ sơ ${editing.code}`
@@ -430,13 +423,14 @@ export function GuestsView() {
                   <th>Ngày trả</th>
                   <th>Trạng thái</th>
                   <th>Hóa đơn</th>
-                  <th>Tổng tiền</th>
+                  <th>Tiền phòng</th>
+                  <th>Tổng hóa đơn</th>
                 </tr>
               </thead>
               <tbody>
                 {history.items.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="text-center muted">
+                    <td colSpan={11} className="text-center muted">
                       Không có lượt lưu trú phù hợp.
                     </td>
                   </tr>
@@ -460,7 +454,10 @@ export function GuestsView() {
                       </td>
                       <td>{h.stayStatus}</td>
                       <td>
-                        {h.invoiceId ? `#${h.invoiceId}` : h.invoiceStatus}
+                        {h.invoiceId ? `HD${h.invoiceId}` : h.invoiceStatus}
+                      </td>
+                      <td>
+                        {h.roomTotal != null ? money.format(h.roomTotal) : "—"}
                       </td>
                       <td>
                         {h.invoiceTotal != null

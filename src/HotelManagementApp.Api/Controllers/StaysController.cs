@@ -8,7 +8,7 @@ namespace HotelManagementApp.Api.Controllers;
 
 [ApiController]
 [Route("api/stays")]
-public sealed class StaysController(FrontDeskService service) : ControllerBase
+public sealed class StaysController(FrontDeskService service, ServiceCatalogService services) : ControllerBase
 {
     private string Actor => User.Identity!.Name!;
 
@@ -18,6 +18,14 @@ public sealed class StaysController(FrontDeskService service) : ControllerBase
     [HttpPost, Authorize("stays")]
     public Task<StayDto> CheckIn([FromBody] StayInput input) =>
         service.CheckIn(Actor, input);
+
+    [HttpGet("{id:int}/services"), Authorize("usage")]
+    public Task<ServiceUsageDto[]> ListServices(int id) =>
+        services.ListStayServices(id);
+
+    [HttpPost("{id:int}/services"), Authorize("usage")]
+    public Task<ServiceUsageDto> RecordService(int id, [FromBody] ServiceUsageInput input) =>
+        services.RecordUsage(Actor, id, input);
 
     [HttpGet("import/template"), Authorize("import")]
     public IActionResult Template()

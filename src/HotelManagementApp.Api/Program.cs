@@ -29,6 +29,10 @@ if (!demo)
     builder.Services.AddScoped<GuestService>();
     builder.Services.AddScoped<IFrontDeskStore, FrontDeskStore>();
     builder.Services.AddScoped<FrontDeskService>();
+    builder.Services.AddScoped<IServiceStore, ServiceStore>();
+    builder.Services.AddScoped<ServiceCatalogService>();
+    builder.Services.AddScoped<IInvoiceStore, InvoiceStore>();
+    builder.Services.AddScoped<InvoiceService>();
     builder.Services.AddScoped<HotelSession>();
     builder.Services.AddMemoryCache();
     builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -43,8 +47,10 @@ if (!demo)
         });
     builder.Services.AddAuthorization(o =>
     {
-        foreach (var code in new[] { "rooms", "catalog", "stays", "bookings", "guests", "import", "access", "audit" })
+        foreach (var code in new[] { "rooms", "catalog", "stays", "bookings", "guests", "import", "services", "usage", "invoices", "access", "audit" })
             o.AddPolicy(code, p => p.RequireClaim("permission", code));
+        o.AddPolicy("services_read", p => p.RequireAssertion(ctx =>
+            ctx.User.HasClaim("permission", "services") || ctx.User.HasClaim("permission", "usage")));
     });
     builder.Services.AddRateLimiter(o =>
     {
@@ -70,6 +76,8 @@ app.Use(async (ctx, next) =>
         || path.StartsWithSegments("/api/guests")
         || path.StartsWithSegments("/api/reservations")
         || path.StartsWithSegments("/api/stays")
+        || path.StartsWithSegments("/api/services")
+        || path.StartsWithSegments("/api/invoices")
         || path.StartsWithSegments("/api/rooms/batch")
         || path.StartsWithSegments("/api/rooms/types")))
     {

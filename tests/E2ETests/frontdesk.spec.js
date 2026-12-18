@@ -101,7 +101,6 @@ test("BM3: giữ bộ lọc, phân biệt lịch sắp tới và hiện tại", 
     return { start: day(5), end: day(7) };
   });
   await page.getByLabel("Số phòng").fill("102");
-  await button(page, "Ngày và giá").click();
   await page.getByLabel("Giá từ").fill("180000");
   await expect(page.getByRole("article")).toHaveCount(0);
   await page.getByLabel("Giá từ").fill("160000");

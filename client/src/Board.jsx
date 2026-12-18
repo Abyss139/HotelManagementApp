@@ -5,12 +5,12 @@ import {
   Rows3,
   RotateCcw,
   ChevronRight,
-  SlidersHorizontal,
   CalendarDays,
   DoorOpen,
   BedDouble,
   Brush,
   Building2,
+  Percent,
 } from "lucide-react";
 import {
   dateAt,
@@ -27,6 +27,7 @@ const icons = {
   reserved: CalendarDays,
   cleaning: Brush,
 };
+const photos = { A: "room-a", B: "room-b", C: "room-c" };
 const initial = {
   number: "",
   type: "",
@@ -36,6 +37,12 @@ const initial = {
   start: "",
   end: "",
 };
+
+export const hide = (e) => (e.currentTarget.style.visibility = "hidden");
+
+export function roomImage(type) {
+  return "/images/" + (photos[type] ?? "room-a") + ".jpg";
+}
 
 export function Status({ status }) {
   return (
@@ -55,15 +62,28 @@ function RoomCard({ room, open, period }) {
         onClick={() => open(room)}
         aria-label={"Phòng " + room.number + " · " + statuses[room.status]}
       >
-        <span className="cardHead">
-          <strong>{room.number}</strong>
-          <Icon size={21} />
+        <span className="cardMedia">
+          <img
+            src={roomImage(room.type)}
+            alt=""
+            loading="lazy"
+            onError={hide}
+          />
+          <Status status={room.status} />
         </span>
-        <Status status={room.status} />
-        {period && <small>Hiện tại · {statuses[room.now]}</small>}
-        <span className="priceLine">
-          <span>Loại {room.type}</span>
-          <span>{money.format(room.price)}</span>
+        <span className="cardBody">
+          <span className="cardHead">
+            <strong>{room.number}</strong>
+            <Icon size={18} />
+          </span>
+          {period && <small>Hiện tại · {statuses[room.now]}</small>}
+          <span className="priceLine">
+            <span>Loại {room.type}</span>
+            <span>
+              {money.format(room.price)}
+              <em>/ngày</em>
+            </span>
+          </span>
         </span>
       </button>
     </article>
@@ -73,7 +93,6 @@ function RoomCard({ room, open, period }) {
 export function Board({ rooms, schedule, today, openRoom }) {
   const [filters, set] = useState(initial);
   const [table, setTable] = useState(false);
-  const [more, setMore] = useState(false);
   function field(name) {
     return {
       value: filters[name],
@@ -115,103 +134,98 @@ export function Board({ rooms, schedule, today, openRoom }) {
     : invalidPrice
       ? "Giá phải từ 0 đ và giá đến phải lớn hơn hoặc bằng giá từ."
       : "";
+  const count = (status) => decorated.filter((r) => r.now === status).length;
+  const occupancy = rooms.length
+    ? Math.round((count("occupied") / rooms.length) * 100)
+    : 0;
+  const stats = [
+    ["available", "Phòng trống", count("available"), DoorOpen],
+    ["occupied", "Đang có khách", count("occupied"), BedDouble],
+    ["reserved", "Đặt trước hôm nay", count("reserved"), CalendarDays],
+    ["rate", "Công suất phòng", occupancy + "%", Percent],
+  ];
+
   return (
     <>
-      <div className="pageTitle">
-        <div>
-          <h1>Sơ đồ phòng</h1>
-          <p>
-            {period && !invalidDate
-              ? dateLabel(range.start) + " – " + dateLabel(range.end)
-              : "Hôm nay, " + dateLabel(today)}{" "}
-            · {rooms.length} phòng
-          </p>
-        </div>
-        <div className="switch">
-          <button
-            aria-label="Thẻ phòng"
-            aria-pressed={!table}
-            onClick={() => setTable(false)}
-          >
-            <LayoutGrid />
-            Thẻ phòng
-          </button>
-          <button
-            aria-label="Danh sách"
-            aria-pressed={table}
-            onClick={() => setTable(true)}
-          >
-            <Rows3 />
-            Danh sách
-          </button>
-        </div>
-      </div>
-      <div className="tools">
-        <div className="bar">
-          <label className="search">
+      <section className="hero">
+        <p className="eyebrow">Hôm nay · {dateLabel(today)}</p>
+        <h1>Sơ đồ phòng</h1>
+        <p>
+          {period && !invalidDate
+            ? "Lịch trống từ " +
+              dateLabel(range.start) +
+              " đến " +
+              dateLabel(range.end)
+            : "Tìm phòng phù hợp và nhận khách chỉ trong vài bước"}{" "}
+          · {rooms.length} phòng
+        </p>
+      </section>
+
+      <div className="searchCard">
+        <label className="searchField grow">
+          <span>Số phòng</span>
+          <span className="withIcon">
             <Search />
             <input
-              placeholder="Tìm số phòng"
+              placeholder="Ví dụ: 101"
               aria-label="Số phòng"
               {...field("number")}
             />
-          </label>
+          </span>
+        </label>
+        <label className="searchField">
+          <span>Loại phòng</span>
           <select aria-label="Loại phòng" {...field("type")}>
-            <option value="">Tất cả loại phòng</option>
+            <option value="">Tất cả loại</option>
             {types.map((type) => (
               <option key={type} value={type}>
                 Loại {type}
               </option>
             ))}
           </select>
-          <button
-            className="btn"
-            aria-expanded={more}
-            onClick={() => setMore(!more)}
-          >
-            <SlidersHorizontal />
-            Ngày và giá{" "}
-            {period || filters.minPrice || filters.maxPrice ? "•" : ""}
-          </button>
-          <button className="link reset" onClick={() => set(initial)}>
-            <RotateCcw />
-            Đặt lại
-          </button>
-        </div>
-        {more && (
-          <div className="more">
-            <label>
-              Ngày nhận
-              <input type="date" min={today} {...field("start")} />
-            </label>
-            <label>
-              Ngày trả
-              <input
-                type="date"
-                min={filters.start || today}
-                {...field("end")}
-              />
-            </label>
-            <label>
-              Giá từ (đ)
-              <input
-                type="number"
-                min="0"
-                placeholder="0"
-                {...field("minPrice")}
-              />
-            </label>
-            <label>
-              Giá đến (đ)
-              <input
-                type="number"
-                min="0"
-                placeholder="Không giới hạn"
-                {...field("maxPrice")}
-              />
-            </label>
+        </label>
+        <label className="searchField">
+          <span>Ngày nhận</span>
+          <input type="date" min={today} {...field("start")} />
+        </label>
+        <label className="searchField">
+          <span>Ngày trả</span>
+          <input type="date" min={filters.start || today} {...field("end")} />
+        </label>
+        <label className="searchField">
+          <span>Giá từ (đ)</span>
+          <input type="number" min="0" placeholder="0" {...field("minPrice")} />
+        </label>
+        <label className="searchField">
+          <span>Giá đến (đ)</span>
+          <input
+            type="number"
+            min="0"
+            placeholder="Không giới hạn"
+            {...field("maxPrice")}
+          />
+        </label>
+        <button className="btn reset" onClick={() => set(initial)}>
+          <RotateCcw />
+          Đặt lại
+        </button>
+      </div>
+
+      <div className="stats">
+        {stats.map(([key, label, value, Icon]) => (
+          <div key={key} className={"stat " + key}>
+            <span className="statIcon">
+              <Icon />
+            </span>
+            <span>
+              <small>{label}</small>
+              <strong>{value}</strong>
+            </span>
           </div>
-        )}
+        ))}
+      </div>
+
+      <div className="toolbar">
         <div className="tabs">
           {Object.entries({ "": "Tất cả", ...statuses }).map(
             ([status, label]) => (
@@ -232,7 +246,26 @@ export function Board({ rooms, schedule, today, openRoom }) {
             ),
           )}
         </div>
+        <div className="switch">
+          <button
+            aria-label="Thẻ phòng"
+            aria-pressed={!table}
+            onClick={() => setTable(false)}
+          >
+            <LayoutGrid />
+            Thẻ phòng
+          </button>
+          <button
+            aria-label="Danh sách"
+            aria-pressed={table}
+            onClick={() => setTable(true)}
+          >
+            <Rows3 />
+            Danh sách
+          </button>
+        </div>
       </div>
+
       {error ? (
         <p className="empty error" role="alert">
           {error}
@@ -260,7 +293,15 @@ export function Board({ rooms, schedule, today, openRoom }) {
                 <tr key={room.number}>
                   <td>{i + 1}</td>
                   <td>
-                    <strong>{room.number}</strong>
+                    <span className="roomCell">
+                      <img
+                        src={roomImage(room.type)}
+                        alt=""
+                        loading="lazy"
+                        onError={hide}
+                      />
+                      <strong>{room.number}</strong>
+                    </span>
                   </td>
                   <td>Loại {room.type}</td>
                   <td>{money.format(room.price)}</td>
@@ -289,9 +330,10 @@ export function Board({ rooms, schedule, today, openRoom }) {
             <h2 className="floor">
               <Building2 />
               Tầng {floor}
+              <small>{list.length} phòng</small>
               <span />
             </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="roomGrid">
               {list.map((room) => (
                 <RoomCard
                   key={room.number}

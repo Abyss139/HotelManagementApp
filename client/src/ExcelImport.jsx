@@ -86,15 +86,12 @@ export function ExcelImportView({ onImported }) {
       </div>
 
       {notice && (
-        <p
-          role="status"
-          className="mb-3 rounded bg-emerald-50 p-3 text-emerald-800"
-        >
+        <p role="status" className="bannerOk">
           {notice}
         </p>
       )}
       {error && (
-        <p role="alert" className="error mb-3">
+        <p role="alert" className="bannerError">
           {error}
         </p>
       )}

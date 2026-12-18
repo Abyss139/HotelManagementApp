@@ -1,0 +1,395 @@
+/* Booking-style layout: hero, search card, stats and photo room cards */
+
+.hero {
+  position: relative;
+  margin: 24px 0 0;
+  padding: 40px clamp(22px, 4vw, 48px) 76px;
+  border-radius: 22px;
+  color: #ffffff;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      100deg,
+      rgba(12, 35, 64, 0.82) 0%,
+      rgba(12, 35, 64, 0.45) 55%,
+      rgba(12, 35, 64, 0.1) 100%
+    ),
+    url("/images/hero.jpg") center / cover,
+    #1d4f86;
+}
+
+.hero h1 {
+  color: #ffffff;
+  font-size: clamp(26px, 3vw, 38px);
+  margin-top: 6px;
+}
+
+.hero p {
+  color: #dbe8f7;
+  font-size: 14.5px;
+  margin-top: 6px;
+  max-width: 560px;
+}
+
+.hero .eyebrow {
+  display: inline-block;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+}
+
+.searchCard {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: -46px clamp(12px, 2vw, 28px) 0;
+  padding: 16px 18px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 16px 40px rgba(22, 32, 50, 0.1);
+}
+
+.searchField {
+  flex: 1 1 140px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.searchField.grow {
+  flex: 1.4 1 180px;
+}
+
+.searchField > span:first-child {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.searchField input,
+.searchField select {
+  margin-top: 0;
+  background: var(--subtle);
+  border-color: transparent;
+}
+
+.searchField input:focus,
+.searchField select:focus {
+  background: #ffffff;
+  border-color: var(--accent);
+}
+
+.withIcon {
+  position: relative;
+  display: block;
+}
+
+.withIcon svg {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+  width: 16px;
+  height: 16px;
+  color: #94a3b8;
+}
+
+.withIcon input {
+  padding-left: 36px;
+}
+
+.searchCard .reset {
+  margin-left: 0;
+  min-height: 39px;
+}
+
+/* Stats */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(22, 32, 50, 0.03);
+}
+
+.stat small {
+  display: block;
+  color: var(--secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.stat strong {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.statIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--wash, var(--accent-soft));
+  color: var(--ink, var(--accent-ink));
+}
+
+.statIcon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.stat.rate {
+  --wash: #f3edff;
+  --ink: #7c3aed;
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.toolbar .tabs {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.toolbar .switch {
+  margin-bottom: 8px;
+}
+
+/* Photo room cards */
+.roomGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.cardMedia {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(135deg, #dbeafe, #fde7d8);
+  overflow: hidden;
+}
+
+.cardMedia img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.card:hover .cardMedia img {
+  transform: scale(1.05);
+}
+
+.cardMedia .status {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.cardBody {
+  display: block;
+  padding: 12px 14px 14px;
+}
+
+.cardBody .cardHead {
+  margin-bottom: 0;
+}
+
+.cardBody .cardHead svg {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+}
+
+.priceLine em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--secondary);
+  font-size: 11.5px;
+  margin-left: 2px;
+}
+
+.priceLine span:last-child {
+  color: var(--warm-ink);
+  font-size: 14px;
+}
+
+.floor small {
+  font-weight: 500;
+  color: var(--secondary);
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--subtle);
+}
+
+.roomCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.roomCell img {
+  width: 44px;
+  height: 32px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: var(--subtle);
+}
+
+/* Drawer room cover */
+.panelCover {
+  height: 150px;
+  margin: -20px -24px 16px;
+  background: linear-gradient(135deg, #dbeafe, #fde7d8);
+  overflow: hidden;
+}
+
+.panelCover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Login screen */
+.authShell {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 100vh;
+  background: #ffffff;
+}
+
+.authArt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 48px;
+  color: #ffffff;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(12, 35, 64, 0.1) 30%,
+      rgba(12, 35, 64, 0.85) 100%
+    ),
+    url("/images/hero.jpg") center / cover,
+    #1d4f86;
+}
+
+.authArt h2 {
+  font-size: clamp(26px, 2.6vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  max-width: 440px;
+}
+
+.authArt p {
+  margin-top: 10px;
+  color: #dbe8f7;
+  max-width: 420px;
+}
+
+.authArt .brand {
+  position: absolute;
+  top: 36px;
+  left: 48px;
+  color: #ffffff;
+}
+
+.authPanel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+
+.authPanel form {
+  width: 100%;
+  max-width: 380px;
+}
+
+.authPanel .ghost {
+  color: var(--secondary);
+  font-weight: 600;
+  padding: 6px;
+}
+
+.authPanel .ghost:hover {
+  color: var(--accent-ink);
+}
+
+@media (max-width: 980px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .authShell {
+    grid-template-columns: 1fr;
+  }
+  .authArt {
+    min-height: 240px;
+    padding: 28px;
+  }
+  .authArt .brand {
+    top: 24px;
+    left: 28px;
+  }
+}
+
+@media (max-width: 680px) {
+  .hero {
+    padding: 28px 20px 70px;
+    border-radius: 16px;
+  }
+  .searchCard {
+    margin-inline: 8px;
+  }
+  .searchField {
+    flex-basis: 45%;
+  }
+  .toolbar {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .roomGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}

@@ -6,7 +6,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-**Hoàn thành giai đoạn 0–3, đạt 37/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. BM1, BM2, BM3, BM6, BM7, BM9 và BM10 đã lưu và truy vấn trực tiếp trên SQL Server. Tiếp theo là giai đoạn 4 (4.1), quản lý dịch vụ BM8 và ghi phát sinh theo phiếu thuê.
+**Hoàn thành giai đoạn 0–4, đạt 45/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. BM1, BM2, BM3, BM4, BM6, BM7, BM8, BM9 và BM10 đã lưu và truy vấn trực tiếp trên SQL Server. Tiếp theo là giai đoạn 5 (5.1), quản lý quy định QĐ6 và báo cáo doanh thu tháng BM5.
 
 | Giai đoạn | Đã xong | Trạng thái |
 |---|---:|---|
@@ -14,7 +14,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 | 1 · Giao diện mẫu | 9/9 | Hoàn thành |
 | 2 · Dữ liệu và phân quyền | 10/10 | Hoàn thành |
 | 3 · Phòng và khách hàng | 10/10 | Hoàn thành |
-| 4 · Dịch vụ và thanh toán | 0/8 | Chưa bắt đầu |
+| 4 · Dịch vụ và thanh toán | 8/8 | Hoàn thành |
 | 5 · Báo cáo và quy định | 0/7 | Chưa bắt đầu |
 | 6 · Nghiệm thu và bàn giao | 0/9 | Chưa bắt đầu |
 
@@ -89,16 +89,16 @@ Bản `f23d6df` đã kiểm tra trên SQL Server cục bộ. Migration tạo 21 
 
 #### 4. Dịch vụ và thanh toán
 
-- [ ] **4.1** Thêm, sửa, ngừng cung cấp dịch vụ BM8. Chỉ cho chọn dịch vụ đang cung cấp khi ghi phát sinh.
-- [ ] **4.2** Ghi từng lần dùng dịch vụ cho phiếu đang thuê. Lưu thời điểm, số lượng, đơn giá và thành tiền tại lúc ghi.
-- [ ] **4.3** Tính số ngày thuê, phụ thu theo số khách và hệ số khách cao nhất. Viết kiểm thử cho trả cùng ngày, khách thứ ba và phòng có khách nước ngoài.
-- [ ] **4.4** Xem trước BM4 bằng hàm tính tiền dùng chung. Tách tiền phòng, phụ thu, dịch vụ, cọc và số còn phải thu.
-- [ ] **4.5** Gộp nhiều phòng trên một hóa đơn. Đối chiếu số tiền khi mỗi phòng có nhiều khách và nhiều lần dùng dịch vụ.
-- [ ] **4.6** Chốt hóa đơn, chi tiết, phiếu thuê và tình trạng phòng trong một giao dịch. Thử nhấn hai lần và ghi dịch vụ khi đang thanh toán.
-- [ ] **4.7** In và in lại BM4 từ số liệu đã chốt sau khi đổi giá. Kiểm tra bản in nhiều trang.
-- [ ] **4.8** Hiển thị ngày trả, trạng thái và mã hóa đơn trên BM7. Kiểm tra tổng tiền khi một hóa đơn có nhiều phòng.
+- [x] **4.1** Thêm, sửa, ngừng cung cấp dịch vụ BM8. Chỉ cho chọn dịch vụ đang cung cấp khi ghi phát sinh.
+- [x] **4.2** Ghi từng lần dùng dịch vụ cho phiếu đang thuê. Lưu thời điểm, số lượng, đơn giá và thành tiền tại lúc ghi.
+- [x] **4.3** Tính số ngày thuê, phụ thu theo số khách và hệ số khách cao nhất. Viết kiểm thử cho trả cùng ngày, khách thứ ba và phòng có khách nước ngoài.
+- [x] **4.4** Xem trước BM4 bằng hàm tính tiền dùng chung. Tách tiền phòng, phụ thu, dịch vụ, cọc và số còn phải thu.
+- [x] **4.5** Gộp nhiều phòng trên một hóa đơn. Đối chiếu số tiền khi mỗi phòng có nhiều khách và nhiều lần dùng dịch vụ.
+- [x] **4.6** Chốt hóa đơn, chi tiết, phiếu thuê và tình trạng phòng trong một giao dịch. Thử nhấn hai lần và ghi dịch vụ khi đang thanh toán.
+- [x] **4.7** In và in lại BM4 từ số liệu đã chốt sau khi đổi giá. Kiểm tra bản in nhiều trang.
+- [x] **4.8** Hiển thị ngày trả, trạng thái và mã hóa đơn trên BM7. Kiểm tra tổng tiền khi một hóa đơn có nhiều phòng.
 
-**Nghiệm thu** — Đối chiếu ví dụ ở mục 5. Phòng A còn thu 502.500 đ. Khi gộp thêm phòng B như mục 7, tổng còn thu là 672.500 đ.
+**Nghiệm thu** — Đối chiếu ví dụ ở mục 5. Phòng A còn thu 502.500 đ. Khi gộp thêm phòng B như mục 7, tổng còn thu là 672.500 đ. Xem chi tiết kết quả kiểm thử tại [NghiemThuGiaiDoan4.md](NghiemThuGiaiDoan4.md) (17 ca xUnit đơn vị, 7 ca tích hợp SQL Server, 4 ca Vitest, 7 ca Playwright E2E trên SQL Server).
 
 #### 5. Báo cáo và quy định
 
