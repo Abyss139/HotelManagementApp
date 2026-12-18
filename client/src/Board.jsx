@@ -27,7 +27,6 @@ const icons = {
   reserved: CalendarDays,
   cleaning: Brush,
 };
-const photos = { A: "room-a", B: "room-b", C: "room-c" };
 const initial = {
   number: "",
   type: "",
@@ -40,8 +39,30 @@ const initial = {
 
 export const hide = (e) => (e.currentTarget.style.visibility = "hidden");
 
-export function roomImage(type) {
-  return "/images/" + (photos[type] ?? "room-a") + ".jpg";
+const tierPhotos = {
+  A: ["a-1", "a-2", "a-3", "a-4"],
+  B: ["b-1", "b-2", "b-3"],
+  C: ["c-1", "c-2", "c-3"],
+};
+
+export function roomImage(type, number) {
+  const list = tierPhotos[type] ?? tierPhotos.A;
+  let idx = 0;
+  if (number != null && String(number).trim() !== "") {
+    const text = String(number).trim();
+    const numeric = Number(text);
+    if (Number.isInteger(numeric)) {
+      const floor = Math.floor(numeric / 100);
+      const pos = numeric % 100;
+      idx = Math.abs(floor * 2 + pos) % list.length;
+    } else {
+      let hash = 0;
+      for (let i = 0; i < text.length; i++)
+        hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+      idx = hash % list.length;
+    }
+  }
+  return `/images/rooms/${list[idx]}.jpg`;
 }
 
 export function Status({ status }) {
@@ -64,7 +85,7 @@ function RoomCard({ room, open, period }) {
       >
         <span className="cardMedia">
           <img
-            src={roomImage(room.type)}
+            src={roomImage(room.type, room.number)}
             alt=""
             loading="lazy"
             onError={hide}
@@ -295,7 +316,7 @@ export function Board({ rooms, schedule, today, openRoom }) {
                   <td>
                     <span className="roomCell">
                       <img
-                        src={roomImage(room.type)}
+                        src={roomImage(room.type, room.number)}
                         alt=""
                         loading="lazy"
                         onError={hide}

@@ -17,6 +17,8 @@ import {
   FileSpreadsheet,
   Sparkles,
   ReceiptText,
+  SlidersHorizontal,
+  BarChart3,
 } from "lucide-react";
 import {
   dateAt,
@@ -35,6 +37,8 @@ import { GuestsView } from "./Guests";
 import { ExcelImportView } from "./ExcelImport";
 import { ServicesView } from "./Services";
 import { InvoicesView } from "./Invoices";
+import { RulesView } from "./Rules";
+import { ReportsView } from "./Reports";
 import "./index.css";
 import "./booking.css";
 
@@ -67,7 +71,11 @@ function Panel({ title, room, close, children }) {
       <div className="panel-content">
         {room && (
           <div className="panelCover">
-            <img src={roomImage(room.type)} alt="" onError={hide} />
+            <img
+              src={roomImage(room.type, room.number)}
+              alt=""
+              onError={hide}
+            />
           </div>
         )}
         {children}
@@ -524,6 +532,15 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 Hóa đơn
               </button>
             )}
+            {!user.demo && can("reports") && (
+              <button
+                aria-current={view === "reports" ? "page" : undefined}
+                onClick={() => setView("reports")}
+              >
+                <BarChart3 />
+                Báo cáo
+              </button>
+            )}
             {!user.demo && can("services") && (
               <button
                 aria-current={view === "services" ? "page" : undefined}
@@ -531,6 +548,15 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
               >
                 <Sparkles />
                 Dịch vụ
+              </button>
+            )}
+            {!user.demo && can("rules") && (
+              <button
+                aria-current={view === "rules" ? "page" : undefined}
+                onClick={() => setView("rules")}
+              >
+                <SlidersHorizontal />
+                Quy định
               </button>
             )}
             {!user.demo && can("import") && (
@@ -584,6 +610,10 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
             initialStayId={checkoutStayId}
             onPaid={refreshDesk}
           />
+        )}
+        {view === "reports" && !user.demo && can("reports") && <ReportsView />}
+        {view === "rules" && !user.demo && can("rules") && (
+          <RulesView onChanged={refreshDesk} />
         )}
         {view === "import" && !user.demo && can("import") && (
           <ExcelImportView onImported={refreshDesk} />

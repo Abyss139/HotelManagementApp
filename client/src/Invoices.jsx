@@ -514,4 +514,3 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
     </section>
   );
 }
-

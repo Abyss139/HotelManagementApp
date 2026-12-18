@@ -33,6 +33,10 @@ if (!demo)
     builder.Services.AddScoped<ServiceCatalogService>();
     builder.Services.AddScoped<IInvoiceStore, InvoiceStore>();
     builder.Services.AddScoped<InvoiceService>();
+    builder.Services.AddScoped<IRulesStore, RulesStore>();
+    builder.Services.AddScoped<RulesService>();
+    builder.Services.AddScoped<IReportStore, ReportStore>();
+    builder.Services.AddScoped<ReportService>();
     builder.Services.AddScoped<HotelSession>();
     builder.Services.AddMemoryCache();
     builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -47,7 +51,7 @@ if (!demo)
         });
     builder.Services.AddAuthorization(o =>
     {
-        foreach (var code in new[] { "rooms", "catalog", "stays", "bookings", "guests", "import", "services", "usage", "invoices", "access", "audit" })
+        foreach (var code in new[] { "rooms", "catalog", "stays", "bookings", "guests", "import", "services", "usage", "invoices", "rules", "reports", "access", "audit" })
             o.AddPolicy(code, p => p.RequireClaim("permission", code));
         o.AddPolicy("services_read", p => p.RequireAssertion(ctx =>
             ctx.User.HasClaim("permission", "services") || ctx.User.HasClaim("permission", "usage")));
@@ -78,6 +82,8 @@ app.Use(async (ctx, next) =>
         || path.StartsWithSegments("/api/stays")
         || path.StartsWithSegments("/api/services")
         || path.StartsWithSegments("/api/invoices")
+        || path.StartsWithSegments("/api/rules")
+        || path.StartsWithSegments("/api/revenue-reports")
         || path.StartsWithSegments("/api/rooms/batch")
         || path.StartsWithSegments("/api/rooms/types")))
     {

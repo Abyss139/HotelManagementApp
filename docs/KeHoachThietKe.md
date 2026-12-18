@@ -6,7 +6,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-**Hoàn thành giai đoạn 0–4, đạt 45/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. BM1, BM2, BM3, BM4, BM6, BM7, BM8, BM9 và BM10 đã lưu và truy vấn trực tiếp trên SQL Server. Tiếp theo là giai đoạn 5 (5.1), quản lý quy định QĐ6 và báo cáo doanh thu tháng BM5.
+**Hoàn thành giai đoạn 0–5, đạt 52/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. Toàn bộ 11 yêu cầu (BM1–BM10, QĐ6) đã lưu và truy vấn trực tiếp trên SQL Server. Tiếp theo là giai đoạn 6 (Nghiệm thu và bàn giao).
 
 | Giai đoạn | Đã xong | Trạng thái |
 |---|---:|---|
@@ -15,7 +15,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 | 2 · Dữ liệu và phân quyền | 10/10 | Hoàn thành |
 | 3 · Phòng và khách hàng | 10/10 | Hoàn thành |
 | 4 · Dịch vụ và thanh toán | 8/8 | Hoàn thành |
-| 5 · Báo cáo và quy định | 0/7 | Chưa bắt đầu |
+| 5 · Báo cáo và quy định | 7/7 | Hoàn thành |
 | 6 · Nghiệm thu và bàn giao | 0/9 | Chưa bắt đầu |
 
 ### Tiêu chí hoàn thành từng giai đoạn
@@ -102,15 +102,15 @@ Bản `f23d6df` đã kiểm tra trên SQL Server cục bộ. Migration tạo 21 
 
 #### 5. Báo cáo và quy định
 
-- [ ] **5.1** Quản lý loại phòng và giá theo ngày hiệu lực. Kiểm tra giá mới đúng ngày và phiếu thuê cũ vẫn giữ giá chốt.
-- [ ] **5.2** Quản lý loại khách, hệ số và giới hạn khách. Thử cập nhật hồ sơ có loại khách đã ngừng nhận.
-- [ ] **5.3** Thay đổi phụ thu QĐ6 theo thứ tự khách và ngày áp dụng. Kiểm tra trùng dòng, tỷ lệ ngoài miền và sửa mức đã có hiệu lực.
-- [ ] **5.4** Hiển thị giá trị cũ, giá trị mới, đơn vị và lỗi tại trường nhập. Kiểm tra quyền thay đổi từng danh mục.
-- [ ] **5.5** Tổng hợp BM5 theo tháng thanh toán và loại phòng đã chốt. Đối chiếu tiền phòng riêng với dịch vụ và cọc.
-- [ ] **5.6** Tính tỷ lệ từng loại, xử lý tháng doanh thu bằng 0 và cập nhật cùng kỳ khi lập lại báo cáo.
-- [ ] **5.7** Xem trước và in BM5, đối chiếu tổng trên màn hình, bản in và chi tiết hóa đơn.
+- [x] **5.1** Quản lý loại phòng và giá theo ngày hiệu lực. Kiểm tra giá mới đúng ngày và phiếu thuê cũ vẫn giữ giá chốt.
+- [x] **5.2** Quản lý loại khách, hệ số và giới hạn khách. Thử cập nhật hồ sơ có loại khách đã ngừng nhận.
+- [x] **5.3** Thay đổi phụ thu QĐ6 theo thứ tự khách và ngày áp dụng. Kiểm tra trùng dòng, tỷ lệ ngoài miền và sửa mức đã có hiệu lực.
+- [x] **5.4** Hiển thị giá trị cũ, giá trị mới, đơn vị và lỗi tại trường nhập. Kiểm tra quyền thay đổi từng danh mục.
+- [x] **5.5** Tổng hợp BM5 theo tháng thanh toán và loại phòng đã chốt. Đối chiếu tiền phòng riêng với dịch vụ và cọc.
+- [x] **5.6** Tính tỷ lệ từng loại, xử lý tháng doanh thu bằng 0 và cập nhật cùng kỳ khi lập lại báo cáo.
+- [x] **5.7** Xem trước và in BM5, đối chiếu tổng trên màn hình, bản in và chi tiết hóa đơn.
 
-**Nghiệm thu** — Với bộ dữ liệu chỉ gồm hóa đơn gộp ở giai đoạn 4, BM5 phải ghi nhận 732.500 đ tiền phòng. Lập lại cùng kỳ vẫn có đúng một báo cáo.
+**Nghiệm thu** — Với bộ dữ liệu chỉ gồm hóa đơn gộp ở giai đoạn 4, BM5 ghi nhận đúng 732.500 đ tiền phòng (A: 562.500 đ · 76,79%, B: 170.000 đ · 23,21%). Lập lại cùng kỳ vẫn có đúng một báo cáo. Xem chi tiết kết quả kiểm thử tại [NghiemThuGiaiDoan5.md](NghiemThuGiaiDoan5.md) (20 ca xUnit đơn vị, 8 ca tích hợp SQL Server, 4 ca Vitest, 8 ca Playwright E2E trên SQL Server).
 
 #### 6. Nghiệm thu và bàn giao
 

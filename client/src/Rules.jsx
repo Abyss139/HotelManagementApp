@@ -1,0 +1,748 @@
+import { useEffect, useState } from "react";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { request } from "./Access";
+import { dateAt, dateLabel, money } from "./rooms";
+
+export function RulesView({ onChanged }) {
+  const [tab, setTab] = useState("rooms");
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // Room type edit/create state
+  const [roomForm, setRoomForm] = useState(null);
+  // Guest type edit/create state
+  const [guestForm, setGuestForm] = useState(null);
+  // Max guests state
+  const [maxInput, setMaxInput] = useState("");
+  // Surcharge batch rows
+  const [surchargeRows, setSurchargeRows] = useState([
+    { guestOrder: 3, ratePercent: 25, effectiveDate: dateAt(1) },
+  ]);
+  const [rowErrors, setRowErrors] = useState([]);
+
+  async function load() {
+    try {
+      const snap = await request("rules");
+      setData(snap);
+      setMaxInput(String(snap.maxGuestsPerRoom));
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function saveRoomType(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const payload = {
+        name: roomForm.name,
+        price: Number(roomForm.price),
+        status: roomForm.status,
+        nextPrice: roomForm.nextPrice ? Number(roomForm.nextPrice) : null,
+        nextDate: roomForm.nextDate || null,
+      };
+      if (roomForm.id) {
+        await request(`rules/room-types/${roomForm.id}`, "PUT", payload);
+        setNotice(`Đã cập nhật loại phòng ${roomForm.name}.`);
+      } else {
+        await request("rules/room-types", "POST", payload);
+        setNotice(`Đã thêm loại phòng ${roomForm.name}.`);
+      }
+      setRoomForm(null);
+      await load();
+      await onChanged?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveGuestType(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const payload = {
+        name: guestForm.name,
+        coefficient: Number(guestForm.coefficient),
+        status: guestForm.status,
+      };
+      if (guestForm.id) {
+        await request(`rules/guest-types/${guestForm.id}`, "PUT", payload);
+        setNotice(`Đã cập nhật loại khách ${guestForm.name}.`);
+      } else {
+        await request("rules/guest-types", "POST", payload);
+        setNotice(`Đã thêm loại khách ${guestForm.name}.`);
+      }
+      setGuestForm(null);
+      await load();
+      await onChanged?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveMaxGuests(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await request("rules/max-guests", "PUT", {
+        maxGuests: Number(maxInput),
+      });
+      setNotice(
+        `Đã cập nhật số khách tối đa thành ${res.maxGuestsPerRoom} khách/phòng.`,
+      );
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSurcharges(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setRowErrors([]);
+    try {
+      const payload = surchargeRows.map((r) => ({
+        guestOrder: Number(r.guestOrder),
+        ratePercent: Number(r.ratePercent),
+        effectiveDate: r.effectiveDate,
+      }));
+      const added = await request("rules/surcharges/batch", "POST", payload);
+      setNotice(`Đã lưu ${added.length} mức phụ thu mới theo QĐ6.`);
+      setSurchargeRows([
+        { guestOrder: 3, ratePercent: 25, effectiveDate: dateAt(1) },
+      ]);
+      await load();
+    } catch (err) {
+      setError(err.message);
+      setRowErrors(err.errors ?? []);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function surchargeError(rowIdx, field) {
+    return rowErrors
+      .filter((e) => e.row === rowIdx + 1 && (!field || e.field === field))
+      .map((e) => e.message)
+      .join(" ");
+  }
+
+  if (!data) return <p className="p-8 text-center">Đang tải quy định…</p>;
+
+  return (
+    <section>
+      <div className="pageTitle">
+        <div>
+          <h1>Thay đổi quy định (QĐ6)</h1>
+          <p>
+            Quản lý loại phòng và lịch đổi giá, loại khách và hệ số, giới hạn
+            khách tối đa và phụ thu theo thứ tự khách.
+          </p>
+        </div>
+        <div className="switch">
+          {[
+            ["rooms", "Loại phòng & Giá"],
+            ["guests", "Loại khách & Hệ số"],
+            ["max", "Giới hạn khách"],
+            ["surcharges", "Phụ thu"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              aria-pressed={tab === key}
+              onClick={() => {
+                setTab(key);
+                setError("");
+                setNotice("");
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {notice && (
+        <p role="status" className="bannerOk">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="bannerError">
+          {error}
+        </p>
+      )}
+
+      {tab === "rooms" && (
+        <>
+          <div className="mb-3 flex justify-end">
+            <button
+              className="btn primary"
+              onClick={() => {
+                setError("");
+                setRoomForm({
+                  id: null,
+                  name: "",
+                  oldPrice: null,
+                  price: "",
+                  status: "Đang áp dụng",
+                  nextPrice: "",
+                  nextDate: "",
+                });
+              }}
+            >
+              <Plus />
+              Thêm loại phòng
+            </button>
+          </div>
+
+          {roomForm && (
+            <form onSubmit={saveRoomType} className="panelCard" noValidate>
+              <h3>
+                {roomForm.id
+                  ? `Cập nhật loại phòng ${roomForm.name}`
+                  : "Thêm loại phòng mới"}
+              </h3>
+              {roomForm.oldPrice != null && (
+                <p className="muted mb-3">
+                  Đơn giá cũ: <strong>{money.format(roomForm.oldPrice)}</strong>
+                  /ngày → Giá mới:{" "}
+                  <strong>
+                    {roomForm.price
+                      ? money.format(Number(roomForm.price))
+                      : "—"}
+                  </strong>
+                  /ngày
+                </p>
+              )}
+              <div className="fields">
+                <label>
+                  Tên loại phòng <span className="required">*</span>
+                  <input
+                    aria-label="Tên loại phòng"
+                    maxLength={50}
+                    required
+                    value={roomForm.name}
+                    onChange={(e) =>
+                      setRoomForm({ ...roomForm, name: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Đơn giá hiện tại (đ/ngày) <span className="required">*</span>
+                  <input
+                    aria-label="Đơn giá loại phòng"
+                    type="number"
+                    min="1"
+                    required
+                    value={roomForm.price}
+                    onChange={(e) =>
+                      setRoomForm({ ...roomForm, price: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Đơn giá hẹn đổi (đ/ngày)
+                  <input
+                    aria-label="Đơn giá kế tiếp"
+                    type="number"
+                    min="1"
+                    placeholder="Để trống nếu không hẹn"
+                    value={roomForm.nextPrice}
+                    onChange={(e) =>
+                      setRoomForm({ ...roomForm, nextPrice: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Ngày đổi giá kế tiếp
+                  <input
+                    aria-label="Ngày đổi giá kế tiếp"
+                    type="date"
+                    min={dateAt()}
+                    value={roomForm.nextDate}
+                    onChange={(e) =>
+                      setRoomForm({ ...roomForm, nextDate: e.target.value })
+                    }
+                  />
+                </label>
+                {roomForm.id && (
+                  <label>
+                    Trạng thái
+                    <select
+                      aria-label="Trạng thái loại phòng"
+                      value={roomForm.status}
+                      onChange={(e) =>
+                        setRoomForm({ ...roomForm, status: e.target.value })
+                      }
+                    >
+                      <option value="Đang áp dụng">Đang áp dụng</option>
+                      <option value="Ngừng áp dụng">Ngừng áp dụng</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+              <div className="mt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setRoomForm(null)}
+                >
+                  Hủy
+                </button>
+                <button className="btn primary" disabled={busy}>
+                  <Check />
+                  {busy ? "Đang lưu…" : "Xác nhận lưu"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Loại phòng</th>
+                  <th>Đơn giá hiện tại</th>
+                  <th>Ngày áp dụng</th>
+                  <th>Giá hẹn đổi</th>
+                  <th>Ngày đổi giá</th>
+                  <th>Trạng thái</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.roomTypes.map((t) => (
+                  <tr key={t.id}>
+                    <td>
+                      <strong>Loại {t.name}</strong>
+                    </td>
+                    <td>{money.format(t.price)}/ngày</td>
+                    <td>{dateLabel(t.effectiveDate)}</td>
+                    <td>
+                      {t.nextPrice ? `${money.format(t.nextPrice)}/ngày` : "—"}
+                    </td>
+                    <td>{t.nextDate ? dateLabel(t.nextDate) : "—"}</td>
+                    <td>
+                      <span
+                        className={
+                          "status " +
+                          (t.status === "Đang áp dụng"
+                            ? "available"
+                            : "cleaning")
+                        }
+                      >
+                        <i />
+                        {t.status}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        className="link"
+                        onClick={() => {
+                          setError("");
+                          setRoomForm({
+                            id: t.id,
+                            name: t.name,
+                            oldPrice: t.price,
+                            price: String(t.price),
+                            status: t.status,
+                            nextPrice: t.nextPrice ? String(t.nextPrice) : "",
+                            nextDate: t.nextDate ?? "",
+                          });
+                        }}
+                      >
+                        <Pencil size={14} />
+                        Sửa
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {tab === "guests" && (
+        <>
+          <div className="mb-3 flex justify-end">
+            <button
+              className="btn primary"
+              onClick={() => {
+                setError("");
+                setGuestForm({
+                  id: null,
+                  name: "",
+                  oldCoefficient: null,
+                  coefficient: "1",
+                  status: "Đang nhận",
+                });
+              }}
+            >
+              <Plus />
+              Thêm loại khách
+            </button>
+          </div>
+
+          {guestForm && (
+            <form onSubmit={saveGuestType} className="panelCard" noValidate>
+              <h3>
+                {guestForm.id
+                  ? `Cập nhật loại khách ${guestForm.name}`
+                  : "Thêm loại khách mới"}
+              </h3>
+              {guestForm.oldCoefficient != null && (
+                <p className="muted mb-3">
+                  Hệ số cũ: <strong>×{guestForm.oldCoefficient}</strong> → Hệ số
+                  mới: <strong>×{guestForm.coefficient || "—"}</strong>
+                </p>
+              )}
+              <div className="fields">
+                <label>
+                  Tên loại khách <span className="required">*</span>
+                  <input
+                    aria-label="Tên loại khách"
+                    maxLength={50}
+                    required
+                    value={guestForm.name}
+                    onChange={(e) =>
+                      setGuestForm({ ...guestForm, name: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Hệ số tính tiền (×) <span className="required">*</span>
+                  <input
+                    aria-label="Hệ số loại khách"
+                    type="number"
+                    step="0.05"
+                    min="0.1"
+                    required
+                    value={guestForm.coefficient}
+                    onChange={(e) =>
+                      setGuestForm({
+                        ...guestForm,
+                        coefficient: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+                {guestForm.id && (
+                  <label>
+                    Trạng thái
+                    <select
+                      aria-label="Trạng thái loại khách"
+                      value={guestForm.status}
+                      onChange={(e) =>
+                        setGuestForm({ ...guestForm, status: e.target.value })
+                      }
+                    >
+                      <option value="Đang nhận">Đang nhận</option>
+                      <option value="Ngừng nhận">Ngừng nhận</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+              <div className="mt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => setGuestForm(null)}
+                >
+                  Hủy
+                </button>
+                <button className="btn primary" disabled={busy}>
+                  <Check />
+                  {busy ? "Đang lưu…" : "Xác nhận lưu"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Loại khách</th>
+                  <th>Hệ số</th>
+                  <th>Trạng thái</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.guestTypes.map((g) => (
+                  <tr key={g.id}>
+                    <td>
+                      <strong>{g.name}</strong>
+                    </td>
+                    <td>×{g.coefficient}</td>
+                    <td>
+                      <span
+                        className={
+                          "status " +
+                          (g.status === "Đang nhận" ? "available" : "cleaning")
+                        }
+                      >
+                        <i />
+                        {g.status}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        className="link"
+                        onClick={() => {
+                          setError("");
+                          setGuestForm({
+                            id: g.id,
+                            name: g.name,
+                            oldCoefficient: g.coefficient,
+                            coefficient: String(g.coefficient),
+                            status: g.status,
+                          });
+                        }}
+                      >
+                        <Pencil size={14} />
+                        Sửa
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {tab === "max" && (
+        <form onSubmit={saveMaxGuests} className="panelCard" noValidate>
+          <h3>Giới hạn số khách tối đa mỗi phòng</h3>
+          <p className="muted mb-3">
+            Giá trị hiện tại: <strong>{data.maxGuestsPerRoom}</strong>{" "}
+            khách/phòng → Giá trị mới: <strong>{maxInput || "—"}</strong>{" "}
+            khách/phòng
+          </p>
+          <div className="fields">
+            <label>
+              Số khách tối đa (khách/phòng) <span className="required">*</span>
+              <input
+                aria-label="Số khách tối đa"
+                type="number"
+                min="1"
+                max="20"
+                required
+                value={maxInput}
+                onChange={(e) => setMaxInput(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className="mt-3 flex justify-end">
+            <button className="btn primary" disabled={busy}>
+              <Check />
+              {busy ? "Đang lưu…" : "Xác nhận lưu"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {tab === "surcharges" && (
+        <>
+          <div className="tableWrap mb-4">
+            <table>
+              <thead>
+                <tr>
+                  <th>Khách thứ</th>
+                  <th>Tỷ lệ phụ thu (%)</th>
+                  <th>Ngày áp dụng</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.surcharges.map((s) => (
+                  <tr key={`${s.guestOrder}-${s.effectiveDate}`}>
+                    <td>Khách thứ {s.guestOrder}</td>
+                    <td>
+                      <strong>{s.ratePercent}%</strong>
+                    </td>
+                    <td>{dateLabel(s.effectiveDate)}</td>
+                    <td>
+                      <span
+                        className={
+                          "status " + (s.isEffective ? "occupied" : "reserved")
+                        }
+                      >
+                        <i />
+                        {s.isEffective
+                          ? "Đã có hiệu lực (chỉ đọc)"
+                          : "Sắp áp dụng"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <form onSubmit={saveSurcharges} className="panelCard" noValidate>
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <h3 className="m-0">Thêm mức phụ thu mới theo lô</h3>
+                <p className="muted">
+                  Khách thứ từ 2 đến {data.maxGuestsPerRoom}, tỷ lệ 0–100%, ngày
+                  áp dụng từ hôm nay trở đi.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn"
+                onClick={() =>
+                  setSurchargeRows([
+                    ...surchargeRows,
+                    {
+                      guestOrder: Math.min(3, data.maxGuestsPerRoom),
+                      ratePercent: 25,
+                      effectiveDate: dateAt(1),
+                    },
+                  ])
+                }
+              >
+                <Plus />
+                Thêm dòng
+              </button>
+            </div>
+            <div className="tableWrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Dòng</th>
+                    <th>Khách thứ *</th>
+                    <th>Tỷ lệ (%) *</th>
+                    <th>Ngày áp dụng *</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {surchargeRows.map((r, i) => {
+                    const ordErr = surchargeError(i, "guestOrder");
+                    const rateErr = surchargeError(i, "ratePercent");
+                    const dateErr = surchargeError(i, "effectiveDate");
+                    return (
+                      <tr key={i}>
+                        <td>{i + 1}</td>
+                        <td>
+                          <input
+                            aria-label={`Khách thứ dòng ${i + 1}`}
+                            type="number"
+                            min="2"
+                            max={data.maxGuestsPerRoom}
+                            value={r.guestOrder}
+                            aria-invalid={!!ordErr}
+                            onChange={(e) =>
+                              setSurchargeRows(
+                                surchargeRows.map((x, idx) =>
+                                  idx === i
+                                    ? { ...x, guestOrder: e.target.value }
+                                    : x,
+                                ),
+                              )
+                            }
+                          />
+                          {ordErr && <small className="error">{ordErr}</small>}
+                        </td>
+                        <td>
+                          <input
+                            aria-label={`Tỷ lệ dòng ${i + 1}`}
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            value={r.ratePercent}
+                            aria-invalid={!!rateErr}
+                            onChange={(e) =>
+                              setSurchargeRows(
+                                surchargeRows.map((x, idx) =>
+                                  idx === i
+                                    ? { ...x, ratePercent: e.target.value }
+                                    : x,
+                                ),
+                              )
+                            }
+                          />
+                          {rateErr && (
+                            <small className="error">{rateErr}</small>
+                          )}
+                        </td>
+                        <td>
+                          <input
+                            aria-label={`Ngày áp dụng dòng ${i + 1}`}
+                            type="date"
+                            min={dateAt()}
+                            value={r.effectiveDate}
+                            aria-invalid={!!dateErr}
+                            onChange={(e) =>
+                              setSurchargeRows(
+                                surchargeRows.map((x, idx) =>
+                                  idx === i
+                                    ? { ...x, effectiveDate: e.target.value }
+                                    : x,
+                                ),
+                              )
+                            }
+                          />
+                          {dateErr && (
+                            <small className="error">{dateErr}</small>
+                          )}
+                        </td>
+                        <td>
+                          {surchargeRows.length > 1 && (
+                            <button
+                              type="button"
+                              className="icon"
+                              aria-label={`Xóa dòng phụ thu ${i + 1}`}
+                              onClick={() =>
+                                setSurchargeRows(
+                                  surchargeRows.filter((_, idx) => idx !== i),
+                                )
+                              }
+                            >
+                              <Trash2 />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <button className="btn primary" disabled={busy}>
+                <Check />
+                {busy ? "Đang lưu…" : "Xác nhận lưu phụ thu"}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}
