@@ -1,5 +1,8 @@
 **
 !Directory.Build.props
+!scripts/
+scripts/**
+!scripts/Seed-Demo.sql
 !src/
 !src/**
 **/obj/

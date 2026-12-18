@@ -6,7 +6,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-**Hoàn thành 60/61 đầu việc.** Các mục 6.1–6.7 có [biên bản kiểm thử](KiemThu.md) và [kết quả 149 ca tự động](KiemThuDongThoi.md). Mục 6.8 đã xác minh hai image sau khi [hợp nhất PR #4 vào main](https://github.com/Abyss139/HotelManagementApp/pull/4). Còn mục 6.9, nghiệm thu độc lập từ bản clone mới. Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên.
+**Hoàn thành 60/61 đầu việc.** Các mục 6.1–6.7 có [biên bản 154 ca tự động](KiemThu.md). Mục 6.8 đã xác minh hai image sau khi [hợp nhất PR #4 vào main](https://github.com/Abyss139/HotelManagementApp/pull/4). Còn mục 6.9, nghiệm thu độc lập từ bản clone mới. Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên.
 
 | Giai đoạn | Đã xong | Trạng thái |
 |---|---:|---|
@@ -152,6 +152,8 @@ flowchart LR
 ```
 
 [Hướng dẫn Docker](../README.md#docker-compose) có hai cách chạy. Cấu hình mặc định build từ mã nguồn. [Cấu hình GHCR](../compose.ghcr.yaml) chọn image API và client theo cùng SHA, dùng chung cấu hình SQL và mạng.
+
+`SEED_DEMO_DATA=false` mặc định dùng `HotelManagementApp`. Khi bật `true`, API chọn `HotelManagementApp_Demo` trước khi chạy migration. [Khởi tạo dữ liệu](../src/HotelManagementApp.DAL/DatabaseBootstrap.cs) khóa theo CSDL, tạo tài khoản, nạp lịch sử và lập báo cáo trong cùng một giao dịch. Dữ liệu của hai chế độ được lưu riêng trong cùng volume. Chỉ chạy image có hỗ trợ chế độ đã chọn.
 
 ### Giao tiếp giữa giao diện và API
 
@@ -344,14 +346,14 @@ Chặn ngày thanh toán trước ngày bắt đầu. Dùng kiểu decimal, đ�
 
 ### Phạm vi kiểm thử hiện tại
 
-Tại `8099d9c`, [149/149 ca tự động đã đạt trên máy](KiemThuDongThoi.md). Tổng này tính mỗi ca một lần, kể cả khi nhiều job CI cùng chạy một ca. Lượt đo hiệu năng và in với 50 phòng chạy riêng ngoài CI.
+[154/154 ca tự động đã đạt trên máy](KiemThu.md#kiểm-thử-demo-và-production), gồm [149 ca trước đó](KiemThuDongThoi.md) và 5 ca kiểm tra triển khai. Mỗi ca chỉ tính một lần. Lượt đo hiệu năng và in với 50 phòng chạy riêng ngoài CI.
 
 | Job CI | Công cụ và ca kiểm thử đã có | Phạm vi |
 |---|---|---|
 | `frontend` | ESLint, Prettier, [4 ca Vitest](../client/src/rooms.test.js), Vite build | Tra cứu, lịch phòng và kiểm tra biểu mẫu |
 | `backend` | Build Release, [40 ca đơn vị](../tests/UnitTests/) và 5 ca tích hợp không cần SQL Server | Lịch phòng, hồ sơ khách, giá, tính tiền, báo cáo và lược đồ EF Core |
-| `sql-integration` | [93 ca tích hợp](../tests/IntegrationTests/) trên Windows, trong đó 88 ca cần SQL Server | Phân quyền, nhận phòng, dịch vụ, thanh toán, báo cáo, toàn vẹn dữ liệu, tranh chấp, deadlock, nhật ký và phục hồi |
-| `compose` | SQL Server, API, Nginx và [11 ca Playwright](../tests/E2ETests/) | Nghiệp vụ từ danh mục đến báo cáo, bảo mật phiên, bàn phím, nhãn và hủy phiếu |
+| `sql-integration` | [97 ca tích hợp](../tests/IntegrationTests/) trên Windows, trong đó 92 ca cần SQL Server | Khởi tạo, phân quyền, nhận phòng, dịch vụ, thanh toán, báo cáo, toàn vẹn dữ liệu, tranh chấp, deadlock, nhật ký và phục hồi |
+| `compose` | SQL Server, API, Nginx và [12 ca Playwright](../tests/E2ETests/) | 11 ca nghiệp vụ và 1 ca Demo SQL, chuyển chế độ trên cùng volume |
 
 ### Kế hoạch mở rộng theo Chương 9
 

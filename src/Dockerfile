@@ -6,6 +6,7 @@ COPY src/HotelManagementApp.BUS/*.csproj src/HotelManagementApp.BUS/
 COPY src/HotelManagementApp.DAL/*.csproj src/HotelManagementApp.DAL/
 RUN dotnet restore src/HotelManagementApp.Api
 COPY src/ src/
+COPY scripts/Seed-Demo.sql scripts/
 RUN dotnet publish src/HotelManagementApp.Api -c Release --no-restore -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

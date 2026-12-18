@@ -80,7 +80,7 @@ jobs:
           echo "E2E_BOOTSTRAP=$HOTEL_ADMIN_PASSWORD" >> "$GITHUB_ENV"
           docker compose config --quiet
           docker compose up --build --wait --wait-timeout 180
-          curl --fail --silent --show-error http://127.0.0.1:8080/api/health | jq -e '.database == "connected"'
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/health | jq -e '.database == "connected" and .mode == "production"'
       - name: Test roles and front desk through Nginx
         working-directory: tests/E2ETests
         env:
@@ -89,6 +89,23 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           npm test -- --workers=1
+      - name: Switch to an isolated demo and back on the same SQL volume
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8080
+        run: |
+          export HOTEL_DEMO_PASSWORD="$(openssl rand -hex 20)"
+          echo "::add-mask::$HOTEL_DEMO_PASSWORD"
+          switch_mode() {
+            docker compose stop client api
+            SEED_DEMO_DATA="$1" docker compose up --no-build --wait --wait-timeout 180
+            curl -fsS "$E2E_BASE_URL/api/health" | jq -e --arg mode "$2" '.database == "connected" and .mode == $mode'
+          }
+          switch_mode true demo
+          HOTEL_DEMO_SMOKE=1 npm --prefix tests/E2ETests test -- --workers=1
+          unset HOTEL_DEMO_PASSWORD
+          switch_mode false production
+          switch_mode true demo
+          switch_mode false production
       - if: failure()
         run: docker compose logs --tail 60
       - if: always()

@@ -2,7 +2,7 @@
 SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
-IF NOT (DB_NAME() = 'HotelManagementApp_Demo' OR DB_NAME() LIKE 'HotelManagementApp[_]E2E[_]%')
+IF NOT (DB_NAME() IN ('HotelManagementApp_Demo', 'HotelManagementApp_Dev_Demo') OR DB_NAME() LIKE 'HotelManagementApp[_]E2E[_]%')
     THROW 51000, 'Use a separate HotelManagementApp_Demo database.', 1;
 IF EXISTS (SELECT 1 FROM PHONG) OR EXISTS (SELECT 1 FROM CT_KHACHHANG)
     OR EXISTS (SELECT 1 FROM DICHVU) OR EXISTS (SELECT 1 FROM BAOCAODOANHTHU)
