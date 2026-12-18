@@ -1,0 +1,290 @@
+import { useEffect, useRef, useState } from "react";
+import { BarChart3, Printer, X } from "lucide-react";
+import { request } from "./Access";
+import { money } from "./rooms";
+
+function ReportPrintModal({ report, close }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const modal = ref.current;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+
+  return (
+    <dialog ref={ref} aria-labelledby="bm5-print-title" onCancel={close}>
+      <header className="panel-title">
+        <div>
+          <h2 id="bm5-print-title">
+            Báo cáo doanh thu tháng {String(report.month).padStart(2, "0")}/
+            {report.year} (BM5)
+          </h2>
+          <p>Doanh thu tiền phòng theo loại phòng đã chốt trên hóa đơn</p>
+        </div>
+        <button className="icon" onClick={close} aria-label="Đóng">
+          <X />
+        </button>
+      </header>
+      <div className="panel-content">
+        <div className="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th>Loại phòng</th>
+                <th>Doanh thu</th>
+                <th>Tỷ lệ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {report.lines.map((line, i) => (
+                <tr key={line.roomTypeId}>
+                  <td>{i + 1}</td>
+                  <td>Loại {line.roomTypeName}</td>
+                  <td>{money.format(line.revenue)}</td>
+                  <td>{line.percentage}%</td>
+                </tr>
+              ))}
+              <tr>
+                <td colSpan={2}>
+                  <strong>Tổng cộng</strong>
+                </td>
+                <td>
+                  <strong>{money.format(report.totalRevenue)}</strong>
+                </td>
+                <td>
+                  <strong>{report.totalRevenue > 0 ? "100%" : "0%"}</strong>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <footer>
+          <button className="btn" onClick={() => window.print()}>
+            <Printer />
+            In báo cáo (A4)
+          </button>
+          <button className="btn primary" onClick={close}>
+            Hoàn tất
+          </button>
+        </footer>
+      </div>
+    </dialog>
+  );
+}
+
+export function ReportsView() {
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [year, setYear] = useState(now.getFullYear());
+  const [current, setCurrent] = useState(null);
+  const [list, setList] = useState([]);
+  const [printing, setPrinting] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function loadList() {
+    try {
+      setList(await request("revenue-reports"));
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  useEffect(() => {
+    loadList();
+  }, []);
+
+  async function generate(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const rep = await request("revenue-reports", "POST", {
+        month: Number(month),
+        year: Number(year),
+      });
+      setCurrent(rep);
+      setNotice(
+        `Đã tổng hợp báo cáo tháng ${String(rep.month).padStart(2, "0")}/${rep.year}.`,
+      );
+      await loadList();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openReport(id) {
+    setError("");
+    try {
+      const rep = await request(`revenue-reports/${id}`);
+      setCurrent(rep);
+      setPrinting(rep);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <section>
+      <div className="pageTitle">
+        <div>
+          <h1>Báo cáo doanh thu tháng (BM5)</h1>
+          <p>
+            Tổng hợp doanh thu tiền phòng theo tháng thanh toán và loại phòng đã
+            chốt khi nhận phòng (không tính dịch vụ và cọc).
+          </p>
+        </div>
+      </div>
+
+      {notice && (
+        <p role="status" className="bannerOk">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="bannerError">
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={generate} className="tools">
+        <div className="bar">
+          <label className="searchField">
+            <span>Tháng</span>
+            <select
+              aria-label="Tháng báo cáo"
+              value={month}
+              onChange={(e) => setMonth(Number(e.target.value))}
+            >
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                <option key={m} value={m}>
+                  Tháng {m}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="searchField">
+            <span>Năm</span>
+            <input
+              aria-label="Năm báo cáo"
+              type="number"
+              min="2000"
+              max="2100"
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+            />
+          </label>
+          <button className="btn primary" disabled={busy}>
+            <BarChart3 />
+            {busy ? "Đang tổng hợp…" : "Lập báo cáo tháng"}
+          </button>
+        </div>
+      </form>
+
+      {current && (
+        <div className="panelCard mt-4">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="m-0">
+                Báo cáo doanh thu tháng {String(current.month).padStart(2, "0")}
+                /{current.year}
+              </h3>
+              <p className="muted">
+                Tổng doanh thu tiền phòng:{" "}
+                <strong>{money.format(current.totalRevenue)}</strong>
+              </p>
+            </div>
+            <button className="btn" onClick={() => setPrinting(current)}>
+              <Printer />
+              Xem trước & In (BM5)
+            </button>
+          </div>
+
+          <div className="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>STT</th>
+                  <th>Loại phòng</th>
+                  <th>Doanh thu</th>
+                  <th>Tỷ lệ (%)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {current.lines.map((line, i) => (
+                  <tr key={line.roomTypeId}>
+                    <td>{i + 1}</td>
+                    <td>Loại {line.roomTypeName}</td>
+                    <td>{money.format(line.revenue)}</td>
+                    <td>{line.percentage}%</td>
+                  </tr>
+                ))}
+                <tr>
+                  <td colSpan={2}>
+                    <strong>Tổng cộng</strong>
+                  </td>
+                  <td>
+                    <strong>{money.format(current.totalRevenue)}</strong>
+                  </td>
+                  <td>
+                    <strong>{current.totalRevenue > 0 ? "100%" : "0%"}</strong>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-6">
+        <h3>Các kỳ báo cáo đã lưu</h3>
+        <div className="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kỳ báo cáo</th>
+                <th>Tổng doanh thu tiền phòng</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="text-center muted">
+                    Chưa có báo cáo nào được lập.
+                  </td>
+                </tr>
+              ) : (
+                list.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <strong>
+                        Tháng {String(r.month).padStart(2, "0")}/{r.year}
+                      </strong>
+                    </td>
+                    <td>{money.format(r.totalRevenue)}</td>
+                    <td>
+                      <button className="link" onClick={() => openReport(r.id)}>
+                        <Printer size={14} />
+                        Xem / In
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {printing && (
+        <ReportPrintModal report={printing} close={() => setPrinting(null)} />
+      )}
+    </section>
+  );
+}

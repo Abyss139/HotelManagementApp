@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
     expect(login.ok()).toBeTruthy();
   }
   await page.goto("/");
-  await expect(page.getByRole("article")).toHaveCount(24);
+  await expect(page.getByRole("button", { name: /Phòng 101 ·/ })).toBeVisible();
 });
 
 const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -33,6 +33,7 @@ test("BM6 → BM2: đặt, sửa, kiểm tra lưu trú và nhận phòng", async
   await button(page, "Xem trước").click();
   await expect(dialog).toContainText("50.000");
   await button(page, "Lưu phiếu đặt").click();
+  await expect(dialog.getByRole("heading").first()).toContainText("Phiếu đặt #");
   const id = await dialog.getByRole("heading").first().innerText();
   await button(page, "Sửa phiếu").click();
   await dialog.getByLabel("Ghi chú").fill("Đến lúc 14h");
@@ -73,7 +74,7 @@ test("Chặn trùng lịch, giữ dữ liệu và nhận khách trực tiếp", 
   await expect(page.getByRole("dialog")).toContainText("Trùng lịch phòng 103");
   await expect(page.getByLabel("Họ tên")).toHaveValue("Phạm Bảo Ngọc");
   await button(page, "Đóng").click();
-  await room(page, 101).click();
+  await room(page, 202).click();
   await button(page, "Nhận phòng").click();
   await chooseGuest(page, 1, "M002");
   for (let i = 0; i < 3; i++) await button(page, "Thêm khách").click();
@@ -83,7 +84,7 @@ test("Chặn trùng lịch, giữ dữ liệu và nhận khách trực tiếp", 
   await button(page, "Xác nhận nhận phòng").click();
   await expect(page.getByRole("dialog")).toContainText("Đơn giá đã chốt");
   await button(page, "Hoàn tất").click();
-  await expect(room(page, 101)).toContainText("Đang thuê");
+  await expect(room(page, 202)).toContainText("Đang thuê");
 });
 
 test("BM3: giữ bộ lọc, phân biệt lịch sắp tới và hiện tại", async ({
@@ -100,7 +101,6 @@ test("BM3: giữ bộ lọc, phân biệt lịch sắp tới và hiện tại", 
     return { start: day(5), end: day(7) };
   });
   await page.getByLabel("Số phòng").fill("102");
-  await button(page, "Ngày và giá").click();
   await page.getByLabel("Giá từ").fill("180000");
   await expect(page.getByRole("article")).toHaveCount(0);
   await page.getByLabel("Giá từ").fill("160000");

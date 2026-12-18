@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Printer,
   CalendarDays,
@@ -11,6 +11,14 @@ import {
   KeyRound,
   ChevronRight,
   ConciergeBell,
+  ShieldCheck,
+  Users,
+  BedDouble,
+  FileSpreadsheet,
+  Sparkles,
+  ReceiptText,
+  SlidersHorizontal,
+  BarChart3,
 } from "lucide-react";
 import {
   dateAt,
@@ -22,10 +30,17 @@ import {
   sampleSchedule,
 } from "./rooms";
 import { BookingForm, CheckInForm, Summary } from "./Forms";
-import { Board, Status } from "./Board";
+import { Board, Status, roomImage, hide } from "./Board";
 import { Access, Profile, request, SignIn } from "./Access";
-import { ShieldCheck } from "lucide-react";
+import { RoomCatalog } from "./Catalog";
+import { GuestsView } from "./Guests";
+import { ExcelImportView } from "./ExcelImport";
+import { ServicesView } from "./Services";
+import { InvoicesView } from "./Invoices";
+import { RulesView } from "./Rules";
+import { ReportsView } from "./Reports";
 import "./index.css";
+import "./booking.css";
 
 function Panel({ title, room, close, children }) {
   const ref = useRef(null);
@@ -53,12 +68,69 @@ function Panel({ title, room, close, children }) {
           <X />
         </button>
       </header>
-      <div className="panel-content">{children}</div>
+      <div className="panel-content">
+        {room && (
+          <div className="panelCover">
+            <img
+              src={roomImage(room.type, room.number)}
+              alt=""
+              onError={hide}
+            />
+          </div>
+        )}
+        {children}
+      </div>
     </dialog>
   );
 }
 
-function StayReceipt({ stay, close }) {
+function StayReceipt({ stay, close, demo, canUsage, canInvoice, onCheckout }) {
+  const [usages, setUsages] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [serviceId, setServiceId] = useState("");
+  const [qty, setQty] = useState(1);
+  const [svcError, setSvcError] = useState("");
+  const [svcBusy, setSvcBusy] = useState(false);
+
+  useEffect(() => {
+    if (demo || !canUsage || !stay?.id) return;
+    let active = true;
+    Promise.all([
+      request(`stays/${stay.id}/services`).catch(() => []),
+      request("services?activeOnly=true").catch(() => []),
+    ]).then(([u, list]) => {
+      if (!active) return;
+      setUsages(u ?? []);
+      setCatalog(list ?? []);
+      if (list?.length) setServiceId(String(list[0].id));
+    });
+    return () => {
+      active = false;
+    };
+  }, [demo, canUsage, stay?.id]);
+
+  async function addService(e) {
+    e.preventDefault();
+    if (!serviceId) return;
+    setSvcBusy(true);
+    setSvcError("");
+    try {
+      const added = await request(`stays/${stay.id}/services`, "POST", {
+        serviceId: Number(serviceId),
+        quantity: Number(qty),
+      });
+      setUsages((prev) => [added, ...prev]);
+      setQty(1);
+    } catch (err) {
+      setSvcError(err.message);
+    } finally {
+      setSvcBusy(false);
+    }
+  }
+
+  const chosenSvc = catalog.find((s) => String(s.id) === String(serviceId));
+  const svcSubtotal = usages.reduce((sum, u) => sum + u.amount, 0);
+
   return (
     <>
       <Status status="occupied" />
@@ -73,6 +145,12 @@ function StayReceipt({ stay, close }) {
             <dd>#{stay.reservation.id}</dd>
           </>
         )}
+        {stay.deposit > 0 && (
+          <>
+            <dt>Tiền đặt cọc</dt>
+            <dd>{money.format(stay.deposit)}</dd>
+          </>
+        )}
       </dl>
       <h3>Danh sách khách lưu trú</h3>
       {stay.guests.map((guest, i) => (
@@ -85,11 +163,91 @@ function StayReceipt({ stay, close }) {
           <p>Địa chỉ · {guest.address}</p>
         </section>
       ))}
+      {!demo && canUsage && (
+        <div className="mt-4 print:hidden">
+          <h3>Dịch vụ phát sinh</h3>
+          {svcError && (
+            <p role="alert" className="bannerError">
+              {svcError}
+            </p>
+          )}
+          {catalog.length === 0 ? (
+            <p className="muted">Chưa có dịch vụ nào đang cung cấp.</p>
+          ) : (
+            <form onSubmit={addService} className="fields mt-2">
+              <label>
+                Dịch vụ
+                <select
+                  aria-label="Chọn dịch vụ"
+                  value={serviceId}
+                  onChange={(e) => setServiceId(e.target.value)}
+                >
+                  {catalog.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({money.format(s.price)}/{s.unit})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Số lượng
+                <input
+                  aria-label="Số lượng dịch vụ"
+                  type="number"
+                  min="1"
+                  value={qty}
+                  onChange={(e) => setQty(e.target.value)}
+                />
+              </label>
+              <div className="col-span-2 flex items-center justify-between">
+                <small className="muted">
+                  Tạm tính:{" "}
+                  <strong>
+                    {chosenSvc
+                      ? money.format(chosenSvc.price * Math.max(1, Number(qty)))
+                      : "0 ₫"}
+                  </strong>
+                </small>
+                <button className="btn" disabled={svcBusy}>
+                  {svcBusy ? "Đang ghi…" : "Ghi dịch vụ"}
+                </button>
+              </div>
+            </form>
+          )}
+          {usages.length > 0 && (
+            <div className="mt-2">
+              {usages.map((u) => (
+                <div key={u.id} className="receipt flex justify-between">
+                  <span>
+                    {u.serviceName} × {u.quantity} {u.unit}
+                  </span>
+                  <strong>{money.format(u.amount)}</strong>
+                </div>
+              ))}
+              <p className="mt-2 text-right">
+                Tổng dịch vụ: <strong>{money.format(svcSubtotal)}</strong>
+              </p>
+            </div>
+          )}
+        </div>
+      )}
       <footer>
         <button className="btn" onClick={() => window.print()}>
           <Printer />
           In phiếu
         </button>
+        {!demo && canInvoice && (
+          <button
+            className="btn"
+            onClick={() => {
+              close();
+              onCheckout?.(stay.id);
+            }}
+          >
+            <ReceiptText />
+            Thanh toán
+          </button>
+        )}
         <button className="btn primary" onClick={close}>
           Hoàn tất
         </button>
@@ -98,10 +256,69 @@ function StayReceipt({ stay, close }) {
   );
 }
 
-function Desk({ rooms, user, onSession, change }) {
+function mapReservation(r) {
+  return {
+    id: r.id,
+    roomId: r.roomId,
+    number: r.number,
+    customerId: r.customerCode,
+    guest: {
+      name: r.guest.name,
+      document: r.guest.document,
+      phone: r.guest.phone,
+      address: r.guest.address ?? "",
+      type: r.guest.guestTypeName,
+      guestTypeId: r.guest.guestTypeId,
+      customerId: r.customerCode,
+    },
+    count: r.count,
+    start: r.start,
+    end: r.end,
+    created: r.created,
+    deposit: r.deposit,
+    note: r.note ?? "",
+    checkedIn: false,
+    received: r.status === "Đã nhận",
+    status: r.status,
+  };
+}
+
+function mapStay(s) {
+  const guests = (s.guests ?? []).map((g) => ({
+    name: g.name,
+    document: g.document,
+    phone: g.phone,
+    address: g.address ?? "",
+    type: g.type,
+    guestTypeId: g.guestTypeId,
+    customerId: g.code,
+  }));
+  return {
+    id: s.id,
+    roomId: s.roomId,
+    number: s.number,
+    guest: guests[0] ?? emptyGuest,
+    guests,
+    count: guests.length,
+    start: s.start,
+    end: s.end ?? "",
+    price: s.price,
+    deposit: s.deposit ?? 0,
+    checkedIn: true,
+    reservation: s.reservationId ? { id: s.reservationId } : null,
+  };
+}
+
+function Desk({ rooms, reloadRooms, user, onSession, change }) {
   const can = (code) => user.permissions.includes(code);
   const showAdmin = can("access") || can("audit");
-  const [schedule, setSchedule] = useState(() => sampleSchedule(rooms));
+  const [schedule, setSchedule] = useState(() =>
+    user.demo ? sampleSchedule(rooms) : [],
+  );
+  const [allReservations, setAllReservations] = useState([]);
+  const [activeStays, setActiveStays] = useState([]);
+  const [checkoutStayId, setCheckoutStayId] = useState(null);
+  const [guestTypes, setGuestTypes] = useState([]);
   const [view, setView] = useState(
     can("rooms") ? "rooms" : showAdmin ? "access" : "none",
   );
@@ -112,6 +329,31 @@ function Desk({ rooms, user, onSession, change }) {
     const timer = setInterval(() => setToday(dateAt()), 30000);
     return () => clearInterval(timer);
   }, []);
+
+  const refreshDesk = useCallback(async () => {
+    if (user.demo) return;
+    await reloadRooms?.();
+    const [resList, stayList, types] = await Promise.all([
+      can("bookings")
+        ? request("reservations").catch(() => [])
+        : Promise.resolve([]),
+      can("stays") ? request("stays").catch(() => []) : Promise.resolve([]),
+      can("rooms")
+        ? request("guests/types").catch(() => [])
+        : Promise.resolve([]),
+    ]);
+    setGuestTypes(types ?? []);
+    const mappedRes = (resList ?? []).map(mapReservation);
+    const mappedStays = (stayList ?? []).map(mapStay);
+    setAllReservations(mappedRes);
+    setActiveStays(mappedStays);
+    const activeRes = mappedRes.filter((r) => r.status === "Chưa nhận phòng");
+    setSchedule([...activeRes, ...mappedStays]);
+  }, [user.demo, user.permissions.join(","), reloadRooms]);
+
+  useEffect(() => {
+    refreshDesk();
+  }, [refreshDesk]);
 
   function openRoom(room, range) {
     setPanel({ room, range, step: "room" });
@@ -131,26 +373,79 @@ function Desk({ rooms, user, onSession, change }) {
   function back() {
     setPanel({ ...panel, step: booking ? "detail" : "room" });
   }
-  function save(draft) {
-    const id = draft.id ?? schedule.length + 1;
-    const customerId = customerNumber(draft.guest, schedule);
-    const record = {
-      ...draft,
-      id,
-      customerId,
-      guest: { ...draft.guest, customerId },
-      created: draft.created ?? today,
-    };
-    setSchedule(
-      draft.id
-        ? schedule.map((item) => (item.id === draft.id ? record : item))
-        : [...schedule, record],
-    );
-    showBooking(record);
+
+  async function save(draft) {
+    if (user.demo) {
+      const id = draft.id ?? schedule.length + 1;
+      const customerId = customerNumber(draft.guest, schedule);
+      const record = {
+        ...draft,
+        id,
+        customerId,
+        guest: { ...draft.guest, customerId },
+        created: draft.created ?? today,
+      };
+      setSchedule(
+        draft.id
+          ? schedule.map((item) => (item.id === draft.id ? record : item))
+          : [...schedule, record],
+      );
+      showBooking(record);
+      return;
+    }
+
+    if (draft.checkedIn) {
+      const targetRoom =
+        rooms.find((r) => r.number === draft.number) ?? panel?.room;
+      const payload = {
+        roomId: draft.roomId ?? targetRoom.id,
+        start: draft.start,
+        end: draft.end || null,
+        reservationId: draft.reservation?.id ?? null,
+        guests: draft.guests.map((g) => {
+          const matchedType = guestTypes.find((t) => t.name === g.type);
+          return {
+            name: g.name,
+            guestTypeId: g.guestTypeId ?? matchedType?.id ?? 1,
+            document: g.document,
+            phone: g.phone,
+            address: g.address,
+          };
+        }),
+      };
+      const created = await request("stays", "POST", payload);
+      await refreshDesk();
+      showBooking(mapStay(created));
+    } else {
+      const targetRoom =
+        rooms.find((r) => r.number === draft.number) ?? panel?.room;
+      const payload = {
+        roomId: draft.roomId ?? targetRoom.id,
+        start: draft.start,
+        end: draft.end,
+        count: Number(draft.count),
+        deposit: Number(draft.deposit),
+        note: draft.note || null,
+        guest: {
+          name: draft.guest.name,
+          document: draft.guest.document,
+          phone: draft.guest.phone,
+          guestTypeId: draft.guest.guestTypeId ?? 1,
+          address: draft.guest.address || null,
+        },
+      };
+      const saved = draft.id
+        ? await request(`reservations/${draft.id}`, "PUT", payload)
+        : await request("reservations", "POST", payload);
+      await refreshDesk();
+      showBooking(mapReservation(saved));
+    }
   }
+
   const initial = booking ?? {
     ...panel?.range,
     number: room?.number,
+    roomId: room?.id,
     count: 1,
     guest: emptyGuest,
     deposit: 0,
@@ -171,15 +466,18 @@ function Desk({ rooms, user, onSession, change }) {
       ? "Phiếu thuê PT" + booking.id
       : "Phiếu đặt #" + booking?.id,
   };
-  const reservations = schedule
-    .flatMap((item) =>
-      item.checkedIn
-        ? item.reservation
-          ? [{ ...item.reservation, received: true }]
-          : []
-        : [item],
-    )
-    .sort((a, b) => b.id - a.id);
+  const reservations = user.demo
+    ? schedule
+        .flatMap((item) =>
+          item.checkedIn
+            ? item.reservation
+              ? [{ ...item.reservation, received: true }]
+              : []
+            : [item],
+        )
+        .sort((a, b) => b.id - a.id)
+    : allReservations;
+
   return (
     <>
       <header className="masthead">
@@ -205,6 +503,69 @@ function Desk({ rooms, user, onSession, change }) {
               >
                 <ClipboardList />
                 Phiếu đặt
+              </button>
+            )}
+            {!user.demo && can("guests") && (
+              <button
+                aria-current={view === "guests" ? "page" : undefined}
+                onClick={() => setView("guests")}
+              >
+                <Users />
+                Khách hàng
+              </button>
+            )}
+            {!user.demo && can("catalog") && (
+              <button
+                aria-current={view === "catalog" ? "page" : undefined}
+                onClick={() => setView("catalog")}
+              >
+                <BedDouble />
+                Danh mục phòng
+              </button>
+            )}
+            {!user.demo && can("invoices") && (
+              <button
+                aria-current={view === "invoices" ? "page" : undefined}
+                onClick={() => setView("invoices")}
+              >
+                <ReceiptText />
+                Hóa đơn
+              </button>
+            )}
+            {!user.demo && can("reports") && (
+              <button
+                aria-current={view === "reports" ? "page" : undefined}
+                onClick={() => setView("reports")}
+              >
+                <BarChart3 />
+                Báo cáo
+              </button>
+            )}
+            {!user.demo && can("services") && (
+              <button
+                aria-current={view === "services" ? "page" : undefined}
+                onClick={() => setView("services")}
+              >
+                <Sparkles />
+                Dịch vụ
+              </button>
+            )}
+            {!user.demo && can("rules") && (
+              <button
+                aria-current={view === "rules" ? "page" : undefined}
+                onClick={() => setView("rules")}
+              >
+                <SlidersHorizontal />
+                Quy định
+              </button>
+            )}
+            {!user.demo && can("import") && (
+              <button
+                aria-current={view === "import" ? "page" : undefined}
+                onClick={() => setView("import")}
+              >
+                <FileSpreadsheet />
+                Nhập Excel
               </button>
             )}
             {showAdmin && (
@@ -235,6 +596,27 @@ function Desk({ rooms, user, onSession, change }) {
             user={user}
             refresh={async () => onSession(await request("session"))}
           />
+        )}
+        {view === "catalog" && !user.demo && can("catalog") && (
+          <RoomCatalog onSaved={refreshDesk} />
+        )}
+        {view === "guests" && !user.demo && can("guests") && <GuestsView />}
+        {view === "services" && !user.demo && can("services") && (
+          <ServicesView />
+        )}
+        {view === "invoices" && !user.demo && can("invoices") && (
+          <InvoicesView
+            stays={activeStays}
+            initialStayId={checkoutStayId}
+            onPaid={refreshDesk}
+          />
+        )}
+        {view === "reports" && !user.demo && can("reports") && <ReportsView />}
+        {view === "rules" && !user.demo && can("rules") && (
+          <RulesView onChanged={refreshDesk} />
+        )}
+        {view === "import" && !user.demo && can("import") && (
+          <ExcelImportView onImported={refreshDesk} />
         )}
         {view === "none" && (
           <p className="py-8">Vai trò này chưa có màn hình được cấp quyền.</p>
@@ -291,7 +673,11 @@ function Desk({ rooms, user, onSession, change }) {
                       <td>{dateLabel(entry.created)}</td>
                       <td className="note">{entry.note || "—"}</td>
                       <td>{money.format(entry.deposit)}</td>
-                      <td>{entry.received ? "Đã nhận" : "Chưa nhận phòng"}</td>
+                      <td>
+                        {entry.received
+                          ? "Đã nhận"
+                          : entry.status || "Chưa nhận phòng"}
+                      </td>
                       <td>
                         <button
                           className="link"
@@ -332,7 +718,7 @@ function Desk({ rooms, user, onSession, change }) {
                   .filter((e) => can(e.checkedIn ? "stays" : "bookings"))
                   .map((entry) => (
                     <button
-                      key={entry.id}
+                      key={`${entry.checkedIn ? "s" : "b"}-${entry.id}`}
                       className="record"
                       onClick={() => showBooking(entry)}
                     >
@@ -374,19 +760,53 @@ function Desk({ rooms, user, onSession, change }) {
             </>
           )}
           {panel.step === "book" && (
-            <BookingForm {...{ initial, rooms, schedule, save, back }} />
+            <BookingForm
+              {...{
+                initial,
+                rooms,
+                schedule,
+                save,
+                back,
+                demo: !!user.demo,
+                onConflict: refreshDesk,
+              }}
+            />
           )}
           {panel.step === "checkin" && (
-            <CheckInForm {...{ initial, room, schedule, save, back }} />
+            <CheckInForm
+              {...{
+                initial,
+                room,
+                rooms,
+                schedule,
+                save,
+                back,
+                demo: !!user.demo,
+                guestTypes,
+                onConflict: refreshDesk,
+              }}
+            />
           )}
           {panel.step === "detail" && (
             <>
               {booking.checkedIn ? (
-                <StayReceipt stay={booking} close={close} />
+                <StayReceipt
+                  stay={booking}
+                  close={close}
+                  demo={!!user.demo}
+                  canUsage={can("usage")}
+                  canInvoice={can("invoices")}
+                  onCheckout={(stayId) => {
+                    setCheckoutStayId(stayId);
+                    setView("invoices");
+                  }}
+                />
               ) : (
                 <>
                   <strong>
-                    {booking.received ? "Đã nhận" : "Chưa nhận phòng"}
+                    {booking.received
+                      ? "Đã nhận"
+                      : booking.status || "Chưa nhận phòng"}
                   </strong>
                   <Summary booking={booking} />
                 </>
@@ -435,7 +855,7 @@ async function loadUser() {
 
 function App() {
   const [user, setUser] = useState(undefined);
-  const [rooms, setRooms] = useState([]);
+  const [rooms, setRooms] = useState(null);
   const [failed, setFailed] = useState(false);
   const [change, setChange] = useState(false);
   function update(next) {
@@ -455,6 +875,10 @@ function App() {
     return () => window.removeEventListener("session-ended", end);
   }, []);
   const load = !!user?.permissions.includes("rooms");
+  const reloadRooms = useCallback(async () => {
+    const r = await request("rooms");
+    setRooms(r);
+  }, []);
   useEffect(() => {
     if (!load) return;
     let active = true;
@@ -478,7 +902,7 @@ function App() {
         </button>
       </p>
     );
-  if (user === undefined || (load && !rooms.length))
+  if (user === undefined || (load && rooms === null))
     return <p className="p-8 text-center">Đang tải…</p>;
   if (!user || change || user.mustChange || (!user.demo && !user.role))
     return (
@@ -489,21 +913,14 @@ function App() {
       />
     );
   return (
-    <>
-      <Desk
-        key={user.role + "-" + user.permissions.join(",")}
-        rooms={rooms}
-        user={user}
-        onSession={update}
-        change={() => setChange(true)}
-      />
-      {!user.demo && load && (
-        <p className="muted text-center pb-4 print:hidden">
-          Phòng và phiếu đang dùng dữ liệu mẫu. Tài khoản và quyền được lưu trên
-          máy chủ.
-        </p>
-      )}
-    </>
+    <Desk
+      key={user.role + "-" + user.permissions.join(",")}
+      rooms={rooms ?? []}
+      reloadRooms={reloadRooms}
+      user={user}
+      onSession={update}
+      change={() => setChange(true)}
+    />
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

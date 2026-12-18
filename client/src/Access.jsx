@@ -29,6 +29,7 @@ export async function request(path, method = "GET", body) {
         "Không thể thực hiện yêu cầu. Vui lòng kiểm tra dữ liệu.",
     );
     error.status = res.status;
+    error.errors = data?.errors ?? [];
     throw error;
   }
   return data;
@@ -67,26 +68,43 @@ export function SignIn({ user, onSession, cancel }) {
     }
   }
   return (
-    <main className="flex min-h-screen items-center justify-center p-5">
-      <section className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="brand masthead px-8 py-5">
+    <main className="authShell">
+      <section className="authArt">
+        <div className="brand">
           <ConciergeBell size={27} />
           Hotel Desk
         </div>
+        <h2>Vận hành khách sạn mượt mà từ lúc đặt phòng đến lúc trả phòng</h2>
+        <p>
+          Sơ đồ phòng trực quan, nhận khách nhanh chóng, theo dõi lưu trú và báo
+          cáo doanh thu trên một nền tảng duy nhất.
+        </p>
+      </section>
+      <section className="authPanel">
         <form
           key={password ? "password" : user ? "role" : "login"}
           onSubmit={submit}
-          className="grid gap-5 p-8"
+          className="grid gap-5"
         >
-          <h1>
-            {password ? "Đổi mật khẩu" : user ? "Chọn vai trò" : "Đăng nhập"}
-          </h1>
-          {user?.mustChange && (
+          <div>
+            <h1>
+              {password ? "Đổi mật khẩu" : user ? "Chọn vai trò" : "Đăng nhập"}
+            </h1>
             <p className="muted">
-              Đổi mật khẩu tạm trước khi bắt đầu làm việc.
+              {user?.mustChange
+                ? "Đổi mật khẩu tạm trước khi bắt đầu làm việc."
+                : password
+                  ? "Nhập mật khẩu hiện tại và mật khẩu mới tối thiểu 10 ký tự."
+                  : user
+                    ? "Chọn vai trò bạn muốn sử dụng trong phiên làm việc này."
+                    : "Đăng nhập bằng tài khoản nội bộ của khách sạn."}
+            </p>
+          </div>
+          {notice && (
+            <p role="status" className="bannerOk">
+              {notice}
             </p>
           )}
-          {notice && <p role="status">{notice}</p>}
           {password ? (
             <>
               <label>
@@ -148,7 +166,7 @@ export function SignIn({ user, onSession, cancel }) {
             </>
           )}
           {error && (
-            <p className="error" role="alert">
+            <p className="bannerError" role="alert">
               {error}
             </p>
           )}
@@ -158,6 +176,7 @@ export function SignIn({ user, onSession, cancel }) {
           {user && (
             <button
               type="button"
+              className="ghost"
               onClick={
                 cancel ||
                 (async () => {

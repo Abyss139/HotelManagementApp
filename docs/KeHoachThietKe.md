@@ -6,16 +6,16 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-**Hoàn thành giai đoạn 0–2, đạt 27/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. BM9 lưu vào SQL Server. BM3, BM6 và BM2 còn dùng dữ liệu mẫu, tải lại trang sẽ mất thay đổi. Tiếp theo là 3.1, lưu danh mục phòng theo lô và kiểm tra hoàn tác.
+**Hoàn thành giai đoạn 0–5, đạt 52/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. Toàn bộ 11 yêu cầu (BM1–BM10, QĐ6) đã lưu và truy vấn trực tiếp trên SQL Server. Tiếp theo là giai đoạn 6 (Nghiệm thu và bàn giao).
 
 | Giai đoạn | Đã xong | Trạng thái |
 |---|---:|---|
 | 0 · Khung dự án | 8/8 | Hoàn thành |
 | 1 · Giao diện mẫu | 9/9 | Hoàn thành |
 | 2 · Dữ liệu và phân quyền | 10/10 | Hoàn thành |
-| 3 · Phòng và khách hàng | 0/10 | Chưa bắt đầu |
-| 4 · Dịch vụ và thanh toán | 0/8 | Chưa bắt đầu |
-| 5 · Báo cáo và quy định | 0/7 | Chưa bắt đầu |
+| 3 · Phòng và khách hàng | 10/10 | Hoàn thành |
+| 4 · Dịch vụ và thanh toán | 8/8 | Hoàn thành |
+| 5 · Báo cáo và quy định | 7/7 | Hoàn thành |
 | 6 · Nghiệm thu và bàn giao | 0/9 | Chưa bắt đầu |
 
 ### Tiêu chí hoàn thành từng giai đoạn
@@ -74,43 +74,43 @@ Bản `f23d6df` đã kiểm tra trên SQL Server cục bộ. Migration tạo 21 
 
 #### 3. Phòng và khách hàng
 
-- [ ] **3.1** Lưu danh mục phòng BM1 theo lô. Kiểm tra trùng số phòng, loại phòng đang áp dụng và hoàn tác khi một dòng sai.
-- [ ] **3.2** Thay `DemoRoomCatalog` bằng truy vấn EF Core cho BM3. Đối chiếu giá và tình trạng hiển thị với CSDL.
-- [ ] **3.3** Thêm và sửa hồ sơ BM10, kiểm tra trường bắt buộc và bảo toàn mã khách hàng.
-- [ ] **3.4** Tìm khách BM7 theo mã, tên, giấy tờ hoặc điện thoại. Phân trang và sắp xếp lượt ở mới nhất trước.
-- [ ] **3.5** Kiểm tra lịch của cả phiếu đặt và lượt thuê. Thử đặt liền ngày trả, đặt chồng lịch và sửa chính phiếu đang xét.
-- [ ] **3.6** Lưu và sửa BM6 theo QĐ7. Xác nhận phiếu đã nhận hoặc quá ngày nhận bị chặn sửa.
-- [ ] **3.7** Nhận khách trực tiếp bằng BM2, lưu khách cùng phòng, chốt giá và đổi trạng thái trong một giao dịch.
-- [ ] **3.8** Nhận khách từ BM6, liên kết mã đặt với đúng một phiếu thuê, giữ cọc để đối chiếu khi trả phòng.
-- [ ] **3.9** Nhập BM2 từ Excel, hiển thị dòng lỗi và xem trước. Thử một lô hợp lệ và một lô có dòng sai.
-- [ ] **3.10** Chạy hai phiên đồng thời đặt hoặc nhận cùng phòng. Kiểm tra lỗi 409, dữ liệu sau khi tải lại và khả năng chọn phòng khác.
+- [x] **3.1** Lưu danh mục phòng BM1 theo lô. Kiểm tra trùng số phòng, loại phòng đang áp dụng và hoàn tác khi một dòng sai.
+- [x] **3.2** Thay `DemoRoomCatalog` bằng truy vấn EF Core cho BM3. Đối chiếu giá và tình trạng hiển thị với CSDL.
+- [x] **3.3** Thêm và sửa hồ sơ BM10, kiểm tra trường bắt buộc và bảo toàn mã khách hàng.
+- [x] **3.4** Tìm khách BM7 theo mã, tên, giấy tờ hoặc điện thoại. Phân trang và sắp xếp lượt ở mới nhất trước.
+- [x] **3.5** Kiểm tra lịch của cả phiếu đặt và lượt thuê. Thử đặt liền ngày trả, đặt chồng lịch và sửa chính phiếu đang xét.
+- [x] **3.6** Lưu và sửa BM6 theo QĐ7. Xác nhận phiếu đã nhận hoặc quá ngày nhận bị chặn sửa.
+- [x] **3.7** Nhận khách trực tiếp bằng BM2, lưu khách cùng phòng, chốt giá và đổi trạng thái trong một giao dịch.
+- [x] **3.8** Nhận khách từ BM6, liên kết mã đặt với đúng một phiếu thuê, giữ cọc để đối chiếu khi trả phòng.
+- [x] **3.9** Nhập BM2 từ Excel, hiển thị dòng lỗi và xem trước. Thử một lô hợp lệ và một lô có dòng sai.
+- [x] **3.10** Chạy hai phiên đồng thời đặt hoặc nhận cùng phòng. Kiểm tra lỗi 409, dữ liệu sau khi tải lại và khả năng chọn phòng khác.
 
-**Nghiệm thu** — Lặp lại tình huống phòng 101 từ giai đoạn 1 trên hai máy. Chỉ một lượt thuê được tạo và cả hai máy thấy đúng trạng thái sau khi tải lại.
+**Nghiệm thu** — Lặp lại tình huống phòng 101 từ giai đoạn 1 trên hai máy. Chỉ một lượt thuê được tạo và cả hai máy thấy đúng trạng thái sau khi tải lại. Xem chi tiết kết quả kiểm thử tại [NghiemThuGiaiDoan3.md](NghiemThuGiaiDoan3.md) (12 ca xUnit đơn vị, 6 ca tích hợp SQL Server, 4 ca Vitest, 6 ca Playwright E2E trên SQL Server).
 
 #### 4. Dịch vụ và thanh toán
 
-- [ ] **4.1** Thêm, sửa, ngừng cung cấp dịch vụ BM8. Chỉ cho chọn dịch vụ đang cung cấp khi ghi phát sinh.
-- [ ] **4.2** Ghi từng lần dùng dịch vụ cho phiếu đang thuê. Lưu thời điểm, số lượng, đơn giá và thành tiền tại lúc ghi.
-- [ ] **4.3** Tính số ngày thuê, phụ thu theo số khách và hệ số khách cao nhất. Viết kiểm thử cho trả cùng ngày, khách thứ ba và phòng có khách nước ngoài.
-- [ ] **4.4** Xem trước BM4 bằng hàm tính tiền dùng chung. Tách tiền phòng, phụ thu, dịch vụ, cọc và số còn phải thu.
-- [ ] **4.5** Gộp nhiều phòng trên một hóa đơn. Đối chiếu số tiền khi mỗi phòng có nhiều khách và nhiều lần dùng dịch vụ.
-- [ ] **4.6** Chốt hóa đơn, chi tiết, phiếu thuê và tình trạng phòng trong một giao dịch. Thử nhấn hai lần và ghi dịch vụ khi đang thanh toán.
-- [ ] **4.7** In và in lại BM4 từ số liệu đã chốt sau khi đổi giá. Kiểm tra bản in nhiều trang.
-- [ ] **4.8** Hiển thị ngày trả, trạng thái và mã hóa đơn trên BM7. Kiểm tra tổng tiền khi một hóa đơn có nhiều phòng.
+- [x] **4.1** Thêm, sửa, ngừng cung cấp dịch vụ BM8. Chỉ cho chọn dịch vụ đang cung cấp khi ghi phát sinh.
+- [x] **4.2** Ghi từng lần dùng dịch vụ cho phiếu đang thuê. Lưu thời điểm, số lượng, đơn giá và thành tiền tại lúc ghi.
+- [x] **4.3** Tính số ngày thuê, phụ thu theo số khách và hệ số khách cao nhất. Viết kiểm thử cho trả cùng ngày, khách thứ ba và phòng có khách nước ngoài.
+- [x] **4.4** Xem trước BM4 bằng hàm tính tiền dùng chung. Tách tiền phòng, phụ thu, dịch vụ, cọc và số còn phải thu.
+- [x] **4.5** Gộp nhiều phòng trên một hóa đơn. Đối chiếu số tiền khi mỗi phòng có nhiều khách và nhiều lần dùng dịch vụ.
+- [x] **4.6** Chốt hóa đơn, chi tiết, phiếu thuê và tình trạng phòng trong một giao dịch. Thử nhấn hai lần và ghi dịch vụ khi đang thanh toán.
+- [x] **4.7** In và in lại BM4 từ số liệu đã chốt sau khi đổi giá. Kiểm tra bản in nhiều trang.
+- [x] **4.8** Hiển thị ngày trả, trạng thái và mã hóa đơn trên BM7. Kiểm tra tổng tiền khi một hóa đơn có nhiều phòng.
 
-**Nghiệm thu** — Đối chiếu ví dụ ở mục 5. Phòng A còn thu 502.500 đ. Khi gộp thêm phòng B như mục 7, tổng còn thu là 672.500 đ.
+**Nghiệm thu** — Đối chiếu ví dụ ở mục 5. Phòng A còn thu 502.500 đ. Khi gộp thêm phòng B như mục 7, tổng còn thu là 672.500 đ. Xem chi tiết kết quả kiểm thử tại [NghiemThuGiaiDoan4.md](NghiemThuGiaiDoan4.md) (17 ca xUnit đơn vị, 7 ca tích hợp SQL Server, 4 ca Vitest, 7 ca Playwright E2E trên SQL Server).
 
 #### 5. Báo cáo và quy định
 
-- [ ] **5.1** Quản lý loại phòng và giá theo ngày hiệu lực. Kiểm tra giá mới đúng ngày và phiếu thuê cũ vẫn giữ giá chốt.
-- [ ] **5.2** Quản lý loại khách, hệ số và giới hạn khách. Thử cập nhật hồ sơ có loại khách đã ngừng nhận.
-- [ ] **5.3** Thay đổi phụ thu QĐ6 theo thứ tự khách và ngày áp dụng. Kiểm tra trùng dòng, tỷ lệ ngoài miền và sửa mức đã có hiệu lực.
-- [ ] **5.4** Hiển thị giá trị cũ, giá trị mới, đơn vị và lỗi tại trường nhập. Kiểm tra quyền thay đổi từng danh mục.
-- [ ] **5.5** Tổng hợp BM5 theo tháng thanh toán và loại phòng đã chốt. Đối chiếu tiền phòng riêng với dịch vụ và cọc.
-- [ ] **5.6** Tính tỷ lệ từng loại, xử lý tháng doanh thu bằng 0 và cập nhật cùng kỳ khi lập lại báo cáo.
-- [ ] **5.7** Xem trước và in BM5, đối chiếu tổng trên màn hình, bản in và chi tiết hóa đơn.
+- [x] **5.1** Quản lý loại phòng và giá theo ngày hiệu lực. Kiểm tra giá mới đúng ngày và phiếu thuê cũ vẫn giữ giá chốt.
+- [x] **5.2** Quản lý loại khách, hệ số và giới hạn khách. Thử cập nhật hồ sơ có loại khách đã ngừng nhận.
+- [x] **5.3** Thay đổi phụ thu QĐ6 theo thứ tự khách và ngày áp dụng. Kiểm tra trùng dòng, tỷ lệ ngoài miền và sửa mức đã có hiệu lực.
+- [x] **5.4** Hiển thị giá trị cũ, giá trị mới, đơn vị và lỗi tại trường nhập. Kiểm tra quyền thay đổi từng danh mục.
+- [x] **5.5** Tổng hợp BM5 theo tháng thanh toán và loại phòng đã chốt. Đối chiếu tiền phòng riêng với dịch vụ và cọc.
+- [x] **5.6** Tính tỷ lệ từng loại, xử lý tháng doanh thu bằng 0 và cập nhật cùng kỳ khi lập lại báo cáo.
+- [x] **5.7** Xem trước và in BM5, đối chiếu tổng trên màn hình, bản in và chi tiết hóa đơn.
 
-**Nghiệm thu** — Với bộ dữ liệu chỉ gồm hóa đơn gộp ở giai đoạn 4, BM5 phải ghi nhận 732.500 đ tiền phòng. Lập lại cùng kỳ vẫn có đúng một báo cáo.
+**Nghiệm thu** — Với bộ dữ liệu chỉ gồm hóa đơn gộp ở giai đoạn 4, BM5 ghi nhận đúng 732.500 đ tiền phòng (A: 562.500 đ · 76,79%, B: 170.000 đ · 23,21%). Lập lại cùng kỳ vẫn có đúng một báo cáo. Xem chi tiết kết quả kiểm thử tại [NghiemThuGiaiDoan5.md](NghiemThuGiaiDoan5.md) (20 ca xUnit đơn vị, 8 ca tích hợp SQL Server, 4 ca Vitest, 8 ca Playwright E2E trên SQL Server).
 
 #### 6. Nghiệm thu và bàn giao
 

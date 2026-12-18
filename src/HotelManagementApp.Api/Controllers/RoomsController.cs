@@ -1,13 +1,38 @@
 using HotelManagementApp.BUS;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HotelManagementApp.Api.Controllers;
 
 [ApiController]
-[Microsoft.AspNetCore.Authorization.Authorize("rooms")]
 [Route("api/rooms")]
-public class RoomsController(RoomSearch search) : ControllerBase
+public sealed class RoomsController(RoomSearch demoSearch, IServiceProvider services) : ControllerBase
 {
-    [HttpGet]
-    public IEnumerable<Room> Get([FromQuery] string? type) => search.Find(type);
+    private string Actor => User.Identity?.Name ?? "system";
+
+    [HttpGet, Authorize("rooms")]
+    public async Task<IActionResult> Get(
+        [FromQuery] string? number,
+        [FromQuery] string? type,
+        [FromQuery] string? status,
+        [FromQuery] decimal? minPrice,
+        [FromQuery] decimal? maxPrice,
+        [FromQuery] DateOnly? start,
+        [FromQuery] DateOnly? end)
+    {
+        var roomService = services.GetService<RoomService>();
+        if (roomService is null)
+            return Ok(demoSearch.Find(type));
+
+        var items = await roomService.Query(new RoomQuery(number, type, status, minPrice, maxPrice, start, end));
+        return Ok(items);
+    }
+
+    [HttpGet("types"), Authorize("rooms")]
+    public Task<RoomTypeDto[]> Types() =>
+        services.GetRequiredService<RoomService>().RoomTypes();
+
+    [HttpPost("batch"), Authorize("catalog")]
+    public Task<RoomItem[]> CreateBatch([FromBody] RoomBatchItem[] items) =>
+        services.GetRequiredService<RoomService>().CreateBatch(Actor, items);
 }
