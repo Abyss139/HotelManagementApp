@@ -137,8 +137,8 @@ Thành viên phát triển trên nhánh cá nhân, push rồi mở Pull Request 
 ## Lộ trình
 
 - [x] **Giai đoạn 0 · Khung dự án** — Tạo solution ba lớp, React, Docker Compose, bộ kiểm thử và workflow CI/CD.
-- [ ] **Giai đoạn 1 · Giao diện mẫu** — Hoàn thiện luồng tra cứu → đặt phòng → nhận phòng trên dữ liệu giả lập.
-- [ ] **Giai đoạn 2 · Dữ liệu và phân quyền** — Tạo CSDL bằng migration, nạp dữ liệu ban đầu, đăng nhập và chọn vai trò.
+- [x] **Giai đoạn 1 · Giao diện mẫu** — Hoàn thiện luồng tra cứu → đặt phòng → nhận phòng trên dữ liệu giả lập.
+- [x] **Giai đoạn 2 · Dữ liệu và phân quyền** — Tạo CSDL bằng migration, nạp dữ liệu ban đầu, đăng nhập và chọn vai trò.
 - [ ] **Giai đoạn 3 · Phòng và khách hàng** — Quản lý phòng, hồ sơ khách, đặt phòng, nhận phòng và nhập Excel.
 - [ ] **Giai đoạn 4 · Dịch vụ và thanh toán** — Ghi dịch vụ, trả phòng, in hóa đơn và xem lịch sử lưu trú.
 - [ ] **Giai đoạn 5 · Báo cáo và quy định** — Tổng hợp doanh thu tháng, quản lý giá và phụ thu theo ngày hiệu lực.
