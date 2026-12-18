@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react";
+import { request } from "./Access";
 import {
   dateAt,
   dateLabel,
@@ -28,14 +29,51 @@ function showErrors() {
   );
 }
 
-function GuestLookup({ index, select }) {
+function GuestLookup({ index, select, demo = true }) {
   const [query, setQuery] = useState("");
+  const [remote, setRemote] = useState([]);
   const keyword = query.trim().toLowerCase();
-  const results = demoGuests.filter((person) =>
-    [person.name, person.document, person.phone].some((value) =>
-      value.toLowerCase().includes(keyword),
-    ),
-  );
+
+  useEffect(() => {
+    if (demo || !keyword) {
+      setRemote([]);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(() => {
+      request("guests?pageSize=6&q=" + encodeURIComponent(query.trim()))
+        .then((res) => {
+          if (!active) return;
+          setRemote(
+            (res?.items ?? []).map((g) => ({
+              name: g.name,
+              document: g.document,
+              phone: g.phone,
+              address: g.address ?? "",
+              type: g.guestTypeName,
+              guestTypeId: g.guestTypeId,
+              customerId: g.code,
+            })),
+          );
+        })
+        .catch(() => {
+          if (active) setRemote([]);
+        });
+    }, 150);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [demo, keyword, query]);
+
+  const results = demo
+    ? demoGuests.filter((person) =>
+        [person.name, person.document, person.phone].some((value) =>
+          value.toLowerCase().includes(keyword),
+        ),
+      )
+    : remote;
+
   return (
     <div className="lookup">
       <input
@@ -68,17 +106,30 @@ function GuestLookup({ index, select }) {
   );
 }
 
-function GuestFields({ guest, change, errors = {}, stay = false }) {
+function GuestFields({
+  guest,
+  change,
+  errors = {},
+  stay = false,
+  demo = true,
+  guestTypes = [],
+}) {
   const bind = (key) => ({
-    value: guest[key],
+    value: guest[key] ?? "",
     onChange: (event) => change({ ...guest, [key]: event.target.value }),
     error: errors[key],
     required: true,
   });
+  const activeTypes = guestTypes.length
+    ? guestTypes.filter((t) => t.status === "Đang nhận")
+    : [
+        { id: 1, name: "Nội địa" },
+        { id: 2, name: "Nước ngoài" },
+      ];
   return (
     <div className="fields">
       <Field label="Họ tên" maxLength={100} {...bind("name")} />
-      {!stay && (
+      {(!stay || !demo) && (
         <Field
           label="Số điện thoại"
           type="tel"
@@ -92,10 +143,17 @@ function GuestFields({ guest, change, errors = {}, stay = false }) {
           Loại khách <span className="required">*</span>
           <select
             value={guest.type}
-            onChange={(event) => change({ ...guest, type: event.target.value })}
+            onChange={(event) => {
+              const name = event.target.value;
+              const match = activeTypes.find((t) => t.name === name);
+              change({ ...guest, type: name, guestTypeId: match?.id ?? 1 });
+            }}
           >
-            <option>Nội địa</option>
-            <option>Nước ngoài</option>
+            {activeTypes.map((t) => (
+              <option key={t.id} value={t.name}>
+                {t.name}
+              </option>
+            ))}
           </select>
         </label>
       )}
@@ -174,12 +232,25 @@ export function Summary({ booking }) {
   );
 }
 
-export function BookingForm({ initial, schedule, rooms, save, back }) {
+export function BookingForm({
+  initial,
+  schedule,
+  rooms,
+  save,
+  back,
+  demo = true,
+  onConflict,
+}) {
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState({});
   const [review, setReview] = useState(false);
-  function submit(e) {
+  const [serverError, setServerError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e) {
     e.preventDefault();
+    setServerError("");
     const next = guestErrors(draft.guest);
     const selected = rooms.find((r) => r.number === draft.number);
     const period = validatePeriod(draft, schedule, selected);
@@ -196,11 +267,31 @@ export function BookingForm({ initial, schedule, rooms, save, back }) {
       showErrors();
       return;
     }
-    if (review) save({ ...draft, count, deposit });
-    else setReview(true);
+    if (!review) {
+      setReview(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      await save({ ...draft, roomId: selected?.id, count, deposit });
+    } catch (err) {
+      setServerError(err.message);
+      setReview(false);
+      if (err.status === 409) {
+        setConflict(true);
+        await onConflict?.();
+      }
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <form onSubmit={submit} noValidate>
+      {serverError && (
+        <p role="alert" className="error mb-3">
+          {serverError}
+        </p>
+      )}
       {review ? (
         <>
           <h3>Kiểm tra phiếu đặt</h3>
@@ -208,7 +299,7 @@ export function BookingForm({ initial, schedule, rooms, save, back }) {
         </>
       ) : (
         <>
-          {initial.id && (
+          {(initial.id || conflict) && (
             <label className="mb-3 block">
               Phòng đặt
               <select
@@ -248,6 +339,7 @@ export function BookingForm({ initial, schedule, rooms, save, back }) {
             <h3>Người đặt phòng</h3>
             <GuestLookup
               index={0}
+              demo={demo}
               select={(guest) => setDraft({ ...draft, guest })}
             />
           </div>
@@ -255,6 +347,7 @@ export function BookingForm({ initial, schedule, rooms, save, back }) {
             guest={draft.guest}
             change={(guest) => setDraft({ ...draft, guest })}
             errors={errors}
+            demo={demo}
           />
           <Field
             label="Ghi chú"
@@ -273,16 +366,27 @@ export function BookingForm({ initial, schedule, rooms, save, back }) {
           <ArrowLeft />
           Quay lại
         </button>
-        <button className="btn primary">
-          {review ? "Lưu phiếu đặt" : "Xem trước"}
+        <button className="btn primary" disabled={busy}>
+          {busy ? "Đang lưu…" : review ? "Lưu phiếu đặt" : "Xem trước"}
         </button>
       </footer>
     </form>
   );
 }
 
-export function CheckInForm({ initial, schedule, room, save, back }) {
+export function CheckInForm({
+  initial,
+  schedule,
+  room,
+  rooms = [],
+  save,
+  back,
+  demo = true,
+  guestTypes = [],
+  onConflict,
+}) {
   const [draft, setDraft] = useState(initial);
+  const [selectedRoomNumber, setSelectedRoomNumber] = useState(room.number);
   const [guests, setGuests] = useState(() =>
     Array.from({ length: initial.count }, (_, index) =>
       index === 0 ? initial.guest : emptyGuest,
@@ -291,38 +395,95 @@ export function CheckInForm({ initial, schedule, room, save, back }) {
   const [errors, setErrors] = useState([]);
   const [period, setPeriod] = useState("");
   const [limit, setLimit] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const activeRoom = rooms.find((r) => r.number === selectedRoomNumber) ?? room;
 
   function replace(index, guest) {
     setGuests(guests.map((entry, i) => (i === index ? guest : entry)));
     setErrors(errors.map((err, i) => (i === index ? {} : err)));
   }
-  function submit(event) {
+
+  async function submit(event) {
     event.preventDefault();
-    const issue = validatePeriod(draft, schedule, room, true);
+    setServerError("");
+    const issue = validatePeriod(
+      { ...draft, number: activeRoom.number },
+      schedule,
+      activeRoom,
+      true,
+    );
     const problems = validateGuests(guests);
+    if (!demo) {
+      guests.forEach((g, idx) => {
+        if (!g.phone?.trim())
+          problems[idx] = { ...problems[idx], phone: "Nhập số điện thoại." };
+      });
+    }
     setErrors(problems);
     setPeriod(issue);
     if (issue || problems.some((err) => Object.keys(err).length))
       return showErrors();
-    save({
-      ...draft,
-      guest: guests[0],
-      guests,
-      count: guests.length,
-      checkedIn: true,
-      price: room.price,
-      reservation: initial.id ? initial : null,
-    });
+
+    setBusy(true);
+    try {
+      await save({
+        ...draft,
+        number: activeRoom.number,
+        roomId: activeRoom.id,
+        guest: guests[0],
+        guests,
+        count: guests.length,
+        checkedIn: true,
+        price: activeRoom.price,
+        reservation: initial.id ? initial : null,
+      });
+    } catch (err) {
+      setServerError(err.message);
+      if (err.status === 409) {
+        setConflict(true);
+        await onConflict?.();
+      }
+    } finally {
+      setBusy(false);
+    }
   }
+
   return (
     <form noValidate onSubmit={submit}>
+      {serverError && (
+        <p role="alert" className="error mb-3">
+          {serverError}
+        </p>
+      )}
+      {conflict && !initial.id && rooms.length > 0 && (
+        <label className="mb-3 block">
+          Chọn phòng khác
+          <select
+            value={selectedRoomNumber}
+            onChange={(e) => setSelectedRoomNumber(e.target.value)}
+          >
+            {rooms.map((option) => (
+              <option key={option.number} value={option.number}>
+                {option.number} · Loại {option.type}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <Period draft={draft} setDraft={setDraft} error={period} stay />
       <h3>Khách lưu trú · {guests.length}/3</h3>
       {guests.map((guest, i) => (
         <fieldset key={i}>
           <div className="flex justify-between items-center gap-2">
             <strong>Khách {i + 1}</strong>
-            <GuestLookup index={i} select={(guest) => replace(i, guest)} />
+            <GuestLookup
+              index={i}
+              demo={demo}
+              select={(picked) => replace(i, picked)}
+            />
             {guests.length > 1 && (
               <button
                 type="button"
@@ -343,6 +504,8 @@ export function CheckInForm({ initial, schedule, room, save, back }) {
             change={(updated) => replace(i, updated)}
             errors={errors[i]}
             stay
+            demo={demo}
+            guestTypes={guestTypes}
           />
         </fieldset>
       ))}
@@ -367,9 +530,9 @@ export function CheckInForm({ initial, schedule, room, save, back }) {
           <ArrowLeft />
           Quay lại
         </button>
-        <button className="btn primary">
+        <button className="btn primary" disabled={busy}>
           <Check />
-          Xác nhận nhận phòng
+          {busy ? "Đang lưu…" : "Xác nhận nhận phòng"}
         </button>
       </footer>
     </form>

@@ -3,6 +3,7 @@
     <UserSecretsId>HotelManagementApp-96fca623-2cb4-4375-9380-ba445e71a4a7</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
     <ProjectReference Include="../HotelManagementApp.BUS/HotelManagementApp.BUS.csproj" />
     <ProjectReference Include="../HotelManagementApp.DAL/HotelManagementApp.DAL.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />

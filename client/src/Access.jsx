@@ -29,6 +29,7 @@ export async function request(path, method = "GET", body) {
         "Không thể thực hiện yêu cầu. Vui lòng kiểm tra dữ liệu.",
     );
     error.status = res.status;
+    error.errors = data?.errors ?? [];
     throw error;
   }
   return data;

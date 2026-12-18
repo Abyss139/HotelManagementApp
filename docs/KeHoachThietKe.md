@@ -6,14 +6,14 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-**Hoàn thành giai đoạn 0–2, đạt 27/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. BM9 lưu vào SQL Server. BM3, BM6 và BM2 còn dùng dữ liệu mẫu, tải lại trang sẽ mất thay đổi. Tiếp theo là 3.1, lưu danh mục phòng theo lô và kiểm tra hoàn tác.
+**Hoàn thành giai đoạn 0–3, đạt 37/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. BM1, BM2, BM3, BM6, BM7, BM9 và BM10 đã lưu và truy vấn trực tiếp trên SQL Server. Tiếp theo là giai đoạn 4 (4.1), quản lý dịch vụ BM8 và ghi phát sinh theo phiếu thuê.
 
 | Giai đoạn | Đã xong | Trạng thái |
 |---|---:|---|
 | 0 · Khung dự án | 8/8 | Hoàn thành |
 | 1 · Giao diện mẫu | 9/9 | Hoàn thành |
 | 2 · Dữ liệu và phân quyền | 10/10 | Hoàn thành |
-| 3 · Phòng và khách hàng | 0/10 | Chưa bắt đầu |
+| 3 · Phòng và khách hàng | 10/10 | Hoàn thành |
 | 4 · Dịch vụ và thanh toán | 0/8 | Chưa bắt đầu |
 | 5 · Báo cáo và quy định | 0/7 | Chưa bắt đầu |
 | 6 · Nghiệm thu và bàn giao | 0/9 | Chưa bắt đầu |
@@ -74,18 +74,18 @@ Bản `f23d6df` đã kiểm tra trên SQL Server cục bộ. Migration tạo 21 
 
 #### 3. Phòng và khách hàng
 
-- [ ] **3.1** Lưu danh mục phòng BM1 theo lô. Kiểm tra trùng số phòng, loại phòng đang áp dụng và hoàn tác khi một dòng sai.
-- [ ] **3.2** Thay `DemoRoomCatalog` bằng truy vấn EF Core cho BM3. Đối chiếu giá và tình trạng hiển thị với CSDL.
-- [ ] **3.3** Thêm và sửa hồ sơ BM10, kiểm tra trường bắt buộc và bảo toàn mã khách hàng.
-- [ ] **3.4** Tìm khách BM7 theo mã, tên, giấy tờ hoặc điện thoại. Phân trang và sắp xếp lượt ở mới nhất trước.
-- [ ] **3.5** Kiểm tra lịch của cả phiếu đặt và lượt thuê. Thử đặt liền ngày trả, đặt chồng lịch và sửa chính phiếu đang xét.
-- [ ] **3.6** Lưu và sửa BM6 theo QĐ7. Xác nhận phiếu đã nhận hoặc quá ngày nhận bị chặn sửa.
-- [ ] **3.7** Nhận khách trực tiếp bằng BM2, lưu khách cùng phòng, chốt giá và đổi trạng thái trong một giao dịch.
-- [ ] **3.8** Nhận khách từ BM6, liên kết mã đặt với đúng một phiếu thuê, giữ cọc để đối chiếu khi trả phòng.
-- [ ] **3.9** Nhập BM2 từ Excel, hiển thị dòng lỗi và xem trước. Thử một lô hợp lệ và một lô có dòng sai.
-- [ ] **3.10** Chạy hai phiên đồng thời đặt hoặc nhận cùng phòng. Kiểm tra lỗi 409, dữ liệu sau khi tải lại và khả năng chọn phòng khác.
+- [x] **3.1** Lưu danh mục phòng BM1 theo lô. Kiểm tra trùng số phòng, loại phòng đang áp dụng và hoàn tác khi một dòng sai.
+- [x] **3.2** Thay `DemoRoomCatalog` bằng truy vấn EF Core cho BM3. Đối chiếu giá và tình trạng hiển thị với CSDL.
+- [x] **3.3** Thêm và sửa hồ sơ BM10, kiểm tra trường bắt buộc và bảo toàn mã khách hàng.
+- [x] **3.4** Tìm khách BM7 theo mã, tên, giấy tờ hoặc điện thoại. Phân trang và sắp xếp lượt ở mới nhất trước.
+- [x] **3.5** Kiểm tra lịch của cả phiếu đặt và lượt thuê. Thử đặt liền ngày trả, đặt chồng lịch và sửa chính phiếu đang xét.
+- [x] **3.6** Lưu và sửa BM6 theo QĐ7. Xác nhận phiếu đã nhận hoặc quá ngày nhận bị chặn sửa.
+- [x] **3.7** Nhận khách trực tiếp bằng BM2, lưu khách cùng phòng, chốt giá và đổi trạng thái trong một giao dịch.
+- [x] **3.8** Nhận khách từ BM6, liên kết mã đặt với đúng một phiếu thuê, giữ cọc để đối chiếu khi trả phòng.
+- [x] **3.9** Nhập BM2 từ Excel, hiển thị dòng lỗi và xem trước. Thử một lô hợp lệ và một lô có dòng sai.
+- [x] **3.10** Chạy hai phiên đồng thời đặt hoặc nhận cùng phòng. Kiểm tra lỗi 409, dữ liệu sau khi tải lại và khả năng chọn phòng khác.
 
-**Nghiệm thu** — Lặp lại tình huống phòng 101 từ giai đoạn 1 trên hai máy. Chỉ một lượt thuê được tạo và cả hai máy thấy đúng trạng thái sau khi tải lại.
+**Nghiệm thu** — Lặp lại tình huống phòng 101 từ giai đoạn 1 trên hai máy. Chỉ một lượt thuê được tạo và cả hai máy thấy đúng trạng thái sau khi tải lại. Xem chi tiết kết quả kiểm thử tại [NghiemThuGiaiDoan3.md](NghiemThuGiaiDoan3.md) (12 ca xUnit đơn vị, 6 ca tích hợp SQL Server, 4 ca Vitest, 6 ca Playwright E2E trên SQL Server).
 
 #### 4. Dịch vụ và thanh toán
 

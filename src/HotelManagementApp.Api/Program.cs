@@ -23,6 +23,12 @@ if (!demo)
     builder.Services.AddDbContext<HotelDbContext>(options => options.UseSqlServer(connection));
     builder.Services.AddScoped<IAccessStore, AccessStore>();
     builder.Services.AddScoped<AccessService>();
+    builder.Services.AddScoped<IRoomStore, RoomStore>();
+    builder.Services.AddScoped<RoomService>();
+    builder.Services.AddScoped<IGuestStore, GuestStore>();
+    builder.Services.AddScoped<GuestService>();
+    builder.Services.AddScoped<IFrontDeskStore, FrontDeskStore>();
+    builder.Services.AddScoped<FrontDeskService>();
     builder.Services.AddScoped<HotelSession>();
     builder.Services.AddMemoryCache();
     builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -37,7 +43,7 @@ if (!demo)
         });
     builder.Services.AddAuthorization(o =>
     {
-        foreach (var code in new[] { "rooms", "access", "audit" })
+        foreach (var code in new[] { "rooms", "catalog", "stays", "bookings", "guests", "import", "access", "audit" })
             o.AddPolicy(code, p => p.RequireClaim("permission", code));
     });
     builder.Services.AddRateLimiter(o =>
@@ -59,7 +65,13 @@ app.Use(async (ctx, next) =>
 {
     var path = ctx.Request.Path;
     ctx.Response.Headers.CacheControl = "no-store";
-    if (demo && (path.StartsWithSegments("/api/session") || path.StartsWithSegments("/api/access")))
+    if (demo && (path.StartsWithSegments("/api/session")
+        || path.StartsWithSegments("/api/access")
+        || path.StartsWithSegments("/api/guests")
+        || path.StartsWithSegments("/api/reservations")
+        || path.StartsWithSegments("/api/stays")
+        || path.StartsWithSegments("/api/rooms/batch")
+        || path.StartsWithSegments("/api/rooms/types")))
     {
         ctx.Response.StatusCode = 404;
         return;
@@ -74,6 +86,16 @@ app.Use(async (ctx, next) =>
     catch (AccessError ex)
     {
         ctx.Response.StatusCode = 400;
+        await ctx.Response.WriteAsJsonAsync(new { message = ex.Message });
+    }
+    catch (ValidationError ex)
+    {
+        ctx.Response.StatusCode = 400;
+        await ctx.Response.WriteAsJsonAsync(new { message = ex.Message, errors = ex.Errors });
+    }
+    catch (ConflictError ex)
+    {
+        ctx.Response.StatusCode = 409;
         await ctx.Response.WriteAsJsonAsync(new { message = ex.Message });
     }
     catch (DbUpdateException)
@@ -110,7 +132,7 @@ app.MapGet("/api/health", async (IServiceProvider services, CancellationToken ca
     var database = services.GetService<HotelDbContext>();
     if (database is not null && !await database.Database.CanConnectAsync(cancellationToken))
         return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-    return Results.Ok(new { rooms = "demo", database = demo ? "disabled" : "connected" });
+    return Results.Ok(new { rooms = demo ? "demo" : "sql", database = demo ? "disabled" : "connected" });
 });
 
 app.Run();
