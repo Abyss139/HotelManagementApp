@@ -6,7 +6,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-**Hoàn thành 59/61 đầu việc.** Giai đoạn 6 đã kiểm tra các mục 6.1–6.7 trên `CNPM_phamdangkhoi` tại `7bf545d`. Xem [biên bản kiểm thử](KiemThu.md) và [CI nhánh cá nhân](https://github.com/Abyss139/HotelManagementApp/actions/runs/50314949655). Còn kiểm tra hai image sau khi merge và nghiệm thu từ bản clone mới bởi thành viên khác. Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên.
+**Hoàn thành 60/61 đầu việc.** Các mục 6.1–6.7 có [biên bản kiểm thử](KiemThu.md) và [kết quả 149 ca tự động](KiemThuDongThoi.md). Mục 6.8 đã xác minh hai image sau khi [hợp nhất PR #4 vào main](https://github.com/Abyss139/HotelManagementApp/pull/4). Còn mục 6.9, nghiệm thu độc lập từ bản clone mới. Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên.
 
 | Giai đoạn | Đã xong | Trạng thái |
 |---|---:|---|
@@ -16,7 +16,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 | 3 · Phòng và khách hàng | 10/10 | Hoàn thành |
 | 4 · Dịch vụ và thanh toán | 8/8 | Hoàn thành |
 | 5 · Báo cáo và quy định | 7/7 | Hoàn thành |
-| 6 · Nghiệm thu và bàn giao | 7/9 | Chờ kiểm tra sau merge và xác nhận độc lập |
+| 6 · Nghiệm thu và bàn giao | 8/9 | Chờ thành viên khác nghiệm thu từ bản clone mới |
 
 ### Tiêu chí hoàn thành từng giai đoạn
 
@@ -121,8 +121,8 @@ Bản `f23d6df` đã kiểm tra trên SQL Server cục bộ. Migration tạo 21 
 - [x] **6.5** Đo thời gian cho năm thao tác ở mục 7 với 50 phòng và đủ lịch sử để phân trang. Ghi kết quả so với từng ngưỡng.
 - [x] **6.6** Kiểm tra nhập liệu bằng bàn phím, tình huống rỗng, lỗi nhập và bản in A4 nhiều trang.
 - [x] **6.7** Chạy lại ca lỗi sau khi sửa, kiểm thử hồi quy các luồng liên quan và ghi nhận kết quả CI của phiên bản bàn giao.
-- [ ] **6.8** Sau khi hợp nhất vào `main`, kiểm tra hai image API và client trên GHCR có cùng tag SHA của phiên bản bàn giao.
-- [ ] **6.9** Nhờ một thành viên khác chạy từ bản clone mới theo README, thực hiện luồng nhận phòng đến báo cáo và ghi lại các bước cần bổ sung.
+- [x] **6.8** [Đã kiểm tra hai image trên GHCR](KiemThu.md#bàn-giao). API và client cùng mang tag SHA của commit `1302e33` trên `main`.
+- [ ] **6.9** Một thành viên khác clone mới, làm theo [README](../README.md#đăng-nhập-và-chạy-thử) từ nhận phòng đến báo cáo và ghi [kết quả nghiệm thu độc lập](KiemThu.md#nghiệm-thu-độc-lập).
 
 **Nghiệm thu** — Đính kèm kết quả nghiệm thu, danh sách lỗi còn mở, hướng dẫn chạy và mã commit dùng để demo.
 
@@ -130,14 +130,14 @@ Bản `f23d6df` đã kiểm tra trên SQL Server cục bộ. Migration tạo 21 
 
 [Solution .NET 10](../HotelManagementApp.slnx) gồm ba project ứng dụng và hai project kiểm thử. Theo chương 3 của báo cáo, React và controller thuộc lớp giao diện, BUS xử lý nghiệp vụ và DAL truy cập dữ liệu.
 
-| Thành phần | Hiện đã có | Phần cần triển khai |
-|---|---|---|
-| [React và Tailwind](../client/src/) | Sơ đồ, danh sách, bộ lọc ngày và giá, phiếu mẫu, bản in, đăng nhập và quản trị BM9 | Nối dữ liệu thật cho biểu mẫu nghiệp vụ |
-| [ASP.NET Core Web API](../src/HotelManagementApp.Api/) | Tra cứu phòng mẫu, kiểm tra kết nối, OpenAPI, xác thực, phân quyền và nhật ký | API phòng, khách hàng và lưu trú |
-| [BUS](../src/HotelManagementApp.BUS/) | `RoomSearch` lọc loại phòng và `AccessService` xử lý tài khoản | Kiểm tra lịch, điều phối giao dịch, dùng chung hàm tính tiền cho xem trước và chốt hóa đơn |
-| [DAL](../src/HotelManagementApp.DAL/) | EF Core, migration 21 bảng, dữ liệu ban đầu và `AccessStore`. Phòng mẫu đọc JSON | Truy vấn và giao dịch cho các nghiệp vụ còn lại |
+| Thành phần | Trách nhiệm đã triển khai |
+|---|---|
+| [React và Tailwind](../client/src/) | Giao diện theo vai trò, sơ đồ phòng, đặt và nhận phòng, hồ sơ khách, dịch vụ, hóa đơn, báo cáo, quy định và quản trị |
+| [ASP.NET Core Web API](../src/HotelManagementApp.Api/) | Nhận yêu cầu, xác thực phiên, kiểm tra quyền và trả kết quả hoặc lỗi nghiệp vụ |
+| [BUS](../src/HotelManagementApp.BUS/) | Kiểm tra dữ liệu, quy tắc lưu trú, tính tiền phòng, dịch vụ, phụ thu và doanh thu |
+| [DAL](../src/HotelManagementApp.DAL/) | EF Core, migration, danh mục ban đầu, truy vấn, khóa, giao dịch SQL và nhật ký |
 
-Khi chạy `npm run dev:mock`, Vite phục vụ trực tiếp [dữ liệu phòng mẫu](../src/HotelManagementApp.DAL/Data/rooms.json). Khi chạy `npm run dev`, Vite chuyển tiếp `/api` tới cổng 5080 của ASP.NET Core. Cả hai chế độ cùng dùng một bộ dữ liệu để đối chiếu kết quả.
+Trong `client`, `npm.cmd run dev:mock` đọc [24 phòng mẫu](../src/HotelManagementApp.DAL/Data/rooms.json) qua Vite. Với `npm.cmd run dev`, Vite chuyển tiếp `/api` tới ASP.NET Core ở cổng 5080. Profile `HotelSql` áp dụng migration vào `HotelManagementApp_Dev`. Danh sách phòng trong CSDL mới ban đầu trống.
 
 **Sơ đồ chạy bằng [Docker Compose](../compose.yaml)**
 
@@ -145,14 +145,13 @@ Khi chạy `npm run dev:mock`, Vite phục vụ trực tiếp [dữ liệu phòn
 flowchart LR
     Browser["Trình duyệt"] -->|"localhost:8080"| Web
     subgraph Compose["Docker Compose"]
-        Web["client · Nginx và bản dựng React"] -->|"/api/"| Api["api · ASP.NET Core"]
-        Api -->|"Tra cứu phòng"| Demo["DemoRoomCatalog · rooms.json"]
-        Api -->|"Tài khoản, phân quyền, nhật ký"| Db[("db · SQL Server Developer")]
+        Web["client · Nginx và React"] -->|"/api/"| Api["api · ASP.NET Core"]
+        Api -->|"EF Core"| Db[("db · SQL Server Developer")]
         Db --> Volume[("Volume sql-data")]
     end
 ```
 
-Profile `HotelSql` kết nối `HotelManagementApp_Dev` và áp dụng migration. `/api/session` xử lý phiên, đổi vai trò và mật khẩu. `/api/access` quản lý nhóm, tài khoản và nhật ký. Giai đoạn 3 sẽ chuyển tra cứu phòng sang EF Core.
+[Hướng dẫn Docker](../README.md#docker-compose) có hai cách chạy. Cấu hình mặc định build từ mã nguồn. [Cấu hình GHCR](../compose.ghcr.yaml) chọn image API và client theo cùng SHA, dùng chung cấu hình SQL và mạng.
 
 ### Giao tiếp giữa giao diện và API
 
@@ -160,8 +159,8 @@ Profile `HotelSql` kết nối `HotelManagementApp_Dev` và áp dụng migration
 
 | Đường dẫn | Kết quả |
 |---|---|
-| `GET /api/rooms` | Trả danh sách phòng mẫu với `number`, `type`, `price`, `status`. API hỗ trợ lọc loại bằng `?type=A`. Giao diện hiện tải cả danh sách và lọc tại trình duyệt. |
-| `GET /api/health` | Trả `rooms: demo` và `database: disabled` hoặc `connected`. Nếu đã cấu hình SQL nhưng kết nối thất bại, trả HTTP 503. |
+| `GET /api/rooms` | Với SQL, cần quyền `rooms`. Hỗ trợ lọc số phòng, loại, trạng thái, giá và thời gian. Khi không cấu hình SQL, API dùng danh mục mẫu và lọc loại bằng `?type=A`. |
+| `GET /api/health` | Trả `rooms: sql` và `database: connected` khi kết nối được, hoặc `rooms: demo` và `database: disabled` khi chưa cấu hình SQL. Nếu mất kết nối SQL, trả HTTP 503. |
 | `GET /openapi/v1.json` | Mô tả API khi chạy trực tiếp ASP.NET Core trong môi trường Development. |
 | `GET`, `POST`, `DELETE /api/session` | Xem phiên, đăng nhập và đăng xuất. Sau khi đổi mật khẩu phải đăng nhập lại. |
 | `POST /api/session/password`, `POST /api/session/role` | Đổi mật khẩu hoặc chọn một nhóm đã được gán. |
@@ -169,13 +168,13 @@ Profile `HotelSql` kết nối `HotelManagementApp_Dev` và áp dụng migration
 | `POST /api/access/accounts`, `PUT /api/access/accounts/{username}` | Tạo, khóa, mở khóa, gán nhóm và yêu cầu đổi mật khẩu. |
 | `PUT /api/access/roles/{role}` | Cập nhật danh sách chức năng của nhóm. Phiên đang mở được kiểm tra lại ở yêu cầu tiếp theo. |
 
-**Hợp đồng dự kiến cho các giai đoạn tiếp theo**
+**Các API nghiệp vụ đã triển khai**
 
 Ngày nhận, trả dùng `YYYY-MM-DD`, tiền tính theo đồng và mã giấy tờ dùng chuỗi để giữ số 0 đầu.
 
-| Thao tác | API đề xuất | Dữ liệu và phản hồi cần kiểm tra |
+| Thao tác | API | Dữ liệu và phản hồi cần kiểm tra |
 |---|---|---|
-| Mở rộng tra cứu BM3 | `GET /api/rooms` | Lọc theo khoảng ngày, loại, giá và trạng thái. Mỗi kết quả có mã phòng, tên phòng, giá, tình trạng hiện tại và khả năng đặt theo lịch. |
+| Tra cứu BM3 | `GET /api/rooms` | Lọc theo khoảng ngày, loại, giá và trạng thái. Mỗi kết quả có mã phòng, tên phòng, giá, tình trạng hiện tại và khả năng đặt theo lịch. |
 | Lập hoặc sửa BM6 | `POST /api/reservations`, `PUT /api/reservations/{id}` | Gửi phòng, khách đại diện, ngày, số khách và cọc. Trả mã phiếu cùng trạng thái hoặc báo xung đột lịch. |
 | Nhận phòng BM2 | `POST /api/stays` | Gửi phòng, ngày, danh sách khách và mã đặt nếu có. Trả mã thuê và đơn giá đã chốt. Tải lại sơ đồ sau khi thành công. |
 | Ghi dịch vụ | `POST /api/stays/{id}/services` | Gửi mã dịch vụ và số lượng. Máy chủ chốt giá, trả thành tiền. |
@@ -192,7 +191,7 @@ Theo Chương 8, trang 8–9, nhóm thống nhất cách đặt tên, bố cục
 
 1. Mỗi thành viên làm việc trên nhánh cá nhân. Chia commit theo công việc, ví dụ `feat: lập phiếu đặt phòng BM6`, `fix: chặn trùng lịch khi sửa phiếu` hoặc `test: kiểm tra ngày nhận và trả liền kề`.
 2. Push nhánh lên GitHub và mở Pull Request vào `main`. Ghi rõ BM/QĐ liên quan, cách kiểm tra và kết quả. Đính kèm ảnh khi thay đổi màn hình và hướng dẫn migration khi thay đổi lược đồ.
-3. [CI](../.github/workflows/ci.yml) chạy khi push nhánh phát triển hoặc cập nhật Pull Request vào `main`. Kiểm tra cả ba job ở mục 7, xử lý lỗi và nhờ thành viên khác review trước khi merge.
+3. [CI](../.github/workflows/ci.yml) chạy khi push nhánh phát triển hoặc cập nhật Pull Request vào `main`. Kiểm tra cả bốn job ở mục 7, xử lý lỗi và nhờ thành viên khác review trước khi merge.
 4. Khi `main` được cập nhật, [CD](../.github/workflows/cd.yml) gọi lại CI. Nếu đạt, workflow phát hành hai image API và client lên GitHub Container Registry, gắn cùng mã SHA của commit. Việc triển khai lên máy chủ là bước riêng khi nhóm có môi trường đích.
 
 ## 2. Màn hình và luồng thao tác dự kiến

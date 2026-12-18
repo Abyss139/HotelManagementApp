@@ -2,32 +2,62 @@
 
 Đồ án nhóm 4, môn Nhập môn Công nghệ Phần mềm (SE104.R11), Trường Đại học Công nghệ Thông tin – ĐHQG TP.HCM.
 
-Ứng dụng web nội bộ dành cho khách sạn 20–50 phòng. Mục tiêu là giúp lễ tân xử lý từ lúc đặt phòng đến khi in hóa đơn, đồng thời hỗ trợ ban giám đốc quản lý giá, phụ thu và theo dõi doanh thu theo tháng.
+[![CI cho Pull Request](https://github.com/Abyss139/HotelManagementApp/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/Abyss139/HotelManagementApp/actions/workflows/ci.yml)
+[![Phát hành image trên main](https://github.com/Abyss139/HotelManagementApp/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/Abyss139/HotelManagementApp/actions/workflows/cd.yml)
 
-**Bản đầy đủ** dùng SQL Server để lưu phòng, khách, đặt phòng, lưu trú, dịch vụ, hóa đơn, báo cáo và phân quyền. Chạy theo [hướng dẫn Windows](#chạy-api-và-giao-diện-trên-windows) hoặc [Docker Compose](#docker-compose). Chế độ `dev:mock` chỉ dùng để xem giao diện với 24 phòng mẫu, dữ liệu thay đổi sẽ mất khi tải lại.
+**Hotel Desk** là ứng dụng web nội bộ cho khách sạn 20–50 phòng. Lễ tân tra cứu phòng, tiếp nhận khách, ghi dịch vụ, xác nhận thu tiền, in hóa đơn và lập báo cáo tháng. Ban giám đốc quản lý danh mục phòng, dịch vụ, giá và phụ thu.
 
-[Chạy nhanh](#chạy-nhanh) · [Docker Compose](#docker-compose) · [Kiểm thử](#kiểm-thử) · [Kế hoạch thiết kế và nghiệm thu](docs/KeHoachThietKe.md)
+| Bạn muốn làm gì? | Cách chạy | Cần chuẩn bị |
+|---|---|---|
+| Xem giao diện với 24 phòng mẫu | [Chạy nhanh](#chạy-nhanh) | Node.js và npm |
+| Phát triển trên Windows với dữ liệu lưu trong SQL Server | [Visual Studio và React](#chạy-api-và-giao-diện-trên-windows) | .NET 10 SDK, SQL Server, Node.js và npm |
+| Chạy đầy đủ ứng dụng trong container | [Docker Compose](#docker-compose) | Docker Desktop với Linux containers trên máy x64 |
 
-## Chạy nhanh
+[Phân quyền](#phân-quyền-mặc-định) · [Kiểm thử](#kiểm-thử) · [Xử lý sự cố](#xử-lý-sự-cố) · [Kế hoạch và nghiệm thu](docs/KeHoachThietKe.md)
 
-Cài [Git](https://git-scm.com/downloads/win) và [Node.js](https://nodejs.org/en/download) 22.12+ hoặc 24 LTS kèm npm. Các lệnh dùng PowerShell. Nếu đã có repo, mở terminal ở thư mục gốc và bỏ qua bước clone.
+<details>
+<summary>Xem ảnh giao diện lễ tân và quản trị với dữ liệu thử</summary>
+
+![Sơ đồ phòng của lễ tân với bộ lọc và trạng thái từng phòng](docs/images/so-do-phong.png)
+
+![Màn hình quy định với giá từng loại phòng và lịch áp dụng](docs/images/quy-dinh.png)
+
+</details>
+
+## Tải mã nguồn
+
+Cài [Git](https://git-scm.com/downloads/win) và mở PowerShell. Nếu đã có repo, mở terminal ở thư mục gốc chứa `HotelManagementApp.slnx` và bỏ qua bước clone.
 
 ```powershell
 git clone https://github.com/Abyss139/HotelManagementApp.git
 Set-Location HotelManagementApp
 ```
 
-Để xem giao diện bằng dữ liệu mẫu, chạy từ thư mục gốc.
+## Chạy nhanh
+
+Cài [Node.js](https://nodejs.org/en/download) 22.12+ hoặc 24 LTS kèm npm. Từ gốc repo, chạy
 
 ```powershell
-Set-Location client
-npm.cmd ci
-npm.cmd run dev:mock
+npm.cmd --prefix client ci
+npm.cmd --prefix client run dev:mock
 ```
 
-Mở [localhost:5173](http://localhost:5173). Tìm **101**, chọn **Loại A** để xem phòng trống giá 150.000 đ/ngày. Chọn **Đang thuê** để kiểm tra trường hợp không có kết quả, sau đó nhấn **Đặt lại**. Dừng Vite bằng Ctrl+C trước khi đổi chế độ chạy.
+Mở [localhost:5173](http://localhost:5173). Tìm **101**, chọn **Loại A** để xem phòng trống giá 150.000 đ/ngày. Chọn **Đang thuê** để thử bộ lọc khi không có kết quả, sau đó nhấn **Đặt lại**.
+
+Chế độ mẫu cho phép thử tra cứu, đặt và nhận phòng. Tải lại trang sẽ mất các thay đổi. Để dùng tài khoản, dịch vụ, hóa đơn và báo cáo, dừng Vite bằng Ctrl+C rồi chọn một trong hai cách chạy với SQL Server bên dưới.
 
 ## Công nghệ và cấu trúc
+
+```mermaid
+flowchart LR
+    UI["React và Tailwind CSS"] -->|"/api"| Web["Vite hoặc Nginx"]
+    Web --> API["ASP.NET Core Web API"]
+    API --> BUS["BUS · Nghiệp vụ"]
+    BUS --> DAL["DAL · EF Core"]
+    DAL --> DB[("SQL Server")]
+```
+
+Sơ đồ mô tả luồng xử lý khi chạy với SQL Server. Vite chuyển tiếp yêu cầu trong lúc phát triển, còn Nginx phục vụ bản dựng trong Docker. Xem [sơ đồ triển khai](docs/KeHoachThietKe.md#kiến-trúc-và-triển-khai).
 
 | Thư mục | Công nghệ | Trách nhiệm |
 |---|---|---|
@@ -41,11 +71,13 @@ Mở [localhost:5173](http://localhost:5173). Tìm **101**, chọn **Loại A** 
 
 ## Chạy API và giao diện trên Windows
 
-Cài [Visual Studio Community](https://visualstudio.microsoft.com/vs/community/) với workload **ASP.NET and web development** và [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Mở hai terminal ở gốc repo.
+Chuẩn bị Node.js như ở phần [Chạy nhanh](#chạy-nhanh), [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) và SQL Server. Nếu dùng [Visual Studio Community](https://visualstudio.microsoft.com/vs/community/), chọn workload **ASP.NET and web development**. Mở hai terminal ở gốc repo.
 
-**Terminal 1 · API trên SQL Server**
+**Terminal 1 · API và SQL Server**
 
-Cần SQL Server đang chạy tại `localhost` và tài khoản Windows có quyền tạo CSDL phát triển. Nếu dùng SQL Express, sửa phần Server của profile HotelSql trong [launchSettings.json](src/HotelManagementApp.Api/Properties/launchSettings.json). Dừng bản API cũ trước khi chạy lại. Lần đầu trên CSDL trống, chạy
+Profile `HotelSql` dùng SQL Server tại `localhost` với xác thực Windows. Tài khoản chạy API cần quyền tạo CSDL phát triển và áp dụng migration. Nếu dùng SQL Express, đổi phần `Server=localhost` thành `Server=localhost\\SQLEXPRESS` trong chuỗi JSON của profile `HotelSql` tại [launchSettings.json](src/HotelManagementApp.Api/Properties/launchSettings.json). Dùng đúng tên instance trên máy.
+
+Lần đầu, khi API chưa chạy, nhập
 
 ```powershell
 dotnet restore HotelManagementApp.slnx
@@ -53,40 +85,40 @@ dotnet tool restore
 .\scripts\Start-HotelSql.ps1 -FirstRun
 ```
 
-Nhập mật khẩu tạm cho `admin` từ 10 ký tự và tối đa 72 byte UTF-8. Script khởi động luôn API. Đăng nhập, đổi mật khẩu rồi đăng nhập lại. Tham số `-FirstRun` không đặt lại mật khẩu người dùng đã tồn tại.
+Đặt mật khẩu tạm của `admin` từ 10 ký tự và tối đa 72 byte UTF-8. [Script](scripts/Start-HotelSql.ps1) chạy API, áp dụng migration cho `HotelManagementApp_Dev` và tạo `admin` nếu chưa có người dùng. Giữ terminal mở, chờ API lắng nghe trên cổng 5080. Chưa cần nhấn F5.
 
-Từ lần sau, mở [HotelManagementApp.slnx](HotelManagementApp.slnx) trong Visual Studio, đặt **HotelManagementApp.Api** làm startup project, chọn **HotelSql** và nhấn **F5**. Profile này áp dụng migration vào `HotelManagementApp_Dev`. Có thể chạy `.\scripts\Start-HotelSql.ps1` trong terminal thay cho F5.
+Từ lần sau, chạy `.\scripts\Start-HotelSql.ps1` hoặc mở [HotelManagementApp.slnx](HotelManagementApp.slnx), đặt **HotelManagementApp.Api** làm startup project, chọn profile **HotelSql** và nhấn **F5**. Tham số `-FirstRun` không đổi mật khẩu tài khoản đã tồn tại.
 
 **Terminal 2 · React**
 
 ```powershell
-Set-Location client
-npm.cmd ci
-npm.cmd run dev
+npm.cmd --prefix client ci
+npm.cmd --prefix client run dev
 ```
 
-Vite chuyển tiếp yêu cầu `/api` đến cổng 5080. Mở [giao diện](http://localhost:5173) và kiểm tra các địa chỉ sau.
+Mở [localhost:5173](http://localhost:5173), làm theo [hướng dẫn đăng nhập](#đăng-nhập-và-chạy-thử). Vite chuyển tiếp `/api` đến cổng 5080.
 
-| Địa chỉ | Kết quả |
+| Địa chỉ | Kết quả mong đợi |
 |---|---|
-| [GET /api/rooms](http://localhost:5080/api/rooms) | Danh sách phòng trong CSDL khi đã đăng nhập và có quyền |
-| [GET /api/rooms?type=A](http://localhost:5080/api/rooms?type=A) | Danh sách phòng loại A |
-| [GET /api/health](http://localhost:5080/api/health) | `database: disabled` khi chưa cấu hình SQL, `connected` khi kết nối được, HTTP 503 nếu kết nối thất bại |
-| [OpenAPI JSON](http://localhost:5080/openapi/v1.json) | Đặc tả API trong môi trường Development |
-
-### Chuẩn bị dữ liệu
-
-1. Dùng `admin` vào **Quản trị** để tạo tài khoản Ban giám đốc và Lễ tân. Mỗi tài khoản đổi mật khẩu ở lần đăng nhập đầu tiên. Chọn vai trò nếu thuộc nhiều nhóm.
-2. Ban giám đốc thêm phòng và dịch vụ. Lễ tân nhận khách, ghi dịch vụ, thanh toán rồi lập báo cáo tháng. Quyền hủy phiếu lập nhầm phải cấp riêng cho nhóm có quyền lập phiếu thuê. Phiếu đã ghi dịch vụ hoặc thanh toán sẽ bị chặn hủy.
-3. Có thể thử bộ 50 phòng trên CSDL độc lập theo [biên bản kiểm thử](docs/KiemThu.md). Không chạy script nạp dữ liệu mẫu vào CSDL vận hành.
+| [Kiểm tra kết nối](http://localhost:5080/api/health) | Với `HotelSql`, kết quả có `rooms: sql` và `database: connected`. HTTP 503 nếu mất kết nối. |
+| [Danh sách phòng](http://localhost:5173/api/rooms) · [Phòng loại A](http://localhost:5173/api/rooms?type=A) | Mở trong cùng trình duyệt sau khi đăng nhập, đổi mật khẩu và có quyền tra cứu. CSDL mới chưa có phòng sẽ trả `[]`. |
+| [OpenAPI JSON](http://localhost:5080/openapi/v1.json) | Đặc tả API trong môi trường Development. |
 
 ## Docker Compose
 
-[compose.yaml](compose.yaml) chạy ba dịch vụ cho môi trường phát triển. Nginx phục vụ bản dựng React, chuyển tiếp `/api` đến ASP.NET Core và API kiểm tra kết nối đến SQL Server Developer. Chỉ cổng của Nginx được mở trên máy cục bộ.
+[compose.yaml](compose.yaml) chạy SQL Server Developer, API và Nginx phục vụ React. Chỉ Nginx mở cổng trên `127.0.0.1`. Môi trường này dành cho phát triển và kiểm thử. Đọc điều khoản SQL Server trước khi chạy vì Compose đặt `ACCEPT_EULA=Y`.
 
-1. Mở Docker Desktop ở chế độ Linux containers trên máy x64. Cấu hình SQL Server Developer dành cho phát triển và kiểm thử. Đọc điều khoản SQL Server trước khi khởi chạy vì Compose đặt `ACCEPT_EULA=Y`.
-2. Tại gốc repo, sao chép [.env.example](.env.example) thành `.env` trong lần chạy đầu. Điền cả `HOTEL_ADMIN_PASSWORD` cho lần đầu tạo admin và `MSSQL_SA_PASSWORD` riêng cho máy của bạn, ví dụ dùng chuỗi ngẫu nhiên dài từ 16 ký tự có chữ hoa, chữ thường và số. Giữ mật khẩu này cho các lần chạy lại với cùng volume.
-3. Kiểm tra cấu hình và chạy các dịch vụ.
+Mở Docker Desktop ở chế độ Linux containers. Từ gốc repo, tạo tệp cấu hình nếu chưa có
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
+```
+
+Trong `.env`, điền hai mật khẩu riêng cho `MSSQL_SA_PASSWORD` (SQL Server) và `HOTEL_ADMIN_PASSWORD` (`admin` lần đầu). Có thể dùng chuỗi ngẫu nhiên 20 ký tự gồm chữ hoa, chữ thường và số cho mỗi mật khẩu. Giữ nguyên mật khẩu SQL khi dùng lại volume. Không commit `.env`.
+
+**Chọn một cách chạy**. Hai cách dưới đây dùng chung volume SQL nếu chạy trong cùng dự án Compose. Dừng phiên đang chạy trước khi chuyển cách chạy.
+
+### A. Build từ mã nguồn đang mở
 
 ```powershell
 docker compose config --quiet
@@ -94,43 +126,98 @@ docker compose up --build --wait
 docker compose ps
 ```
 
-Mở [localhost:8080](http://localhost:8080) và [kiểm tra kết nối SQL](http://localhost:8080/api/health). Nếu cổng bị chiếm, đổi `HOTEL_PORT` trong `.env` và dùng cổng tương ứng. Xem log bằng `docker compose logs --tail 60`. Dừng bằng `docker compose down` để giữ dữ liệu trong volume.
+### B. Dùng image đã phát hành trên GHCR
+
+[Phiên bản đã kiểm tra](https://github.com/Abyss139/HotelManagementApp/actions/runs/50343273204) dùng cùng một tag cho API và giao diện. [Tệp cấu hình bổ sung](compose.ghcr.yaml) giữ nguyên kết nối SQL, cổng và volume. Chạy các lệnh sau trong cùng cửa sổ PowerShell. Chỉ chạy `up` khi `pull` thành công.
+
+```powershell
+$env:HOTEL_IMAGE_TAG = '1302e336405639ebdcd96e5a830177ae424f500e'
+docker compose -f compose.yaml -f compose.ghcr.yaml config --images
+docker compose -f compose.yaml -f compose.ghcr.yaml pull
+docker compose -f compose.yaml -f compose.ghcr.yaml up --no-build --wait
+docker compose ps
+```
+
+Để dùng bản khác, lấy SHA đầy đủ của commit trên `main` có cả hai job phát hành thành công. Nếu muốn chạy mã vừa sửa trên nhánh cá nhân, chọn cách A.
+
+Sau khi các dịch vụ khởi động, mở [localhost:8080](http://localhost:8080) và [kiểm tra kết nối SQL](http://localhost:8080/api/health). Dùng `docker compose logs --tail 60` để xem log. Dừng bằng `docker compose down` để giữ dữ liệu trong volume.
+
+## Đăng nhập và chạy thử
+
+1. Đăng nhập bằng `admin` và mật khẩu tạm đã đặt trong script hoặc `HOTEL_ADMIN_PASSWORD`. Đổi mật khẩu rồi đăng nhập lại. Nếu tài khoản thuộc nhiều nhóm, chọn vai trò cho phiên hiện tại.
+2. Trong **Quản trị**, tạo hai tài khoản riêng thuộc nhóm **Ban giám đốc** và **Ban quản lý (lễ tân)**. Mỗi tài khoản đổi mật khẩu ở lần đầu đăng nhập.
+3. Dùng tài khoản Ban giám đốc vào **Danh mục phòng**, thêm phòng 101 loại A. Vào **Dịch vụ**, thêm nước suối giá 20.000 đ/chai.
+4. Dùng tài khoản lễ tân mở **Sơ đồ phòng** → **101** → **Nhận phòng**. Trên CSDL mới, nhận một khách nội địa với dữ liệu giả, không cọc, ghi hai chai nước và thanh toán trong ngày.
+5. Chọn **Thanh toán** → **Xem trước hóa đơn**. Với giá mặc định, tổng là **190.000 đ** gồm 150.000 đ tiền phòng và 40.000 đ dịch vụ. Chọn **Xác nhận thanh toán** để ghi nhận đã thu tiền tại quầy. Hệ thống lưu hóa đơn, cho phép in và trả phòng về trạng thái **Trống**.
+6. Vào **Báo cáo**, lập báo cáo cho tháng vừa thanh toán. Nếu đây là hóa đơn duy nhất, doanh thu tiền phòng là **150.000 đ**. Báo cáo này không cộng tiền dịch vụ.
+
+### Phân quyền mặc định
+
+| Nhóm | Chức năng ban đầu |
+|---|---|
+| Quản trị hệ thống | Tra cứu phòng, tài khoản, phân quyền, nhật ký, quy định và danh mục dịch vụ. Quyền phục hồi được khai báo trong CSDL, quy trình [kiểm tra phục hồi](scripts/Verify-Recovery.sql) chạy riêng trên SQL Server |
+| Ban giám đốc | Tra cứu và lập danh mục phòng, quản lý dịch vụ và quy định |
+| Ban quản lý (lễ tân) | Tra cứu, đặt và nhận phòng, hồ sơ và lịch sử khách, nhập Excel, ghi dịch vụ, hóa đơn và báo cáo tháng |
+| Khác | Tra cứu phòng |
+
+Theo [dữ liệu phân quyền ban đầu](src/HotelManagementApp.DAL/ReferenceData.cs), chỉ nhóm lễ tân có quyền **Báo cáo**. Muốn hủy phiếu lập nhầm, quản trị viên cần cấp thêm quyền `cancel_stay` cho nhóm có quyền lập phiếu thuê. Phiếu đã phát sinh dịch vụ hoặc đã thanh toán sẽ bị chặn hủy.
 
 ## Kiểm thử
 
-Từ gốc repo, sau khi cài thư viện frontend, chạy các kiểm tra .NET và React.
+[Biên bản trên máy tại `8099d9c`](docs/KiemThuDongThoi.md) ghi nhận **149/149 ca đạt** sau các lượt chạy dưới đây. [Biên bản nghiệm thu](docs/KiemThu.md) ghi chi tiết dữ liệu, lỗi đã gặp, hiệu năng, in và phục hồi.
+
+| Bộ kiểm thử | Số ca đạt | Điều kiện |
+|---|---:|---|
+| xUnit đơn vị | 40 | .NET 10 |
+| xUnit tích hợp | 93 | 5 ca độc lập và 88 ca cần SQL Server |
+| Vitest | 4 | Node.js và thư viện trong `client` |
+| Playwright nghiệp vụ | 11 | API, giao diện và CSDL thử mới |
+| Playwright hiệu năng và in | 1 | Lượt riêng với 50 phòng và 300 phiếu thuê lịch sử |
+
+**.NET và React** — Chạy tại gốc repo. Thay `localhost` bằng instance SQL thử nếu cần. Tài khoản Windows phải có quyền tạo và dọn các CSDL kiểm thử riêng.
 
 ```powershell
 $env:TEST_SQL_SERVER = 'localhost'
 dotnet test HotelManagementApp.slnx -c Release
-Set-Location client
-npm.cmd run lint
-npm.cmd run format:check
-npm.cmd test
-npm.cmd run build
+npm.cmd --prefix client ci
+npm.cmd --prefix client run lint
+npm.cmd --prefix client run format:check
+npm.cmd --prefix client test
+npm.cmd --prefix client run build
 ```
 
-Nếu không đặt `TEST_SQL_SERVER`, bộ kiểm thử sẽ bỏ qua 88 ca cần SQL Server. Tài khoản Windows phải có quyền tạo và dọn CSDL thử.
+Khi bỏ qua dòng đặt `TEST_SQL_SERVER` trong terminal mới và biến này chưa được cấu hình, chỉ 40 ca đơn vị và 5 ca tích hợp chạy. xUnit có thể báo **25 mục bị bỏ qua** vì các bài tham số hóa chưa tách thành 88 ca dữ liệu.
 
-Lượt kiểm thử cục bộ tại `8099d9c` đạt **149/149 ca**, gồm 40 ca đơn vị, 93 ca tích hợp, 4 ca Vitest, 11 ca trình duyệt và 1 ca hiệu năng kèm in. Xem [kết quả kiểm thử đồng thời, dữ liệu, nhật ký và phục hồi](docs/KiemThuDongThoi.md).
-
-**Playwright** chạy 4 ca giao diện khi dùng `dev:mock` trên cổng 5173. Bộ kiểm thử có tài khoản cần CSDL mới dành riêng cho kiểm thử. Xem [cách chạy, ca kiểm thử và kết quả](docs/KiemThu.md) trước khi đặt `E2E_BOOTSTRAP`.
+**Playwright với dữ liệu mẫu** — Giữ `dev:mock` chạy trên cổng 5173. Mở terminal mới tại gốc repo, không đặt `E2E_BOOTSTRAP` hoặc `HOTEL_ACCEPTANCE`.
 
 ```powershell
-# Mở terminal mới tại thư mục gốc của repo
 Set-Location tests/E2ETests
 npm.cmd ci
 npx.cmd playwright install chromium
 npm.cmd test
 ```
 
-Có thể dùng Chrome đã cài bằng cách đặt `$env:PLAYWRIGHT_CHANNEL='chrome'` thay cho bước cài Chromium.
+Nếu đã có Chrome, có thể thay bước cài Chromium bằng `$env:PLAYWRIGHT_CHANNEL='chrome'`. Chế độ mẫu chạy 4 trong 11 ca và bỏ qua 7 ca cần đăng nhập. Không cộng trùng 4 ca này vào tổng.
+
+**Playwright với SQL Server** — Làm theo [hướng dẫn chạy lại](docs/KiemThu.md#chạy-lại) để chạy đủ 11 ca và lượt hiệu năng riêng. Chỉ đặt `E2E_BOOTSTRAP` trên CSDL thử mới vì bước chuẩn bị sẽ đổi mật khẩu quản trị và ghi dữ liệu.
+
+## Xử lý sự cố
+
+| Hiện tượng | Cách kiểm tra |
+|---|---|
+| PowerShell chặn tệp `.ps1` | Xem `Get-ExecutionPolicy -List`. Nếu máy có chính sách chặn script, dùng cách chạy Docker hoặc nhờ người quản trị máy hỗ trợ. |
+| API không kết nối được SQL Server | Kiểm tra tên instance và dịch vụ bằng `Get-Service -Name 'MSSQL*'`. Đối chiếu profile `HotelSql` và quyền tạo CSDL của tài khoản Windows. |
+| `/api/health` trả `database: disabled` | Dừng API đang chạy bằng profile `http` hoặc `https`. Khởi động lại bằng `HotelSql`, dùng `-FirstRun` nếu CSDL chưa có người dùng. |
+| Cổng 5080 hoặc 5173 đang được dùng | Tìm tiến trình bằng `Get-NetTCPConnection -LocalPort 5080,5173 -State Listen`. Dừng đúng phiên API hoặc Vite cũ trước khi chạy lại. |
+| Cổng Docker 8080 đang được dùng | Đổi `HOTEL_PORT` trong `.env`, ví dụ thành `8081`, rồi chạy lại lệnh `up` tương ứng và mở cổng mới. |
+| Đăng nhập được nhưng chưa có phòng hoặc thiếu menu | CSDL mới chỉ có danh mục ban đầu. Kiểm tra vai trò đang chọn và làm theo [các bước tạo dữ liệu](#đăng-nhập-và-chạy-thử). |
+| Không đăng nhập được bằng mật khẩu tạm sau lần đầu | Dùng mật khẩu đã đổi. Việc thay `HOTEL_ADMIN_PASSWORD` hoặc chạy lại `-FirstRun` không đặt lại tài khoản có sẵn. |
 
 ## Quy trình làm việc và CI/CD
 
 Thành viên phát triển trên nhánh cá nhân, push rồi mở Pull Request vào `main`. Kiểm tra kết quả trong [GitHub Actions](https://github.com/Abyss139/HotelManagementApp/actions) trước khi merge.
 
-- [CI](.github/workflows/ci.yml) chạy trên các lần push lên nhánh phát triển và Pull Request vào `main`. Các job kiểm tra frontend, build và test .NET, khởi động ba container, xác nhận kết nối SQL và chạy Playwright qua Nginx.
+- [CI](.github/workflows/ci.yml) chạy trên các lần push lên nhánh phát triển và Pull Request vào `main`. Bốn job kiểm tra frontend, build và test .NET, chạy kiểm thử tích hợp với SQL Server LocalDB trên Windows và thử luồng Playwright qua Nginx trong Docker Compose.
 - [CD](.github/workflows/cd.yml) chạy lại CI sau khi cập nhật `main`. Khi tất cả kiểm tra đạt, workflow dùng `GITHUB_TOKEN` với quyền `packages: write` để đẩy hai image `ghcr.io/abyss139/hotelmanagementapp-api` và `ghcr.io/abyss139/hotelmanagementapp-client` với tag là mã SHA của commit. Phạm vi CD hiện tại kết thúc ở bước phát hành image.
 
 ## Phạm vi chức năng
@@ -152,6 +239,6 @@ Thành viên phát triển trên nhánh cá nhân, push rồi mở Pull Request 
 - [x] **Giai đoạn 3 · Phòng và khách hàng** — Quản lý phòng, hồ sơ khách, đặt phòng, nhận phòng và nhập Excel.
 - [x] **Giai đoạn 4 · Dịch vụ và thanh toán** — Ghi dịch vụ, trả phòng, in hóa đơn và xem lịch sử lưu trú.
 - [x] **Giai đoạn 5 · Báo cáo và quy định** — Tổng hợp doanh thu tháng, quản lý giá và phụ thu theo ngày hiệu lực.
-- [ ] **Giai đoạn 6 · Nghiệm thu và bàn giao** — Đã hoàn thành 7/9 mục. Còn kiểm tra hai image sau khi merge vào `main` và nghiệm thu độc lập từ bản clone mới.
+- [ ] **Giai đoạn 6 · Nghiệm thu và bàn giao** — Đã hoàn thành 8/9 mục, tổng cộng **60/61 đầu việc**. Đã [xác minh hai image](docs/KiemThu.md#bàn-giao). Còn một thành viên khác nghiệm thu độc lập từ bản clone mới theo [luồng chạy thử](#đăng-nhập-và-chạy-thử).
 
 Xem [tiêu chí hoàn thành từng giai đoạn](docs/KeHoachThietKe.md#tiêu-chí-hoàn-thành-từng-giai-đoạn) để đối chiếu khi review Pull Request.
