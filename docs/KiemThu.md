@@ -147,6 +147,7 @@ npm.cmd --prefix tests/E2ETests test -- --workers=1
 - Cùng mã ứng dụng với `1302e33`. Khi không đặt `TEST_SQL_SERVER`, kết quả cuối đạt 40/40 ca đơn vị và 5/5 ca tích hợp độc lập. xUnit hiển thị 25 mục bị bỏ qua, tương ứng 88 ca dữ liệu khi bật SQL. Lượt đầu có 4 lỗi tích hợp do môi trường giới hạn quyền ghi Windows Event Log. Chạy lại ngoài môi trường giới hạn đã đạt.
 - Vitest đạt 4/4. Playwright với Chrome và dữ liệu mẫu trên cổng 5197 đạt 4 ca, bỏ qua 7 ca cần tài khoản. Các kết quả này là kiểm tra lại một phần của bộ 149 ca.
 - Docker Compose v5.8.1 đã kiểm tra cú pháp cấu hình gốc và [cấu hình GHCR](../compose.ghcr.yaml). `config --images` trả đúng ba image. Thiếu `HOTEL_IMAGE_TAG` thì Compose từ chối cấu hình GHCR. Chưa khởi động bộ container từ GHCR trên máy này. Job Compose trên CI chạy bản build từ mã nguồn.
+- [Lượt CI của bản 2d7e0ec](https://github.com/Abyss139/HotelManagementApp/actions/runs/50348717700) khởi động được ba dịch vụ nhưng lỗi ở bước Playwright. Khi mô phỏng 17:24 UTC ngày 18/12, `dayOffset(0)` trên máy UTC cho ngày 18/12 trong khi API đã sang ngày 19/12. [Cấu hình Playwright](../tests/E2ETests/playwright.config.js) dùng `Asia/Ho_Chi_Minh` cho cả dữ liệu khởi tạo và trình duyệt. Đã đối chiếu hai phía mốc 17:00 UTC và thời điểm chuyển năm. Các phép kiểm tra này không cộng vào tổng 149 ca.
 
 ### Nghiệm thu độc lập
 
