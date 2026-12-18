@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDialog } from "./useDialog";
 import { createPortal } from "react-dom";
-import { BarChart3, Printer, X } from "lucide-react";
+import { Icon } from "./Icon";
 import { request } from "./Access";
 import { money } from "./rooms";
 
@@ -19,7 +19,7 @@ function ReportPrintModal({ report, close }) {
           <p>Doanh thu tiền phòng theo loại phòng đã chốt trên hóa đơn</p>
         </div>
         <button className="icon" onClick={close} aria-label="Đóng">
-          <X />
+          <Icon name="close" />
         </button>
       </header>
       <div className="panel-content">
@@ -58,7 +58,7 @@ function ReportPrintModal({ report, close }) {
         </div>
         <footer>
           <button className="btn" onClick={() => window.print()}>
-            <Printer />
+            <Icon name="print" />
             In báo cáo (A4)
           </button>
           <button className="btn primary" onClick={close}>
@@ -178,7 +178,7 @@ export function ReportsView() {
             />
           </label>
           <button className="btn primary" disabled={busy}>
-            <BarChart3 />
+            <Icon name="bar_chart" />
             {busy ? "Đang tổng hợp…" : "Lập báo cáo tháng"}
           </button>
         </div>
@@ -198,7 +198,7 @@ export function ReportsView() {
               </p>
             </div>
             <button className="btn" onClick={() => setPrinting(current)}>
-              <Printer />
+              <Icon name="print" />
               Xem trước và in
             </button>
           </div>
@@ -268,7 +268,7 @@ export function ReportsView() {
                     <td>{money.format(r.totalRevenue)}</td>
                     <td>
                       <button className="link" onClick={() => openReport(r.id)}>
-                        <Printer size={14} />
+                        <Icon name="print" />
                         Xem / In
                       </button>
                     </td>

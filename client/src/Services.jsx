@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Icon } from "./Icon";
 import { request } from "./Access";
 import { money } from "./rooms";
 
@@ -96,7 +96,7 @@ export function ServicesView() {
             setEditing({ ...emptyService });
           }}
         >
-          <Plus />
+          <Icon name="add" />
           Thêm dịch vụ
         </button>
       </div>
@@ -234,7 +234,7 @@ export function ServicesView() {
                         setEditing({ ...item });
                       }}
                     >
-                      <Pencil size={14} />
+                      <Icon name="edit" />
                       Sửa
                     </button>
                     <button className="link" onClick={() => toggleStatus(item)}>

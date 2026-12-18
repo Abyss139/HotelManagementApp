@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pencil, Plus, Search, History, Users } from "lucide-react";
+import { Icon } from "./Icon";
 import { request } from "./Access";
 import { dateLabel, money } from "./rooms";
 
@@ -132,14 +132,14 @@ export function GuestsView() {
             aria-pressed={tab === "directory"}
             onClick={() => setTab("directory")}
           >
-            <Users />
+            <Icon name="group" />
             Hồ sơ khách
           </button>
           <button
             aria-pressed={tab === "history"}
             onClick={() => setTab("history")}
           >
-            <History />
+            <Icon name="history" />
             Lịch sử
           </button>
         </div>
@@ -168,7 +168,7 @@ export function GuestsView() {
               }}
             >
               <label className="search">
-                <Search />
+                <Icon name="search" />
                 <input
                   aria-label="Tìm khách hàng"
                   placeholder="Tìm mã KH, họ tên, CCCD hoặc SĐT"
@@ -189,7 +189,7 @@ export function GuestsView() {
                   );
                 }}
               >
-                <Plus />
+                <Icon name="add" />
                 Thêm khách hàng
               </button>
             </form>
@@ -340,7 +340,7 @@ export function GuestsView() {
                             setEditing({ ...g });
                           }}
                         >
-                          <Pencil size={15} />
+                          <Icon name="edit" />
                           Sửa
                         </button>
                       </td>
@@ -386,7 +386,7 @@ export function GuestsView() {
               }}
             >
               <label className="search">
-                <Search />
+                <Icon name="search" />
                 <input
                   aria-label="Tìm lịch sử lưu trú"
                   placeholder="Mã KH, họ tên, CCCD hoặc SĐT"

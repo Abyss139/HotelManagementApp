@@ -101,6 +101,17 @@ test("UI-01 clean labels in all roles and cancellation confirmation", async ({
       page.getByRole("heading", { level: 1, name: title, exact: true }),
     ).toBeVisible();
     await expect(page.locator("body")).not.toContainText(codes);
+    const current = page.locator('nav button[aria-current="page"]');
+    await expect(current).toHaveAccessibleName(menu);
+    await expect(current.locator("svg")).toBeVisible();
+    const invalid = await page.locator("svg.symbol").evaluateAll((icons) =>
+      icons.filter(
+        (icon) =>
+          icon.getAttribute("aria-hidden") !== "true" ||
+          !icon.querySelector("path")?.getAttribute("d"),
+      ).length,
+    );
+    expect(invalid, menu).toBe(0);
     for (const name of await page
       .locator("[aria-label]")
       .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-label"))))

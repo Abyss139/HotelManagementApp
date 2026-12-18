@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, Plus, Trash2 } from "lucide-react";
+import { Icon } from "./Icon";
 import { request } from "./Access";
 import {
   dateAt,
@@ -363,7 +363,7 @@ export function BookingForm({
           className="btn"
           onClick={() => (review ? setReview(false) : back())}
         >
-          <ArrowLeft />
+          <Icon name="arrow_back" />
           Quay lại
         </button>
         <button className="btn primary" disabled={busy}>
@@ -495,7 +495,7 @@ export function CheckInForm({
                   setLimit(false);
                 }}
               >
-                <Trash2 />
+                <Icon name="delete" />
               </button>
             )}
           </div>
@@ -517,7 +517,7 @@ export function CheckInForm({
           else setGuests([...guests, emptyGuest]);
         }}
       >
-        <Plus />
+        <Icon name="add" />
         Thêm khách
       </button>
       {limit && (
@@ -527,11 +527,11 @@ export function CheckInForm({
       )}
       <footer>
         <button type="button" className="btn" onClick={back}>
-          <ArrowLeft />
+          <Icon name="arrow_back" />
           Quay lại
         </button>
         <button className="btn primary" disabled={busy}>
-          <Check />
+          <Icon name="check" />
           {busy ? "Đang lưu…" : "Xác nhận nhận phòng"}
         </button>
       </footer>

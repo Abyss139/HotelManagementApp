@@ -1,11 +1,5 @@
 import { useState, useEffect } from "react";
-import {
-  ConciergeBell,
-  LogOut,
-  UserPlus,
-  ShieldCheck,
-  KeyRound,
-} from "lucide-react";
+import { Icon } from "./Icon";
 
 export async function request(path, method = "GET", body) {
   const res = await fetch("/api/" + path, {
@@ -71,7 +65,7 @@ export function SignIn({ user, onSession, cancel }) {
     <main className="authShell">
       <section className="authArt">
         <div className="brand">
-          <ConciergeBell size={27} />
+          <Icon name="apartment" />
           Hotel Desk
         </div>
         <h2>Vận hành khách sạn mượt mà từ lúc đặt phòng đến lúc trả phòng</h2>
@@ -228,10 +222,10 @@ export function Profile({ user, onSession, change }) {
         )}
       </div>
       <button onClick={change} title="Đổi mật khẩu" aria-label="Đổi mật khẩu">
-        <KeyRound />
+        <Icon name="key" />
       </button>
       <button onClick={() => update()} title="Đăng xuất" aria-label="Đăng xuất">
-        <LogOut />
+        <Icon name="logout" />
       </button>
       {error && <p role="alert">{error}</p>}
     </div>
@@ -353,7 +347,7 @@ export function Access({ user, refresh }) {
               setEditing({ roles: [] });
             }}
           >
-            <UserPlus />
+            <Icon name="person_add" />
             Tạo tài khoản
           </button>
         )}
@@ -552,7 +546,7 @@ export function Access({ user, refresh }) {
               className="btn primary justify-self-start"
               disabled={saving}
             >
-              <ShieldCheck />
+              <Icon name="admin_panel_settings" />
               Lưu quyền
             </button>
           </form>

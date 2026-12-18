@@ -1,17 +1,5 @@
 import { useState } from "react";
-import {
-  Search,
-  LayoutGrid,
-  Rows3,
-  RotateCcw,
-  ChevronRight,
-  CalendarDays,
-  DoorOpen,
-  BedDouble,
-  Brush,
-  Building2,
-  Percent,
-} from "lucide-react";
+import { Icon } from "./Icon";
 import {
   dateAt,
   dateLabel,
@@ -22,10 +10,10 @@ import {
 } from "./rooms";
 
 const icons = {
-  available: DoorOpen,
-  occupied: BedDouble,
-  reserved: CalendarDays,
-  cleaning: Brush,
+  available: "door_open",
+  occupied: "bed",
+  reserved: "calendar_month",
+  cleaning: "cleaning_services",
 };
 const initial = {
   number: "",
@@ -75,7 +63,6 @@ export function Status({ status }) {
 }
 
 function RoomCard({ room, open, period }) {
-  const Icon = icons[room.status];
   return (
     <article>
       <button
@@ -95,7 +82,7 @@ function RoomCard({ room, open, period }) {
         <span className="cardBody">
           <span className="cardHead">
             <strong>{room.number}</strong>
-            <Icon size={18} />
+            <Icon name={icons[room.status]} />
           </span>
           {period && <small>Hiện tại · {statuses[room.now]}</small>}
           <span className="priceLine">
@@ -160,10 +147,10 @@ export function Board({ rooms, schedule, today, openRoom }) {
     ? Math.round((count("occupied") / rooms.length) * 100)
     : 0;
   const stats = [
-    ["available", "Phòng trống", count("available"), DoorOpen],
-    ["occupied", "Đang có khách", count("occupied"), BedDouble],
-    ["reserved", "Đặt trước hôm nay", count("reserved"), CalendarDays],
-    ["rate", "Công suất phòng", occupancy + "%", Percent],
+    ["available", "Phòng trống", count("available"), icons.available],
+    ["occupied", "Đang có khách", count("occupied"), icons.occupied],
+    ["reserved", "Đặt trước hôm nay", count("reserved"), icons.reserved],
+    ["rate", "Công suất phòng", occupancy + "%", "speed"],
   ];
 
   return (
@@ -186,7 +173,7 @@ export function Board({ rooms, schedule, today, openRoom }) {
         <label className="searchField grow">
           <span>Số phòng</span>
           <span className="withIcon">
-            <Search />
+            <Icon name="search" />
             <input
               placeholder="Ví dụ: 101"
               aria-label="Số phòng"
@@ -227,16 +214,16 @@ export function Board({ rooms, schedule, today, openRoom }) {
           />
         </label>
         <button className="btn reset" onClick={() => set(initial)}>
-          <RotateCcw />
+          <Icon name="restart_alt" />
           Đặt lại
         </button>
       </div>
 
       <div className="stats">
-        {stats.map(([key, label, value, Icon]) => (
+        {stats.map(([key, label, value, icon]) => (
           <div key={key} className={"stat " + key}>
             <span className="statIcon">
-              <Icon />
+              <Icon name={icon} />
             </span>
             <span>
               <small>{label}</small>
@@ -273,7 +260,7 @@ export function Board({ rooms, schedule, today, openRoom }) {
             aria-pressed={!table}
             onClick={() => setTable(false)}
           >
-            <LayoutGrid />
+            <Icon name="grid_view" filled={!table} />
             Thẻ phòng
           </button>
           <button
@@ -281,7 +268,7 @@ export function Board({ rooms, schedule, today, openRoom }) {
             aria-pressed={table}
             onClick={() => setTable(true)}
           >
-            <Rows3 />
+            <Icon name="table_rows" filled={table} />
             Danh sách
           </button>
         </div>
@@ -337,7 +324,7 @@ export function Board({ rooms, schedule, today, openRoom }) {
                   <td>
                     <button className="link" onClick={() => open(room)}>
                       Chi tiết
-                      <ChevronRight />
+                      <Icon name="chevron_right" />
                     </button>
                   </td>
                 </tr>
@@ -349,7 +336,7 @@ export function Board({ rooms, schedule, today, openRoom }) {
         Object.entries(floors).map(([floor, list]) => (
           <section key={floor}>
             <h2 className="floor">
-              <Building2 />
+              <Icon name="apartment" />
               Tầng {floor}
               <small>{list.length} phòng</small>
               <span />

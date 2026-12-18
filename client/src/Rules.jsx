@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { Icon } from "./Icon";
 import { request } from "./Access";
 import { dateAt, dateLabel, money } from "./rooms";
 
@@ -210,7 +210,7 @@ export function RulesView({ onChanged }) {
                 });
               }}
             >
-              <Plus />
+              <Icon name="add" />
               Thêm loại phòng
             </button>
           </div>
@@ -310,7 +310,7 @@ export function RulesView({ onChanged }) {
                   Hủy
                 </button>
                 <button className="btn primary" disabled={busy}>
-                  <Check />
+                  <Icon name="check" />
                   {busy ? "Đang lưu…" : "Xác nhận lưu"}
                 </button>
               </div>
@@ -371,7 +371,7 @@ export function RulesView({ onChanged }) {
                           });
                         }}
                       >
-                        <Pencil size={14} />
+                        <Icon name="edit" />
                         Sửa
                       </button>
                     </td>
@@ -399,7 +399,7 @@ export function RulesView({ onChanged }) {
                 });
               }}
             >
-              <Plus />
+              <Icon name="add" />
               Thêm loại khách
             </button>
           </div>
@@ -472,7 +472,7 @@ export function RulesView({ onChanged }) {
                   Hủy
                 </button>
                 <button className="btn primary" disabled={busy}>
-                  <Check />
+                  <Icon name="check" />
                   {busy ? "Đang lưu…" : "Xác nhận lưu"}
                 </button>
               </div>
@@ -521,7 +521,7 @@ export function RulesView({ onChanged }) {
                           });
                         }}
                       >
-                        <Pencil size={14} />
+                        <Icon name="edit" />
                         Sửa
                       </button>
                     </td>
@@ -557,7 +557,7 @@ export function RulesView({ onChanged }) {
           </div>
           <div className="mt-3 flex justify-end">
             <button className="btn primary" disabled={busy}>
-              <Check />
+              <Icon name="check" />
               {busy ? "Đang lưu…" : "Xác nhận lưu"}
             </button>
           </div>
@@ -625,7 +625,7 @@ export function RulesView({ onChanged }) {
                   ])
                 }
               >
-                <Plus />
+                <Icon name="add" />
                 Thêm dòng
               </button>
             </div>
@@ -724,7 +724,7 @@ export function RulesView({ onChanged }) {
                                 )
                               }
                             >
-                              <Trash2 />
+                              <Icon name="delete" />
                             </button>
                           )}
                         </td>
@@ -736,7 +736,7 @@ export function RulesView({ onChanged }) {
             </div>
             <div className="mt-4 flex justify-end">
               <button className="btn primary" disabled={busy}>
-                <Check />
+                <Icon name="check" />
                 {busy ? "Đang lưu…" : "Xác nhận lưu phụ thu"}
               </button>
             </div>

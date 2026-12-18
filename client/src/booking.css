@@ -94,14 +94,13 @@
 .withIcon svg {
   position: absolute;
   left: 12px;
-  top: 11px;
-  width: 16px;
-  height: 16px;
-  color: #94a3b8;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--secondary);
 }
 
 .withIcon input {
-  padding-left: 36px;
+  padding-left: 40px;
 }
 
 .searchCard .reset {
@@ -143,23 +142,16 @@
 }
 
 .statIcon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--wash, var(--accent-soft));
   color: var(--ink, var(--accent-ink));
 }
 
 .statIcon svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
 }
 
 .stat.rate {
-  --wash: #f3edff;
-  --ink: #7c3aed;
+  --ink: #475569;
 }
 
 /* Toolbar */
@@ -230,12 +222,6 @@
 
 .cardBody .cardHead {
   margin-bottom: 0;
-}
-
-.cardBody .cardHead svg {
-  width: 30px;
-  height: 30px;
-  padding: 6px;
 }
 
 .priceLine em {

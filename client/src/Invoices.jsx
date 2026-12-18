@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDialog } from "./useDialog";
 import { createPortal } from "react-dom";
-import { Check, Printer, ReceiptText, FileText, X } from "lucide-react";
+import { Icon } from "./Icon";
 import { request } from "./Access";
 import { dateAt, dateLabel, money } from "./rooms";
 
@@ -19,7 +19,7 @@ function InvoicePrintModal({ invoice, close }) {
           </p>
         </div>
         <button className="icon" onClick={close} aria-label="Đóng">
-          <X />
+          <Icon name="close" />
         </button>
       </header>
       <div className="panel-content">
@@ -119,7 +119,7 @@ function InvoicePrintModal({ invoice, close }) {
 
         <footer>
           <button className="btn" onClick={() => window.print()}>
-            <Printer />
+            <Icon name="print" />
             In hóa đơn (A4)
           </button>
           <button className="btn primary" onClick={close}>
@@ -260,11 +260,11 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
             aria-pressed={tab === "checkout"}
             onClick={() => setTab("checkout")}
           >
-            <ReceiptText />
+            <Icon name="receipt_long" />
             Lập hóa đơn
           </button>
           <button aria-pressed={tab === "list"} onClick={() => setTab("list")}>
-            <FileText />
+            <Icon name="description" />
             Hóa đơn đã lập
           </button>
         </div>
@@ -440,7 +440,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
                   disabled={busy || preview.refundDue > 0 || !payerName.trim()}
                   onClick={handleConfirm}
                 >
-                  <Check />
+                  <Icon name="check" />
                   {busy ? "Đang chốt hóa đơn…" : "Xác nhận thanh toán"}
                 </button>
               </div>
@@ -494,7 +494,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
                         className="link"
                         onClick={() => openInvoice(inv.id)}
                       >
-                        <Printer size={14} />
+                        <Icon name="print" />
                         Xem / In lại
                       </button>
                     </td>

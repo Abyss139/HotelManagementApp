@@ -56,15 +56,16 @@ button {
   outline-offset: 2px;
 }
 
-button svg,
-nav svg,
-.search svg,
-.floor svg,
-.notice svg {
-  width: 16px;
-  height: 16px;
+.symbol {
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
-  stroke-width: 1.9;
+  pointer-events: none;
+}
+
+.link .symbol {
+  width: 18px;
+  height: 18px;
 }
 
 .wrap {
@@ -77,15 +78,13 @@ main {
   padding-bottom: 56px;
 }
 
-/* Top navigation bar — bright airy white with sky-blue active pills */
+/* Top navigation */
 .masthead {
   position: sticky;
   top: 0;
   z-index: 20;
-  color: #162032;
-  background: #ffffff;
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 2px 12px rgba(22, 32, 50, 0.03);
+  color: #cbd2dd;
+  background: #191b20;
 }
 
 .topbar,
@@ -113,55 +112,70 @@ footer {
 }
 
 .topbar {
-  gap: clamp(18px, 3.5vw, 40px);
-  min-height: 64px;
+  gap: clamp(16px, 2vw, 36px);
+  min-height: 68px;
 }
 
 .brand {
   font-size: 17px;
   letter-spacing: -0.025em;
   font-weight: 700;
-  color: #162032;
+  color: #ffffff;
   white-space: nowrap;
 }
 
 .brand svg {
-  width: 32px;
-  height: 32px;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(59, 158, 255, 0.28);
+  width: 25px;
+  height: 25px;
+  color: #91bfff;
 }
 
 nav {
   gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 nav button {
-  color: var(--secondary);
-  height: 38px;
-  font-size: 13.5px;
-  font-weight: 600;
-  border-radius: 10px;
+  position: relative;
+  height: 68px;
+  font-size: 14px;
+  font-weight: 500;
   padding: 0 13px;
   white-space: nowrap;
 }
 
 nav button:hover {
-  background: var(--subtle);
-  color: #162032;
+  background: #242a33;
+  color: #ffffff;
+}
+
+.masthead button:focus-visible {
+  outline-color: #96c4ff;
+  outline-offset: -3px;
 }
 
 nav button[aria-current] {
-  background: var(--accent);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(59, 158, 255, 0.26);
+  color: #96c4ff;
+  font-weight: 600;
+}
+
+nav button[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0;
+  height: 3px;
+  background: #86baff;
+  border-radius: 3px 3px 0 0;
 }
 
 .profile {
   margin-left: auto;
+  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #ffffff;
   line-height: 1.25;
   font-size: 13px;
   gap: 10px;
@@ -182,7 +196,7 @@ nav button[aria-current] {
 .profile small {
   display: block;
   font-size: 11.5px;
-  color: var(--secondary);
+  color: #9daab9;
   margin-top: 1px;
 }
 
@@ -203,12 +217,12 @@ nav button[aria-current] {
 .profile button {
   padding: 7px;
   border-radius: 9px;
-  color: var(--secondary);
+  color: #cbd2dd;
 }
 
 .profile button:hover {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background: #303844;
+  color: #ffffff;
 }
 
 /* Page headers */
@@ -220,6 +234,7 @@ nav button[aria-current] {
 .pageTitle {
   margin: 26px 0 18px;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 h1 {
@@ -240,6 +255,8 @@ h1 {
 
 /* Segmented control */
 .switch {
+  max-width: 100%;
+  flex-wrap: wrap;
   background: #ffffff;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -249,6 +266,9 @@ h1 {
 }
 
 .switch button {
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   color: var(--secondary);
@@ -303,12 +323,13 @@ h1 {
 .search svg {
   position: absolute;
   left: 12px;
-  top: 11px;
-  color: #94a3b8;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--secondary);
 }
 
 .search input {
-  padding-left: 36px;
+  padding-left: 40px;
 }
 
 /* Controls */
@@ -383,15 +404,14 @@ select {
 }
 
 .btn.primary {
-  background: var(--accent);
+  background: var(--accent-ink);
   color: #ffffff;
-  border-color: var(--accent);
-  box-shadow: 0 5px 14px rgba(59, 158, 255, 0.28);
+  border-color: var(--accent-ink);
 }
 
 .btn.primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: #145cb0;
+  border-color: #145cb0;
   color: #ffffff;
 }
 
@@ -513,7 +533,7 @@ select {
 }
 
 .floor svg {
-  color: var(--accent);
+  color: var(--secondary);
 }
 
 .floor span {
@@ -555,12 +575,9 @@ select {
 }
 
 .cardHead svg {
-  width: 34px;
-  height: 34px;
-  padding: 7px;
-  background: var(--wash);
+  width: 22px;
+  height: 22px;
   color: var(--ink);
-  border-radius: 10px;
 }
 
 .priceLine {
@@ -967,19 +984,18 @@ dd {
 }
 
 /* Responsive */
-@media (max-width: 1000px) {
+@media (max-width: 1200px) {
   .topbar:has(.profile button) {
     flex-wrap: wrap;
     gap: 8px;
-    padding-block: 10px;
+    padding-top: 10px;
   }
   .topbar:has(.profile button) nav {
     order: 3;
     width: 100%;
-    overflow-x: auto;
   }
   .topbar:has(.profile button) nav button {
-    white-space: nowrap;
+    height: 44px;
   }
 }
 
@@ -1008,7 +1024,7 @@ dd {
   .topbar {
     flex-wrap: wrap;
     gap: 6px;
-    padding-block: 10px;
+    padding-top: 10px;
   }
   nav {
     order: 3;
@@ -1026,9 +1042,8 @@ dd {
     flex-wrap: wrap;
   }
   .switch button {
-    font-size: 0;
-    gap: 0;
-    padding: 7px;
+    font-size: 12px;
+    padding: 7px 9px;
   }
   .tools {
     padding: 12px 12px 0;
