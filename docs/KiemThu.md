@@ -135,7 +135,33 @@ npm.cmd --prefix tests/E2ETests test -- --workers=1
 ## Bàn giao
 
 - [CI nhánh cá nhân](https://github.com/Abyss139/HotelManagementApp/actions/runs/50314949655) đã đạt 4/4 job trên commit 7bf545d gồm frontend, backend, sql-integration và compose. Phần đo hiệu năng, đọc lại PDF và phục hồi là các lượt kiểm tra riêng tại máy.
-- Sau khi nhóm merge, kiểm tra hai image GHCR có cùng SHA của bản trên main. Cần một thành viên khác clone mới và chạy theo README để xác nhận bàn giao.
+- Ngày 19/12/2026, xác minh [PR #4](https://github.com/Abyss139/HotelManagementApp/pull/4) đã hợp nhất vào `main`. [Workflow phát hành](https://github.com/Abyss139/HotelManagementApp/actions/runs/50343273204) đạt 6/6 job, gồm bốn job kiểm tra và hai job phát hành. GHCR trả HTTP 200 cho cả hai manifest có tag `1302e336405639ebdcd96e5a830177ae424f500e`. Mục 6.8 đạt.
+
+| Image | Digest do GHCR trả về |
+|---|---|
+| `ghcr.io/abyss139/hotelmanagementapp-api` | `sha256:c9f914c766e5cc12fca60eec5004e305abc9a11a426c409c795860d829330405` |
+| `ghcr.io/abyss139/hotelmanagementapp-client` | `sha256:036d562f372ebf01672c9dc658fb1ffccd2d2e1fce0a2647fce97d1bfe3ac6cf` |
+
+### Đối chiếu hướng dẫn chạy ngày 19/12/2026
+
+- Cùng mã ứng dụng với `1302e33`. Khi không đặt `TEST_SQL_SERVER`, kết quả cuối đạt 40/40 ca đơn vị và 5/5 ca tích hợp độc lập. xUnit hiển thị 25 mục bị bỏ qua, tương ứng 88 ca dữ liệu khi bật SQL. Lượt đầu có 4 lỗi tích hợp do môi trường giới hạn quyền ghi Windows Event Log. Chạy lại ngoài môi trường giới hạn đã đạt.
+- Vitest đạt 4/4. Playwright với Chrome và dữ liệu mẫu trên cổng 5197 đạt 4 ca, bỏ qua 7 ca cần tài khoản. Các kết quả này là kiểm tra lại một phần của bộ 149 ca.
+- Docker Compose v5.8.1 đã kiểm tra cú pháp cấu hình gốc và [cấu hình GHCR](../compose.ghcr.yaml). `config --images` trả đúng ba image. Thiếu `HOTEL_IMAGE_TAG` thì Compose từ chối cấu hình GHCR. Chưa khởi động bộ container từ GHCR trên máy này. Job Compose trên CI chạy bản build từ mã nguồn.
+- [Lượt CI của bản 2d7e0ec](https://github.com/Abyss139/HotelManagementApp/actions/runs/50348717700) khởi động được ba dịch vụ nhưng lỗi ở bước Playwright. Khi mô phỏng 17:24 UTC ngày 18/12, `dayOffset(0)` trên máy UTC cho ngày 18/12 trong khi API đã sang ngày 19/12. [Cấu hình Playwright](../tests/E2ETests/playwright.config.js) dùng `Asia/Ho_Chi_Minh` cho cả dữ liệu khởi tạo và trình duyệt. Đã đối chiếu hai phía mốc 17:00 UTC và thời điểm chuyển năm. Các phép kiểm tra này không cộng vào tổng 149 ca.
+
+### Nghiệm thu độc lập
+
+**Mục 6.9 đang chờ thành viên khác thực hiện.** Clone repo vào thư mục mới và dùng CSDL thử trống. Làm theo [hướng dẫn chạy](../README.md#tải-mã-nguồn) và [tình huống phòng 101](../README.md#đăng-nhập-và-chạy-thử). Ghi tên người thử, ngày, SHA từ `git rev-parse HEAD`, cách chạy và kết quả thực tế. Nếu dùng GHCR, ghi thêm tag image.
+
+| Bước | Mong đợi trên CSDL mới | Kết quả thực tế |
+|---|---|---|
+| Khởi động, đăng nhập và tạo tài khoản | SQL kết nối được, đổi mật khẩu và vào đúng vai trò | Chờ kiểm tra |
+| Tạo phòng và dịch vụ | Có phòng 101 loại A và nước suối 20.000 đ/chai | Chờ kiểm tra |
+| Nhận khách và ghi dịch vụ | Phòng đang thuê, hai chai nước thành tiền 40.000 đ | Chờ kiểm tra |
+| Thanh toán trong ngày | Hóa đơn 190.000 đ, in được và phòng trở về Trống | Chờ kiểm tra |
+| Lập báo cáo tháng | Doanh thu phòng 150.000 đ, loại A chiếm 100% | Chờ kiểm tra |
+
+Ghi lại lỗi hoặc bước hướng dẫn còn thiếu trước khi đánh dấu mục 6.9 trong [kế hoạch](KeHoachThietKe.md).
 
 ## Kiểm thử lại giao diện Material Symbols ngày 18/12/2026
 
