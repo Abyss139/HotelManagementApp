@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Data.SqlClient;
 using System.Globalization;
 using HotelManagementApp.BUS;
 using HotelManagementApp.DAL.Entities;
@@ -5,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagementApp.DAL;
 
-public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
+public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? logger = null) : IFrontDeskStore
 {
     private const string PendingReservation = "Chưa nhận phòng";
     private const string ReceivedReservation = "Đã nhận";
@@ -50,10 +52,14 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
             x.b.TrangThai)).ToArray();
     }
 
-    public async Task<StayDto[]> ListStays()
+    public Task<StayDto[]> ListStays() => LoadStays(null);
+
+    private async Task<StayDto[]> LoadStays(int[]? ids)
     {
+        var query = db.Set<PhieuThue>().AsNoTracking();
+        if (ids != null) query = query.Where(x => ids.Contains(x.MaPhieuThue));
         var stays = await (
-            from pt in db.Set<PhieuThue>().AsNoTracking()
+            from pt in query
             join p in db.Set<Phong>().AsNoTracking() on pt.MaPhong equals p.MaPhong
             join lp in db.Set<LoaiPhong>().AsNoTracking() on pt.MaLoaiPhong equals lp.MaLoaiPhong
             join b in db.Set<PhieuDatPhong>().AsNoTracking() on pt.MaDatPhong equals b.MaDatPhong into bg
@@ -96,10 +102,8 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
             byStay.GetValueOrDefault(s.pt.MaPhieuThue, []))).ToArray();
     }
 
-    public async Task<ReservationDto> CreateReservation(string actor, ReservationInput input, DateOnly today)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync();
-        try
+    public Task<ReservationDto> CreateReservation(string actor, ReservationInput input, DateOnly today) =>
+        InTransaction(nameof(CreateReservation), async () =>
         {
             var room = await LockRoom(input.RoomId)
                 ?? throw new ValidationError("Không tìm thấy phòng đã chọn.", [new(1, "roomId", "Phòng không tồn tại.")]);
@@ -142,21 +146,12 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
                 ThoiGian = DateTime.UtcNow
             });
             await db.SaveChangesAsync();
-            await tx.CommitAsync();
 
             return await LoadReservationDto(entity.MaDatPhong);
-        }
-        catch
-        {
-            await tx.RollbackAsync();
-            throw;
-        }
-    }
+        });
 
-    public async Task<ReservationDto> UpdateReservation(string actor, int id, ReservationInput input, DateOnly today)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync();
-        try
+    public Task<ReservationDto> UpdateReservation(string actor, int id, ReservationInput input, DateOnly today) =>
+        InTransaction(nameof(UpdateReservation), async () =>
         {
             var existing = await db.Set<PhieuDatPhong>().AsNoTracking()
                 .SingleOrDefaultAsync(b => b.MaDatPhong == id)
@@ -175,6 +170,8 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
                 throw new ValidationError("Không tìm thấy phòng đã chọn.", [new(1, "roomId", "Phòng không tồn tại.")]);
 
             var entity = await db.Set<PhieuDatPhong>().SingleAsync(b => b.MaDatPhong == id);
+            if (existing.MaPhong != entity.MaPhong)
+                throw new ConflictError("Phòng trên phiếu đặt đã thay đổi. Hãy tải lại phiếu.");
             if (entity.TrangThai != PendingReservation)
                 throw new ValidationError("Phiếu đặt đã nhận phòng hoặc đã hủy, không thể sửa.");
             if (entity.NgayNhanDuKien < today)
@@ -211,21 +208,12 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
                 ThoiGian = DateTime.UtcNow
             });
             await db.SaveChangesAsync();
-            await tx.CommitAsync();
 
             return await LoadReservationDto(entity.MaDatPhong);
-        }
-        catch
-        {
-            await tx.RollbackAsync();
-            throw;
-        }
-    }
+        });
 
-    public async Task<StayDto> CheckIn(string actor, StayInput input, DateOnly today)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync();
-        try
+    public Task<StayDto> CheckIn(string actor, StayInput input, DateOnly today) =>
+        InTransaction(nameof(CheckIn), async () =>
         {
             var room = await LockRoom(input.RoomId)
                 ?? throw new ValidationError("Không tìm thấy phòng đã chọn.", [new(1, "roomId", "Phòng không tồn tại.")]);
@@ -297,16 +285,9 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
                 ThoiGian = DateTime.UtcNow
             });
             await db.SaveChangesAsync();
-            await tx.CommitAsync();
 
-            return (await ListStays()).Single(s => s.Id == stay.MaPhieuThue);
-        }
-        catch
-        {
-            await tx.RollbackAsync();
-            throw;
-        }
-    }
+            return (await LoadStays([stay.MaPhieuThue])).Single();
+        });
 
     public async Task<ExcelImportPreview> PreviewExcel(ExcelStayRow[] rows, DateOnly today)
     {
@@ -320,10 +301,8 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
         return EvaluateExcel(rows, today, maxGuests, roomsByNumber, guestTypesByName, allSchedule);
     }
 
-    public async Task<StayDto[]> CommitExcel(string actor, ExcelStayRow[] rows, DateOnly today)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync();
-        try
+    public Task<StayDto[]> CommitExcel(string actor, ExcelStayRow[] rows, DateOnly today) =>
+        InTransaction(nameof(CommitExcel), async () =>
         {
             var maxGuests = await MaxGuestsPerRoom();
             var roomNumbers = rows
@@ -395,21 +374,13 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
             {
                 TenDangNhap = actor,
                 ThaoTac = "Nhập phiếu thuê từ Excel",
-                DoiTuong = $"{createdIds.Count} phiếu thuê ({string.Join(", ", createdIds.Select(id => $"PT{id}"))})",
+                DoiTuong = NhatKy.Summary($"{createdIds.Count} phiếu thuê ({string.Join(", ", createdIds.Select(id => $"PT{id}"))})"),
                 ThoiGian = DateTime.UtcNow
             });
             await db.SaveChangesAsync();
-            await tx.CommitAsync();
 
-            var all = await ListStays();
-            return all.Where(s => createdIds.Contains(s.Id)).ToArray();
-        }
-        catch
-        {
-            await tx.RollbackAsync();
-            throw;
-        }
-    }
+            return await LoadStays([.. createdIds]);
+        });
 
     private static ExcelImportPreview EvaluateExcel(
         ExcelStayRow[] rows,
@@ -544,6 +515,70 @@ public sealed class FrontDeskStore(HotelDbContext db) : IFrontDeskStore
         }
 
         return new ExcelImportPreview(errors.Count == 0, [.. groups], [.. errors.OrderBy(e => e.Row)]);
+    }
+
+    public async Task CancelStay(string actor, int id, string reason)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        // Same lock order as checkout. A concurrent usage or payment must finish first.
+        var stay = await db.Set<PhieuThue>()
+            .FromSqlInterpolated($"SELECT * FROM PHIEUTHUE WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuThue = {id}")
+            .SingleOrDefaultAsync();
+        if (stay is null || stay.TinhTrang != ActiveStay ||
+            await db.Set<ChiTietHoaDon>().AnyAsync(x => x.MaPhieuThue == id))
+            throw new ConflictError("Phiếu không còn hoạt động hoặc đã thanh toán.");
+        if (await db.Set<SuDungDichVu>().AnyAsync(x => x.MaPhieuThue == id))
+            throw new ConflictError("Không thể hủy phiếu đã ghi dịch vụ.");
+
+        var room = await LockRoom(stay.MaPhong);
+        if (room is null || room.TinhTrang != ActiveStay)
+            throw new ConflictError("Tình trạng phòng đã thay đổi.");
+        var details = await db.Set<ChiTietPhieuThue>().Where(x => x.MaPhieuThue == id).ToArrayAsync();
+        var booking = stay.MaDatPhong is int key ? await db.Set<PhieuDatPhong>().FindAsync(key) : null;
+        if (stay.MaDatPhong.HasValue && (booking?.TrangThai != ReceivedReservation || booking.MaPhong != room.MaPhong))
+            throw new ConflictError("Phiếu đặt không còn khớp với phiếu thuê.");
+
+        db.Add(new NhatKy
+        {
+            TenDangNhap = actor, ThoiGian = DateTime.UtcNow, ThaoTac = "Hủy phiếu thuê",
+            DoiTuong = $"PT{id} · {reason}",
+            BanSaoPhieuThue = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                stay, details, room.TinhTrang, TrangThaiDat = booking?.TrangThai
+            })
+        });
+        await db.SaveChangesAsync();
+        if (booking != null) booking.TrangThai = PendingReservation;
+        room.TinhTrang = "Trống"; // Availability is derived from the restored reservation.
+        db.RemoveRange(details);
+        db.Remove(stay);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
+
+    // Retry only a confirmed deadlock victim. Never replay a timeout or a failed response after commit.
+    private async Task<T> InTransaction<T>(string operation, Func<Task<T>> action)
+    {
+        const int maxAttempts = 3;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await using var tx = await db.Database.BeginTransactionAsync();
+                var result = await action();
+                await tx.CommitAsync();
+                return result;
+            }
+            catch (Exception ex) when (ex.GetBaseException() is SqlException { Number: 1205 })
+            {
+                db.ChangeTracker.Clear();
+                logger?.LogWarning("SQL deadlock 1205 during {Operation}, attempt {Attempt} of {Limit}",
+                    operation, attempt, maxAttempts);
+                if (attempt >= maxAttempts)
+                    throw new ConflictError("Giao dịch đang tranh chấp. Hãy tải lại và thử lại.");
+                await Task.Delay(Random.Shared.Next(30, 90) * attempt);
+            }
+        }
     }
 
     private async Task<Phong?> LockRoom(int roomId)

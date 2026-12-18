@@ -69,7 +69,18 @@ public sealed class NguoiDung
 [PrimaryKey(nameof(MaNhatKy))]
 public sealed class NhatKy
 {
+    // The reference comes first so that summaries still identify the saved record.
+    public static string Summary(string text)
+    {
+        if (text.Length <= 100) return text;
+        var end = char.IsHighSurrogate(text[98]) ? 98 : 99;
+        return text[..end] + "…";
+    }
+
     public int MaNhatKy { get; set; }
+
+    // Internal recovery copy. Never expose it through the audit list.
+    public string? BanSaoPhieuThue { get; set; }
 
     [Column(TypeName = "varchar(50)")]
     public required string TenDangNhap { get; set; }

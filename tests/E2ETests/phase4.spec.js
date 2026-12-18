@@ -65,7 +65,7 @@ test("Giai đoạn 4: BM8 dịch vụ, ghi phát sinh, thanh toán BM4 và lịc
 
   // Verify BM7 shows Đã thanh toán & HD
   await btn(recPage, "Khách hàng").click();
-  await btn(recPage, "Lịch sử (BM7)").click();
+  await btn(recPage, "Lịch sử").click();
   await expect(recPage.getByRole("table")).toContainText("Khách Thanh Toán");
   await expect(recPage.getByRole("table")).toContainText("Đã thanh toán");
   await recPage.close();

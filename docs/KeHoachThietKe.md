@@ -6,7 +6,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 
 ## 1. Lộ trình triển khai
 
-**Hoàn thành giai đoạn 0–5, đạt 52/61 đầu việc.** Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên. Toàn bộ 11 yêu cầu (BM1–BM10, QĐ6) đã lưu và truy vấn trực tiếp trên SQL Server. Tiếp theo là giai đoạn 6 (Nghiệm thu và bàn giao).
+**Hoàn thành 59/61 đầu việc.** Giai đoạn 6 đã kiểm tra các mục 6.1–6.7 trên `CNPM_phamdangkhoi` tại `7bf545d`. Xem [biên bản kiểm thử](KiemThu.md) và [CI nhánh cá nhân](https://github.com/Abyss139/HotelManagementApp/actions/runs/50314949655). Còn kiểm tra hai image sau khi merge và nghiệm thu từ bản clone mới bởi thành viên khác. Luồng nghiệp vụ theo báo cáo nhóm 4. ThamKhao chỉ dùng để đối chiếu yêu cầu của giảng viên.
 
 | Giai đoạn | Đã xong | Trạng thái |
 |---|---:|---|
@@ -16,7 +16,7 @@ Phạm vi nghiệm thu gồm 11 yêu cầu ở bảng 2.1 của báo cáo nhóm 
 | 3 · Phòng và khách hàng | 10/10 | Hoàn thành |
 | 4 · Dịch vụ và thanh toán | 8/8 | Hoàn thành |
 | 5 · Báo cáo và quy định | 7/7 | Hoàn thành |
-| 6 · Nghiệm thu và bàn giao | 0/9 | Chưa bắt đầu |
+| 6 · Nghiệm thu và bàn giao | 7/9 | Chờ kiểm tra sau merge và xác nhận độc lập |
 
 ### Tiêu chí hoàn thành từng giai đoạn
 
@@ -114,13 +114,13 @@ Bản `f23d6df` đã kiểm tra trên SQL Server cục bộ. Migration tạo 21 
 
 #### 6. Nghiệm thu và bàn giao
 
-- [ ] **6.1** Đối chiếu 11 yêu cầu ở mục 2 với ca kiểm thử, kết quả thực tế và phiên bản đã kiểm tra.
-- [ ] **6.2** Thử quyền theo từng nhóm và gọi trực tiếp các API bị hạn chế. Kiểm tra nhật ký sau thao tác.
-- [ ] **6.3** Kiểm tra chặn xóa hóa đơn, phòng đang thuê và loại phòng đang dùng. Thử hủy phiếu lập nhầm theo mục 3.
-- [ ] **6.4** Phục hồi phiếu, hóa đơn và báo cáo trên bản sao. So sánh khóa liên kết, trạng thái và số tiền trước và sau phục hồi.
-- [ ] **6.5** Đo thời gian cho năm thao tác ở mục 7 với 50 phòng và đủ lịch sử để phân trang. Ghi kết quả so với từng ngưỡng.
-- [ ] **6.6** Kiểm tra nhập liệu bằng bàn phím, tình huống rỗng, lỗi nhập và bản in A4 nhiều trang.
-- [ ] **6.7** Chạy lại ca lỗi sau khi sửa, kiểm thử hồi quy các luồng liên quan và ghi nhận kết quả CI của phiên bản bàn giao.
+- [x] **6.1** Đối chiếu 11 yêu cầu ở mục 2 với ca kiểm thử, kết quả thực tế và phiên bản đã kiểm tra.
+- [x] **6.2** Thử quyền theo từng nhóm và gọi trực tiếp các API bị hạn chế. Kiểm tra nhật ký sau thao tác.
+- [x] **6.3** Kiểm tra chặn xóa hóa đơn, phòng đang thuê và loại phòng đang dùng. Thử hủy phiếu lập nhầm theo mục 3.
+- [x] **6.4** Phục hồi phiếu, hóa đơn và báo cáo trên bản sao. So sánh khóa liên kết, trạng thái và số tiền trước và sau phục hồi.
+- [x] **6.5** Đo thời gian cho năm thao tác ở mục 7 với 50 phòng và đủ lịch sử để phân trang. Ghi kết quả so với từng ngưỡng.
+- [x] **6.6** Kiểm tra nhập liệu bằng bàn phím, tình huống rỗng, lỗi nhập và bản in A4 nhiều trang.
+- [x] **6.7** Chạy lại ca lỗi sau khi sửa, kiểm thử hồi quy các luồng liên quan và ghi nhận kết quả CI của phiên bản bàn giao.
 - [ ] **6.8** Sau khi hợp nhất vào `main`, kiểm tra hai image API và client trên GHCR có cùng tag SHA của phiên bản bàn giao.
 - [ ] **6.9** Nhờ một thành viên khác chạy từ bản clone mới theo README, thực hiện luồng nhận phòng đến báo cáo và ghi lại các bước cần bổ sung.
 
@@ -270,7 +270,7 @@ Các quyền bổ sung cần có mã chức năng riêng. Gán quyền quản l�
 
 - Dùng BCrypt theo chương 3, cookie xác thực, kiểm tra trạng thái khóa và cờ đổi mật khẩu. Kiểm tra quyền tại máy chủ cho cả URL trực tiếp và thao tác ghi. Khi đổi nhóm hoặc thu hồi quyền, kiểm tra lại quyền trước yêu cầu tiếp theo.
 - Ghi người dùng, thao tác, đối tượng, thời gian vào nhật ký. Giữ ổn định tên đăng nhập đã liên kết với hóa đơn. Chặn xóa hóa đơn, phòng đang thuê và loại phòng có phòng tham chiếu.
-- Theo mục 2.1.3.2, đề xuất chỉ hủy thật sự phiếu thuê lập nhầm khi có quyền riêng, chưa có hóa đơn và đã xử lý các phát sinh. Sao lưu trước khi hủy, ghi nhật ký, xóa chi tiết và phiếu, khôi phục trạng thái phòng và phiếu đặt liên quan trong cùng giao dịch. Chặn hủy nếu còn dịch vụ chưa xử lý.
+- Hủy phiếu thuê lập nhầm theo mục 2.1.3.2 cần cả quyền lập phiếu và quyền `cancel_stay`. Quyền hủy mặc định chưa cấp. Phiếu phải đang thuê, chưa thanh toán và chưa có dịch vụ. Lưu lý do, người thực hiện và bản sao phiếu trong NHATKY, xóa chi tiết và phiếu, trả phòng về trạng thái trống và khôi phục phiếu đặt liên quan trong cùng giao dịch.
 - Phục hồi phiếu, hóa đơn và báo cáo bằng cách khôi phục bản sao lưu sang CSDL riêng, kiểm tra khóa và đối chiếu với dữ liệu hiện tại trước khi phục hồi phần thiếu. Thử quy trình trên dữ liệu mẫu ở giai đoạn 6.
 
 ## 4. Thiết kế dữ liệu và ràng buộc
@@ -345,11 +345,14 @@ Chặn ngày thanh toán trước ngày bắt đầu. Dùng kiểu decimal, đ�
 
 ### Phạm vi kiểm thử hiện tại
 
+Tại `8099d9c`, [149/149 ca tự động đã đạt trên máy](KiemThuDongThoi.md). Tổng này tính mỗi ca một lần, kể cả khi nhiều job CI cùng chạy một ca. Lượt đo hiệu năng và in với 50 phòng chạy riêng ngoài CI.
+
 | Job CI | Công cụ và ca kiểm thử đã có | Phạm vi |
 |---|---|---|
 | `frontend` | ESLint, Prettier, [4 ca Vitest](../client/src/rooms.test.js), Vite build | Tra cứu, lịch phòng và kiểm tra biểu mẫu |
-| `backend` | Build Release, [4 ca đơn vị](../tests/UnitTests/) và [5 ca tích hợp](../tests/IntegrationTests/) | Tra cứu, trạng thái API, cô lập chế độ mẫu và lược đồ EF Core |
-| `compose` | SQL Server, API, Nginx và [5 ca Playwright](../tests/E2ETests/) | BM3 → BM6 → BM2 và BM9 với hai phiên, kiểm tra khóa và thu hồi quyền |
+| `backend` | Build Release, [40 ca đơn vị](../tests/UnitTests/) và 5 ca tích hợp không cần SQL Server | Lịch phòng, hồ sơ khách, giá, tính tiền, báo cáo và lược đồ EF Core |
+| `sql-integration` | [93 ca tích hợp](../tests/IntegrationTests/) trên Windows, trong đó 88 ca cần SQL Server | Phân quyền, nhận phòng, dịch vụ, thanh toán, báo cáo, toàn vẹn dữ liệu, tranh chấp, deadlock, nhật ký và phục hồi |
+| `compose` | SQL Server, API, Nginx và [11 ca Playwright](../tests/E2ETests/) | Nghiệp vụ từ danh mục đến báo cáo, bảo mật phiên, bàn phím, nhãn và hủy phiếu |
 
 ### Kế hoạch mở rộng theo Chương 9
 

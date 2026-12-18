@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Upload, Check } from "lucide-react";
+import { Icon } from "./Icon";
 import { dateLabel } from "./rooms";
 
 async function uploadExcel(path, file) {
@@ -73,14 +73,14 @@ export function ExcelImportView({ onImported }) {
     <section>
       <div className="pageTitle">
         <div>
-          <h1>Nhập phiếu thuê từ Excel (BM2)</h1>
+          <h1>Nhập phiếu thuê từ Excel</h1>
           <p>
             Mỗi dòng tương ứng một khách. Hệ thống tự nhóm theo phòng và ngày,
             kiểm tra toàn bộ trước khi lưu trong một giao dịch.
           </p>
         </div>
         <a className="btn" href="/api/stays/import/template" download>
-          <Download />
+          <Icon name="download" />
           Tải tệp mẫu (.xlsx)
         </a>
       </div>
@@ -101,7 +101,7 @@ export function ExcelImportView({ onImported }) {
           <input
             type="file"
             accept=".xlsx"
-            aria-label="Chọn tệp Excel BM2"
+            aria-label="Chọn tệp Excel"
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null);
               setPreview(null);
@@ -110,7 +110,7 @@ export function ExcelImportView({ onImported }) {
             }}
           />
           <button className="btn primary" disabled={busy || !file}>
-            <Upload />
+            <Icon name="upload" />
             {busy ? "Đang kiểm tra…" : "Xem trước"}
           </button>
         </div>
@@ -189,7 +189,7 @@ export function ExcelImportView({ onImported }) {
               disabled={!preview.valid || busy}
               onClick={handleCommit}
             >
-              <Check />
+              <Icon name="check" />
               {busy ? "Đang nhập…" : "Xác nhận nhập lô"}
             </button>
           </div>

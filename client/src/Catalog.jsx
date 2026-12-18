@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Check } from "lucide-react";
+import { Icon } from "./Icon";
 import { request } from "./Access";
 import { money } from "./rooms";
 
@@ -70,7 +70,7 @@ export function RoomCatalog({ onSaved }) {
     <section>
       <div className="pageTitle">
         <div>
-          <h1>Danh mục phòng (BM1)</h1>
+          <h1>Danh mục phòng</h1>
           <p>
             Thêm nhiều phòng theo lô. Nếu có dòng lỗi, toàn bộ lô sẽ được hoàn
             tác để đảm bảo toàn vẹn.
@@ -81,7 +81,7 @@ export function RoomCatalog({ onSaved }) {
           className="btn"
           onClick={() => setRows([...rows, emptyRow(types[0]?.id ?? "")])}
         >
-          <Plus />
+          <Icon name="add" />
           Thêm dòng
         </button>
       </div>
@@ -180,7 +180,7 @@ export function RoomCatalog({ onSaved }) {
                             setRows(rows.filter((_, idx) => idx !== i))
                           }
                         >
-                          <Trash2 />
+                          <Icon name="delete" />
                         </button>
                       )}
                     </td>
@@ -192,7 +192,7 @@ export function RoomCatalog({ onSaved }) {
         </div>
         <div className="mt-4 flex justify-end gap-2">
           <button className="btn primary" disabled={busy}>
-            <Check />
+            <Icon name="check" />
             {busy ? "Đang lưu…" : "Lưu danh mục"}
           </button>
         </div>

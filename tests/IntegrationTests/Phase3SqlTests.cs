@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests;
 
+[Collection("SQL")]
 public sealed class Phase3SqlTests : IAsyncLifetime
 {
     private const string AdminPassword = "AdminPassword!2026";
@@ -24,33 +25,12 @@ public sealed class Phase3SqlTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var server = Environment.GetEnvironmentVariable("TEST_SQL_SERVER") ?? @"localhost\MSSQLSERVER1";
         _dbName = $"HotelPhase3Test_{Guid.NewGuid():N}";
-        var candidate = $"Server={server};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True";
-
-        try
+        _connectionString = new SqlConnectionStringBuilder
         {
-            await using var master = new SqlConnection($"Server={server};Database=master;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=3");
-            await master.OpenAsync();
-        }
-        catch
-        {
-            // Try default localhost instance if MSSQLSERVER1 is not present (e.g., CI)
-            try
-            {
-                server = "localhost";
-                candidate = $"Server={server};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True";
-                await using var master = new SqlConnection($"Server={server};Database=master;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=3");
-                await master.OpenAsync();
-            }
-            catch
-            {
-                _dbName = null;
-                return;
-            }
-        }
-
-        _connectionString = candidate;
+            DataSource = Environment.GetEnvironmentVariable("TEST_SQL_SERVER"),
+            InitialCatalog = _dbName, IntegratedSecurity = true, TrustServerCertificate = true, ConnectTimeout = 10
+        }.ConnectionString;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -83,19 +63,14 @@ public sealed class Phase3SqlTests : IAsyncLifetime
 
         if (_connectionString is not null && _dbName is not null)
         {
-            var builder = new SqlConnectionStringBuilder(_connectionString) { InitialCatalog = "master" };
-            await using var conn = new SqlConnection(builder.ConnectionString);
-            await conn.OpenAsync();
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"IF DB_ID(N'{_dbName}') IS NOT NULL BEGIN ALTER DATABASE [{_dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_dbName}]; END";
-            await cmd.ExecuteNonQueryAsync();
+            ReliabilityFixture.DropOwnedDatabase(_connectionString, _dbName);
         }
     }
 
-    [Fact]
+    [SqlFact]
     public async Task Phase3FullWorkflowAndConcurrencyOnSqlServer()
     {
-        if (_factory is null) return; // Skipped cleanly when local SQL Server is unavailable
+        Assert.NotNull(_factory);
 
         using var director = CreateClient();
         await Login(director, "director", StaffPassword + "1");
@@ -152,7 +127,7 @@ public sealed class Phase3SqlTests : IAsyncLifetime
         Assert.Equal("001099000101", guest1.Document);
 
         var updateGuestRes = await PutJson(reception, $"/api/guests/{guest1.Id}",
-            new GuestInput("Nguyễn Minh Anh", 1, "001099000101", "0901234567", "TP. Hồ Chí Minh"));
+            new GuestInput("Nguyễn Minh Anh", 1, "001099000101", "0901234567", "TP. Hồ Chí Minh", guest1.Version));
         updateGuestRes.EnsureSuccessStatusCode();
         var updatedGuest = (await updateGuestRes.Content.ReadFromJsonAsync<GuestDto>())!;
         Assert.Equal(guest1.Id, updatedGuest.Id);
@@ -251,6 +226,11 @@ public sealed class Phase3SqlTests : IAsyncLifetime
         // --- 3.9 BM2 Excel import: invalid batch rolls back, valid batch commits ---
         var tplResp = await reception.GetAsync("/api/stays/import/template");
         tplResp.EnsureSuccessStatusCode();
+        Assert.Equal("MauNhapPhieuThue.xlsx", tplResp.Content.Headers.ContentDisposition?.FileNameStar);
+        using (var template = new XLWorkbook(await tplResp.Content.ReadAsStreamAsync()))
+            Assert.Equal("Nhận phòng", template.Worksheet(1).Name);
+        var damaged = await PostExcel(reception, "/api/stays/import/preview", [1, 2, 3]);
+        Assert.Equal(HttpStatusCode.BadRequest, damaged.StatusCode);
 
         // Invalid Excel: 4 guests in room 201 (exceeds max 3)
         var invalidExcel = BuildExcel([
@@ -322,6 +302,49 @@ public sealed class Phase3SqlTests : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<HotelDbContext>();
         var stayCount103 = await db.Set<PhieuThue>().CountAsync(s => s.MaPhong == room103.Id && s.TinhTrang == "Đang thuê");
         Assert.Equal(1, stayCount103);
+
+        // QĐ bảo mật: fresh role checks, malformed requests, two operators, atomic cancellation.
+        var path = $"/api/stays/{fromResStay.Id}/cancel";
+        var reason = new { reason = "Nhập nhầm phòng" };
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostJson(reception, path, reason)).StatusCode);
+        using var manager = CreateClient();
+        await Login(manager, "admin", AdminPassword + "1");
+        foreach (var url in new[] { $"/api/rooms/{room101.Id}", "/api/rules/room-types/1" })
+        {
+            using var deletion = new HttpRequestMessage(HttpMethod.Delete, url);
+            deletion.Headers.Add("X-Hotel-Request", "1");
+            Assert.Contains((await director.SendAsync(deletion)).StatusCode,
+                new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed, HttpStatusCode.Forbidden });
+        }
+        db.Add(new NhatKy { TenDangNhap = "admin", ThoiGian = DateTime.UtcNow,
+            ThaoTac = "Lập báo cáo doanh thu tháng", DoiTuong = "BM5 · 01/2025 (0 đ)" });
+        db.Add(new NhatKy { TenDangNhap = "admin", ThoiGian = DateTime.UtcNow,
+            ThaoTac = "Thêm mức phụ thu QĐ6", DoiTuong = "Khách thứ 3" });
+        await db.SaveChangesAsync();
+        var log = await manager.GetFromJsonAsync<AuditEntry[]>("/api/access/audit");
+        Assert.Contains(log!, e => e.Target == "Doanh thu tháng 01/2025 (0 đ)");
+        Assert.Contains(log!, e => e.Action == "Thêm mức phụ thu");
+        var rights = await db.Set<BangPhanQuyen>().Where(p => p.MaNhom == 3).Select(p => p.MaChucNang).ToArrayAsync();
+        (await PutJson(manager, "/api/access/roles/3", rights.Append(15).ToArray())).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await reception.PostAsJsonAsync(path, reason)).StatusCode);
+        foreach (var invalid in new[] { "  ", "a\nb", new string('a', 81) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await PostJson(reception, path, new { reason = invalid })).StatusCode);
+
+        var attempts = await Task.WhenAll(PostJson(recA, path, reason), PostJson(recB, path, reason));
+        Assert.Single(attempts, r => r.StatusCode == HttpStatusCode.NoContent);
+        Assert.Single(attempts, r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.False(await db.Set<PhieuThue>().AnyAsync(x => x.MaPhieuThue == fromResStay.Id));
+        Assert.False(await db.Set<ChiTietPhieuThue>().AnyAsync(x => x.MaPhieuThue == fromResStay.Id));
+        var restored = await db.Set<PhieuDatPhong>().SingleAsync(x => x.MaDatPhong == todayRes.Id);
+        Assert.Equal("Chưa nhận phòng", restored.TrangThai);
+        Assert.Equal(todayRes.Deposit, restored.TienDatCoc);
+        Assert.Equal("Trống", (await db.Set<Phong>().SingleAsync(x => x.MaPhong == restored.MaPhong)).TinhTrang);
+        var audit = await db.Set<NhatKy>().SingleAsync(x => x.ThaoTac == "Hủy phiếu thuê");
+        Assert.Equal("reception", audit.TenDangNhap);
+        Assert.Contains("MaKhachHang", audit.BanSaoPhieuThue);
+        Assert.DoesNotContain("banSaoPhieuThue", await manager.GetStringAsync("/api/access/audit"), StringComparison.OrdinalIgnoreCase);
+        (await PutJson(manager, "/api/access/roles/3", rights)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostJson(recA, path, reason)).StatusCode);
     }
 
     private HttpClient CreateClient() =>

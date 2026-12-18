@@ -1,12 +1,8 @@
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
-  if (process.env.E2E_PASSWORD) {
-    const login = await page.request.post("/api/session", {
-      headers: { "X-Hotel-Request": "1" },
-      data: { username: "reception", password: process.env.E2E_PASSWORD }
-    });
-    expect(login.ok()).toBeTruthy();
+  if (process.env.E2E_RECEPTION_COOKIES) {
+    await page.context().addCookies(JSON.parse(process.env.E2E_RECEPTION_COOKIES));
   }
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Phòng 101 ·/ })).toBeVisible();

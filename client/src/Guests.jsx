@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pencil, Plus, Search, History, Users } from "lucide-react";
+import { Icon } from "./Icon";
 import { request } from "./Access";
 import { dateLabel, money } from "./rooms";
 
@@ -97,6 +97,7 @@ export function GuestsView() {
         document: editing.document,
         phone: editing.phone,
         address: editing.address,
+        version: editing.version,
       };
       if (editing.id) {
         const updated = await request(`guests/${editing.id}`, "PUT", payload);
@@ -108,6 +109,7 @@ export function GuestsView() {
       setEditing(null);
       await loadDirectory(q, page);
     } catch (err) {
+      if (err.status === 409) await loadDirectory(q, page);
       setError(err.message);
     } finally {
       setBusy(false);
@@ -125,22 +127,22 @@ export function GuestsView() {
       <div className="pageTitle">
         <div>
           <h1>Khách hàng & Lịch sử lưu trú</h1>
-          <p>Quản lý hồ sơ khách (BM10) và tra cứu lịch sử lưu trú (BM7).</p>
+          <p>Quản lý hồ sơ khách và tra cứu lịch sử lưu trú.</p>
         </div>
         <div className="switch">
           <button
             aria-pressed={tab === "directory"}
             onClick={() => setTab("directory")}
           >
-            <Users />
-            Hồ sơ khách (BM10)
+            <Icon name="group" />
+            Hồ sơ khách
           </button>
           <button
             aria-pressed={tab === "history"}
             onClick={() => setTab("history")}
           >
-            <History />
-            Lịch sử (BM7)
+            <Icon name="history" />
+            Lịch sử
           </button>
         </div>
       </div>
@@ -168,7 +170,7 @@ export function GuestsView() {
               }}
             >
               <label className="search">
-                <Search />
+                <Icon name="search" />
                 <input
                   aria-label="Tìm khách hàng"
                   placeholder="Tìm mã KH, họ tên, CCCD hoặc SĐT"
@@ -189,7 +191,7 @@ export function GuestsView() {
                   );
                 }}
               >
-                <Plus />
+                <Icon name="add" />
                 Thêm khách hàng
               </button>
             </form>
@@ -200,7 +202,7 @@ export function GuestsView() {
               <h3>
                 {editing.id
                   ? `Sửa hồ sơ ${editing.code}`
-                  : "Thêm hồ sơ khách hàng (BM10)"}
+                  : "Thêm hồ sơ khách hàng"}
               </h3>
               <div className="fields mt-2">
                 {editing.id && (
@@ -340,7 +342,7 @@ export function GuestsView() {
                             setEditing({ ...g });
                           }}
                         >
-                          <Pencil size={15} />
+                          <Icon name="edit" />
                           Sửa
                         </button>
                       </td>
@@ -386,7 +388,7 @@ export function GuestsView() {
               }}
             >
               <label className="search">
-                <Search />
+                <Icon name="search" />
                 <input
                   aria-label="Tìm lịch sử lưu trú"
                   placeholder="Mã KH, họ tên, CCCD hoặc SĐT"

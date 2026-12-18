@@ -60,8 +60,6 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
             NgayDoiGia = input.NextDate
         };
         db.Set<LoaiPhong>().Add(entity);
-        await db.SaveChangesAsync();
-
         await Log(actor, "Thêm loại phòng", $"Loại {entity.TenLoaiPhong} ({entity.DonGia:N0} đ)");
         return ToDto(entity);
     }
@@ -127,8 +125,6 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
             TrangThai = RulesService.GuestTypeActive
         };
         db.Set<LoaiKhach>().Add(entity);
-        await db.SaveChangesAsync();
-
         await Log(actor, "Thêm loại khách", $"{entity.TenLoaiKhach} (×{entity.HeSo})");
         return new GuestTypeDto(entity.MaLoaiKhach, entity.TenLoaiKhach, entity.HeSo, entity.TrangThai);
     }
@@ -168,60 +164,52 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
     public async Task<SurchargeDto[]> SaveSurchargesBatch(string actor, SurchargeBatchItem[] items, DateOnly today)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
-        try
+        var existing = await db.Set<PhuThu>().ToListAsync();
+        var existingByKey = existing.ToDictionary(p => (p.KhachThu, p.NgayApDung));
+        var errors = new List<RowError>();
+
+        for (var i = 0; i < items.Length; i++)
         {
-            var existing = await db.Set<PhuThu>().ToListAsync();
-            var existingByKey = existing.ToDictionary(p => (p.KhachThu, p.NgayApDung));
-            var errors = new List<RowError>();
-
-            for (var i = 0; i < items.Length; i++)
+            var row = i + 1;
+            var item = items[i];
+            var key = (item.GuestOrder, item.EffectiveDate);
+            if (existingByKey.TryGetValue(key, out var found))
             {
-                var row = i + 1;
-                var item = items[i];
-                var key = (item.GuestOrder, item.EffectiveDate);
-                if (existingByKey.TryGetValue(key, out var found))
-                {
-                    if (found.NgayApDung <= today)
-                        errors.Add(new(row, "effectiveDate", $"Mức phụ thu khách thứ {item.GuestOrder} ngày {item.EffectiveDate:dd/MM/yyyy} đã có hiệu lực, không thể sửa đổi."));
-                    else
-                        errors.Add(new(row, "effectiveDate", $"Mức phụ thu khách thứ {item.GuestOrder} ngày {item.EffectiveDate:dd/MM/yyyy} đã tồn tại."));
-                }
+                if (found.NgayApDung <= today)
+                    errors.Add(new(row, "effectiveDate", $"Mức phụ thu khách thứ {item.GuestOrder} ngày {item.EffectiveDate:dd/MM/yyyy} đã có hiệu lực, không thể sửa đổi."));
+                else
+                    errors.Add(new(row, "effectiveDate", $"Mức phụ thu khách thứ {item.GuestOrder} ngày {item.EffectiveDate:dd/MM/yyyy} đã tồn tại."));
             }
-
-            if (errors.Count > 0)
-                throw new ValidationError("Danh sách phụ thu có lỗi. Toàn bộ lô đã được hoàn tác.", [.. errors]);
-
-            var added = new List<PhuThu>(items.Length);
-            foreach (var item in items)
-            {
-                var entity = new PhuThu
-                {
-                    KhachThu = item.GuestOrder,
-                    TiLePhuThu = Math.Round(item.RatePercent / 100m, 2, MidpointRounding.AwayFromZero),
-                    NgayApDung = item.EffectiveDate
-                };
-                db.Set<PhuThu>().Add(entity);
-                added.Add(entity);
-            }
-
-            db.Set<NhatKy>().Add(new NhatKy
-            {
-                TenDangNhap = actor,
-                ThaoTac = "Thêm mức phụ thu QĐ6",
-                DoiTuong = $"{added.Count} mức phụ thu",
-                ThoiGian = DateTime.UtcNow
-            });
-            await db.SaveChangesAsync();
-            await tx.CommitAsync();
-
-            return added.Select(p => new SurchargeDto(
-                p.KhachThu, p.TiLePhuThu, Math.Round(p.TiLePhuThu * 100m, 2), p.NgayApDung, p.NgayApDung <= today)).ToArray();
         }
-        catch
+
+        if (errors.Count > 0)
+            throw new ValidationError("Danh sách phụ thu có lỗi. Toàn bộ lô đã được hoàn tác.", [.. errors]);
+
+        var added = new List<PhuThu>(items.Length);
+        foreach (var item in items)
         {
-            await tx.RollbackAsync();
-            throw;
+            var entity = new PhuThu
+            {
+                KhachThu = item.GuestOrder,
+                TiLePhuThu = Math.Round(item.RatePercent / 100m, 2, MidpointRounding.AwayFromZero),
+                NgayApDung = item.EffectiveDate
+            };
+            db.Set<PhuThu>().Add(entity);
+            added.Add(entity);
         }
+
+        db.Set<NhatKy>().Add(new NhatKy
+        {
+            TenDangNhap = actor,
+            ThaoTac = "Thêm mức phụ thu",
+            DoiTuong = $"{added.Count} mức phụ thu",
+            ThoiGian = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        return added.Select(p => new SurchargeDto(
+            p.KhachThu, p.TiLePhuThu, Math.Round(p.TiLePhuThu * 100m, 2), p.NgayApDung, p.NgayApDung <= today)).ToArray();
     }
 
     private async Task Log(string actor, string action, string target)

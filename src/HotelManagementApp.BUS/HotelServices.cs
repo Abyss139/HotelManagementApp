@@ -114,12 +114,20 @@ public sealed class GuestService(IGuestStore store)
         if (errors.Count > 0)
             throw new ValidationError(errors[0].Message, [.. errors]);
 
-        return new(name, input.GuestTypeId, doc, phone, address);
+        return new(name, input.GuestTypeId, doc, phone, address, input.Version);
     }
 }
 
 public sealed class FrontDeskService(IFrontDeskStore store)
 {
+    public Task CancelStay(string actor, int id, string reason)
+    {
+        reason = reason.Trim();
+        if (id <= 0 || reason.Length is < 1 or > 80 || reason.Any(char.IsControl))
+            throw new ValidationError("Cần mã phiếu hợp lệ và lý do hủy từ 1 đến 80 ký tự trên một dòng.");
+        return store.CancelStay(actor, id, reason);
+    }
+
     public Task<int> MaxGuestsPerRoom() => store.MaxGuestsPerRoom();
     public Task<ReservationDto[]> ListReservations() => store.ListReservations();
     public Task<StayDto[]> ListStays() => store.ListStays();
@@ -173,8 +181,8 @@ public sealed class FrontDeskService(IFrontDeskStore store)
             errors.Add(new(1, "end", "Ngày trả dự kiến phải sau ngày nhận."));
         if (input.Count < 1 || input.Count > maxGuests)
             errors.Add(new(1, "count", $"Số khách phải từ 1 đến {maxGuests}."));
-        if (input.Deposit < 0 || input.Deposit != decimal.Truncate(input.Deposit))
-            errors.Add(new(1, "deposit", "Tiền cọc phải là số nguyên không âm."));
+        if (input.Deposit < 0 || input.Deposit > 999999999999999999m || input.Deposit != decimal.Truncate(input.Deposit))
+            errors.Add(new(1, "deposit", "Tiền cọc phải là số nguyên không âm, tối đa 18 chữ số."));
 
         var guest = input.Guest ?? new("", "", "");
         var name = ScheduleRules.Normalize(guest.Name);
@@ -189,6 +197,8 @@ public sealed class FrontDeskService(IFrontDeskStore store)
             errors.Add(new(1, "document", "CCCD / Hộ chiếu cần từ 1 đến 20 ký tự."));
         if (phone.Length is 0 or > 15 || !ScheduleRules.IsValidPhone(phone))
             errors.Add(new(1, "phone", "Số điện thoại không hợp lệ (8–14 chữ số)."));
+        if (address?.Length > 255)
+            errors.Add(new(1, "address", "Địa chỉ tối đa 255 ký tự."));
         if (note is not null && note.Length > 255)
             errors.Add(new(1, "note", "Ghi chú tối đa 255 ký tự."));
 

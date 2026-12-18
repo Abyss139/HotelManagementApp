@@ -345,6 +345,12 @@ namespace HotelManagementApp.DAL.Migrations
                             MaChucNang = 14,
                             TenChucNang = "Phục hồi dữ liệu",
                             TenManHinhDuocLoad = "restore"
+                        },
+                        new
+                        {
+                            MaChucNang = 15,
+                            TenChucNang = "Hủy phiếu thuê lập nhầm",
+                            TenManHinhDuocLoad = "cancel_stay"
                         });
                 });
 
@@ -633,6 +639,9 @@ namespace HotelManagementApp.DAL.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaNhatKy"));
+
+                    b.Property<string>("BanSaoPhieuThue")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("DoiTuong")
                         .IsRequired()

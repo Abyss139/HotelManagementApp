@@ -41,7 +41,11 @@ public sealed class AccessStore(HotelDbContext db) : IAccessStore
     }
 
     public Task<AuditEntry[]> Audit() => db.Set<NhatKy>().OrderByDescending(a => a.MaNhatKy)
-        .Take(100).Select(a => new AuditEntry(a.TenDangNhap, a.ThaoTac, a.DoiTuong, a.ThoiGian)).ToArrayAsync();
+        // Adapt old system-generated labels without modifying the audit trail.
+        .Take(100).Select(a => new AuditEntry(a.TenDangNhap,
+            a.ThaoTac == "Thêm mức phụ thu QĐ6" ? "Thêm mức phụ thu" : a.ThaoTac,
+            a.ThaoTac == "Lập báo cáo doanh thu tháng" && a.DoiTuong.StartsWith("BM5 · ") ? "Doanh thu tháng " + a.DoiTuong.Substring(6) : a.DoiTuong,
+            a.ThoiGian)).ToArrayAsync();
 
     public async Task Log(string actor, string action, string target)
     {

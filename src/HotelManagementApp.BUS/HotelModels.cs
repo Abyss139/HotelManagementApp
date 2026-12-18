@@ -42,14 +42,23 @@ public record GuestDto(
     string Phone,
     string? Address,
     string? CurrentRoom,
-    DateOnly? LastStayDate);
+    DateOnly? LastStayDate)
+{
+    // Compare the editable snapshot, independent of the current stay and room.
+    public string Version => Fingerprint(Name, GuestTypeId, Document, Phone, Address);
+
+    public static string Fingerprint(string name, int type, string document, string phone, string? address) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new { name, type, document, phone, address })));
+}
 
 public record GuestInput(
     string Name,
     int GuestTypeId,
     string Document,
     string Phone,
-    string? Address);
+    string? Address,
+    string? Version = null);
 
 public record PagedResult<T>(T[] Items, int Total, int Page, int PageSize);
 
@@ -184,6 +193,7 @@ public interface IGuestStore
 
 public interface IFrontDeskStore
 {
+    Task CancelStay(string actor, int id, string reason);
     Task<int> MaxGuestsPerRoom();
     Task<ReservationDto[]> ListReservations();
     Task<ReservationDto> CreateReservation(string actor, ReservationInput input, DateOnly today);

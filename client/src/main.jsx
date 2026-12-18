@@ -1,25 +1,7 @@
 import { createRoot } from "react-dom/client";
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Printer,
-  CalendarDays,
-  ClipboardList,
-  LayoutGrid,
-  X,
-  Plus,
-  Pencil,
-  KeyRound,
-  ChevronRight,
-  ConciergeBell,
-  ShieldCheck,
-  Users,
-  BedDouble,
-  FileSpreadsheet,
-  Sparkles,
-  ReceiptText,
-  SlidersHorizontal,
-  BarChart3,
-} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useDialog } from "./useDialog";
+import { Icon } from "./Icon";
 import {
   dateAt,
   dateLabel,
@@ -43,12 +25,7 @@ import "./index.css";
 import "./booking.css";
 
 function Panel({ title, room, close, children }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const modal = ref.current;
-    modal.showModal();
-    return () => modal.close();
-  }, []);
+  const ref = useDialog();
   useEffect(() => {
     ref.current.scrollTop = 0;
   }, [title]);
@@ -65,7 +42,7 @@ function Panel({ title, room, close, children }) {
           )}
         </div>
         <button className="icon" onClick={close} aria-label="Đóng">
-          <X />
+          <Icon name="close" />
         </button>
       </header>
       <div className="panel-content">
@@ -84,7 +61,31 @@ function Panel({ title, room, close, children }) {
   );
 }
 
-function StayReceipt({ stay, close, demo, canUsage, canInvoice, onCheckout }) {
+function StayReceipt({
+  stay,
+  close,
+  demo,
+  canUsage,
+  canInvoice,
+  onCheckout,
+  onCancel,
+}) {
+  const [cancel, setCancel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  async function cancelStay(event) {
+    event.preventDefault();
+    const reason = new FormData(event.currentTarget).get("reason").trim();
+    setBusy(true);
+    try {
+      await request(`stays/${stay.id}/cancel`, "POST", { reason });
+    } catch (e) {
+      setProblem(e.message);
+      setBusy(false);
+      return;
+    }
+    onCancel();
+  }
   const [usages, setUsages] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [serviceId, setServiceId] = useState("");
@@ -231,9 +232,54 @@ function StayReceipt({ stay, close, demo, canUsage, canInvoice, onCheckout }) {
           )}
         </div>
       )}
+      {onCancel &&
+        (cancel ? (
+          <form
+            className="grid gap-3 rounded-lg border border-red-200 bg-red-50 p-4 print:hidden"
+            onSubmit={cancelStay}
+          >
+            <strong>
+              Xóa phiếu thuê PT{stay.id} của phòng {stay.number}?
+            </strong>
+            <p>
+              Thao tác này xóa phiếu và danh sách lưu trú trên phiếu.
+              {stay.reservation &&
+                " Phiếu đặt sẽ trở về trạng thái chưa nhận phòng."}
+            </p>
+            <label>
+              Lý do hủy
+              <input required name="reason" maxLength={80} />
+            </label>
+            {problem && (
+              <p role="alert" className="error">
+                {problem}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => {
+                  setCancel(false);
+                  setProblem("");
+                }}
+              >
+                Giữ phiếu
+              </button>
+              <button type="submit" className="btn" disabled={busy}>
+                Xác nhận hủy phiếu
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button className="btn print:hidden" onClick={() => setCancel(true)}>
+            Hủy phiếu lập nhầm
+          </button>
+        ))}
       <footer>
         <button className="btn" onClick={() => window.print()}>
-          <Printer />
+          <Icon name="print" />
           In phiếu
         </button>
         {!demo && canInvoice && (
@@ -244,7 +290,7 @@ function StayReceipt({ stay, close, demo, canUsage, canInvoice, onCheckout }) {
               onCheckout?.(stay.id);
             }}
           >
-            <ReceiptText />
+            <Icon name="receipt_long" />
             Thanh toán
           </button>
         )}
@@ -483,7 +529,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
       <header className="masthead">
         <div className="wrap topbar">
           <div className="brand">
-            <ConciergeBell size={27} />
+            <Icon name="apartment" />
             Hotel Desk
           </div>
           <nav>
@@ -492,7 +538,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "rooms" ? "page" : undefined}
                 onClick={() => setView("rooms")}
               >
-                <LayoutGrid />
+                <Icon name="grid_view" filled={view === "rooms"} />
                 Sơ đồ phòng
               </button>
             )}
@@ -501,7 +547,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "bookings" ? "page" : undefined}
                 onClick={() => setView("bookings")}
               >
-                <ClipboardList />
+                <Icon name="event_available" filled={view === "bookings"} />
                 Phiếu đặt
               </button>
             )}
@@ -510,7 +556,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "guests" ? "page" : undefined}
                 onClick={() => setView("guests")}
               >
-                <Users />
+                <Icon name="group" filled={view === "guests"} />
                 Khách hàng
               </button>
             )}
@@ -519,7 +565,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "catalog" ? "page" : undefined}
                 onClick={() => setView("catalog")}
               >
-                <BedDouble />
+                <Icon name="bed" filled={view === "catalog"} />
                 Danh mục phòng
               </button>
             )}
@@ -528,7 +574,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "invoices" ? "page" : undefined}
                 onClick={() => setView("invoices")}
               >
-                <ReceiptText />
+                <Icon name="receipt_long" filled={view === "invoices"} />
                 Hóa đơn
               </button>
             )}
@@ -537,7 +583,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "reports" ? "page" : undefined}
                 onClick={() => setView("reports")}
               >
-                <BarChart3 />
+                <Icon name="bar_chart" filled={view === "reports"} />
                 Báo cáo
               </button>
             )}
@@ -546,7 +592,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "services" ? "page" : undefined}
                 onClick={() => setView("services")}
               >
-                <Sparkles />
+                <Icon name="room_service" filled={view === "services"} />
                 Dịch vụ
               </button>
             )}
@@ -555,7 +601,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "rules" ? "page" : undefined}
                 onClick={() => setView("rules")}
               >
-                <SlidersHorizontal />
+                <Icon name="book_2" filled={view === "rules"} />
                 Quy định
               </button>
             )}
@@ -564,7 +610,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "import" ? "page" : undefined}
                 onClick={() => setView("import")}
               >
-                <FileSpreadsheet />
+                <Icon name="table_view" filled={view === "import"} />
                 Nhập Excel
               </button>
             )}
@@ -573,7 +619,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 aria-current={view === "access" ? "page" : undefined}
                 onClick={() => setView("access")}
               >
-                <ShieldCheck />
+                <Icon name="admin_panel_settings" filled={view === "access"} />
                 Quản trị
               </button>
             )}
@@ -636,7 +682,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
             <div className="pageTitle">
               <h1>Phiếu đặt phòng</h1>
               <button className="btn primary" onClick={() => setView("rooms")}>
-                <Plus />
+                <Icon name="add" />
                 Chọn phòng
               </button>
             </div>
@@ -683,7 +729,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                           className="link"
                           onClick={() => showBooking(entry)}
                         >
-                          Xem phiếu <ChevronRight />
+                          Xem phiếu <Icon name="chevron_right" />
                         </button>
                       </td>
                     </tr>
@@ -722,7 +768,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                       className="record"
                       onClick={() => showBooking(entry)}
                     >
-                      <CalendarDays />
+                      <Icon name="calendar_month" />
                       <span>
                         {entry.guest.name}
                         <small>
@@ -731,7 +777,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                         </small>
                       </span>
                       <span>{entry.checkedIn ? "Đang thuê" : "Đã đặt"}</span>
-                      <ChevronRight />
+                      <Icon name="chevron_right" />
                     </button>
                   ))
               )}
@@ -741,7 +787,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                     className="btn"
                     onClick={() => setPanel({ ...panel, step: "book" })}
                   >
-                    <CalendarDays />
+                    <Icon name="calendar_month" />
                     Đặt phòng
                   </button>
                 )}
@@ -752,7 +798,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                       className="btn primary"
                       onClick={() => setPanel({ ...panel, step: "checkin" })}
                     >
-                      <KeyRound />
+                      <Icon name="key" />
                       Nhận phòng
                     </button>
                   )}
@@ -794,6 +840,14 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                   stay={booking}
                   close={close}
                   demo={!!user.demo}
+                  onCancel={
+                    !user.demo && can("cancel_stay") && can("stays")
+                      ? () => {
+                          close();
+                          refreshDesk().catch(() => window.location.reload());
+                        }
+                      : null
+                  }
                   canUsage={can("usage")}
                   canInvoice={can("invoices")}
                   onCheckout={(stayId) => {
@@ -820,7 +874,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                         className="btn"
                         onClick={() => setPanel({ ...panel, step: "book" })}
                       >
-                        <Pencil />
+                        <Icon name="edit" />
                         Sửa phiếu
                       </button>
                     )}
@@ -829,7 +883,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                         className="btn primary"
                         onClick={() => setPanel({ ...panel, step: "checkin" })}
                       >
-                        <KeyRound />
+                        <Icon name="key" />
                         Nhận phòng
                       </button>
                     )}

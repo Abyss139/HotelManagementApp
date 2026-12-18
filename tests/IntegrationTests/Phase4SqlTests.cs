@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests;
 
+[Collection("SQL")]
 public sealed class Phase4SqlTests : IAsyncLifetime
 {
     private const string AdminPassword = "AdminPassword!2026";
@@ -21,32 +22,12 @@ public sealed class Phase4SqlTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var server = Environment.GetEnvironmentVariable("TEST_SQL_SERVER") ?? @"localhost\MSSQLSERVER1";
         _dbName = $"HotelPhase4Test_{Guid.NewGuid():N}";
-        var candidate = $"Server={server};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True";
-
-        try
+        _connectionString = new SqlConnectionStringBuilder
         {
-            await using var master = new SqlConnection($"Server={server};Database=master;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=3");
-            await master.OpenAsync();
-        }
-        catch
-        {
-            try
-            {
-                server = "localhost";
-                candidate = $"Server={server};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True";
-                await using var master = new SqlConnection($"Server={server};Database=master;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=3");
-                await master.OpenAsync();
-            }
-            catch
-            {
-                _dbName = null;
-                return;
-            }
-        }
-
-        _connectionString = candidate;
+            DataSource = Environment.GetEnvironmentVariable("TEST_SQL_SERVER"),
+            InitialCatalog = _dbName, IntegratedSecurity = true, TrustServerCertificate = true, ConnectTimeout = 10
+        }.ConnectionString;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -74,19 +55,14 @@ public sealed class Phase4SqlTests : IAsyncLifetime
         if (_factory is not null) await _factory.DisposeAsync();
         if (_connectionString is not null && _dbName is not null)
         {
-            var builder = new SqlConnectionStringBuilder(_connectionString) { InitialCatalog = "master" };
-            await using var conn = new SqlConnection(builder.ConnectionString);
-            await conn.OpenAsync();
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"IF DB_ID(N'{_dbName}') IS NOT NULL BEGIN ALTER DATABASE [{_dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_dbName}]; END";
-            await cmd.ExecuteNonQueryAsync();
+            ReliabilityFixture.DropOwnedDatabase(_connectionString, _dbName);
         }
     }
 
-    [Fact]
+    [SqlFact]
     public async Task Phase4ServicesCheckoutConcurrencyReprintAndHistoryOnSqlServer()
     {
-        if (_factory is null) return;
+        Assert.NotNull(_factory);
 
         using var director = CreateClient();
         await Login(director, "director", StaffPassword + "1");
@@ -167,6 +143,14 @@ public sealed class Phase4SqlTests : IAsyncLifetime
             new ServiceInput("Nước suối", "Chai", 50000, "Đang cung cấp"))).EnsureSuccessStatusCode();
 
         // --- 4.3, 4.4, 4.5 Preview single Room A (502,500) and combined Room A + B (672,500) ---
+        using var manager = CreateClient();
+        await Login(manager, "admin", AdminPassword + "1");
+        var grants = (await manager.GetFromJsonAsync<DirectoryData>("/api/access"))!.Permissions
+            .Where(p => p.Roles.Contains(3) || p.Code == "cancel_stay").Select(p => p.Id).ToArray();
+        (await PutJson(manager, "/api/access/roles/3", grants)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await PostJson(reception, $"/api/stays/{stayA.Id}/cancel",
+            new { reason = "Đã dùng dịch vụ" })).StatusCode);
+
         var previewAResp = await PostJson(reception, "/api/invoices/preview", new InvoicePreviewInput([stayA.Id], today));
         previewAResp.EnsureSuccessStatusCode();
         var previewA = (await previewAResp.Content.ReadFromJsonAsync<InvoiceCalculation>())!;
@@ -204,6 +188,15 @@ public sealed class Phase4SqlTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, svcAfterPay.StatusCode);
 
         // Both rooms returned to available
+        Assert.Equal(HttpStatusCode.Conflict, (await PostJson(reception, $"/api/stays/{stayB.Id}/cancel",
+            new { reason = "Đã trả phòng" })).StatusCode);
+        foreach (var url in new[] { $"/api/invoices/{paidInvoice.Id}", $"/api/rooms/{roomA.Id}", "/api/rules/room-types/1" })
+        {
+            using var deletion = new HttpRequestMessage(HttpMethod.Delete, url);
+            deletion.Headers.Add("X-Hotel-Request", "1");
+            Assert.Contains((await manager.SendAsync(deletion)).StatusCode,
+                new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed, HttpStatusCode.Forbidden });
+        }
         var roomsAfter = await reception.GetFromJsonAsync<RoomItem[]>("/api/rooms");
         Assert.All(roomsAfter!, r => Assert.Equal("available", r.Now));
 

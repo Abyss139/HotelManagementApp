@@ -106,6 +106,7 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
             SoDienThoai = input.Phone,
             DiaChi = input.Address
         };
+        await using var tx = await db.Database.BeginTransactionAsync();
         db.Set<KhachHang>().Add(entity);
         await db.SaveChangesAsync();
 
@@ -113,11 +114,12 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
         {
             TenDangNhap = actor,
             ThaoTac = "Thêm hồ sơ khách hàng",
-            DoiTuong = $"KH{entity.MaKhachHang} ({entity.CCCD})",
+            DoiTuong = $"KH{entity.MaKhachHang}",
             ThoiGian = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
 
+        await tx.CommitAsync();
         return new GuestDto(
             entity.MaKhachHang, $"KH{entity.MaKhachHang}", entity.HoTen,
             entity.MaLoaiKhach, guestType.TenLoaiKhach, entity.CCCD,
@@ -126,8 +128,14 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
 
     public async Task<GuestDto> UpdateGuest(string actor, int id, GuestInput input)
     {
-        var entity = await db.Set<KhachHang>().FindAsync(id)
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var entity = await db.Set<KhachHang>()
+            .FromSqlInterpolated($"SELECT * FROM CT_KHACHHANG WITH (UPDLOCK, HOLDLOCK) WHERE MaKhachHang = {id}")
+            .SingleOrDefaultAsync()
             ?? throw new ValidationError("Không tìm thấy hồ sơ khách hàng.");
+        if (input.Version != GuestDto.Fingerprint(entity.HoTen, entity.MaLoaiKhach, entity.CCCD,
+                entity.SoDienThoai, entity.DiaChi))
+            throw new ConflictError("Hồ sơ khách đã thay đổi. Hãy tải lại danh sách trước khi sửa.");
 
         var guestType = await db.Set<LoaiKhach>().AsNoTracking()
             .SingleOrDefaultAsync(t => t.MaLoaiKhach == input.GuestTypeId)
@@ -154,6 +162,8 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
             ThoiGian = DateTime.UtcNow
         });
         await db.SaveChangesAsync();
+
+        await tx.CommitAsync();
 
         var currentRoom = await (
             from ct in db.Set<ChiTietPhieuThue>().AsNoTracking()

@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace IntegrationTests;
 
+[Collection("SQL")]
 public sealed class Phase5SqlTests : IAsyncLifetime
 {
     private const string AdminPassword = "AdminPassword!2026";
@@ -21,32 +22,12 @@ public sealed class Phase5SqlTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var server = Environment.GetEnvironmentVariable("TEST_SQL_SERVER") ?? @"localhost\MSSQLSERVER1";
         _dbName = $"HotelPhase5Test_{Guid.NewGuid():N}";
-        var candidate = $"Server={server};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True";
-
-        try
+        _connectionString = new SqlConnectionStringBuilder
         {
-            await using var master = new SqlConnection($"Server={server};Database=master;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=3");
-            await master.OpenAsync();
-        }
-        catch
-        {
-            try
-            {
-                server = "localhost";
-                candidate = $"Server={server};Database={_dbName};Trusted_Connection=True;TrustServerCertificate=True";
-                await using var master = new SqlConnection($"Server={server};Database=master;Trusted_Connection=True;TrustServerCertificate=True;Connect Timeout=3");
-                await master.OpenAsync();
-            }
-            catch
-            {
-                _dbName = null;
-                return;
-            }
-        }
-
-        _connectionString = candidate;
+            DataSource = Environment.GetEnvironmentVariable("TEST_SQL_SERVER"),
+            InitialCatalog = _dbName, IntegratedSecurity = true, TrustServerCertificate = true, ConnectTimeout = 10
+        }.ConnectionString;
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -74,19 +55,14 @@ public sealed class Phase5SqlTests : IAsyncLifetime
         if (_factory is not null) await _factory.DisposeAsync();
         if (_connectionString is not null && _dbName is not null)
         {
-            var builder = new SqlConnectionStringBuilder(_connectionString) { InitialCatalog = "master" };
-            await using var conn = new SqlConnection(builder.ConnectionString);
-            await conn.OpenAsync();
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"IF DB_ID(N'{_dbName}') IS NOT NULL BEGIN ALTER DATABASE [{_dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{_dbName}]; END";
-            await cmd.ExecuteNonQueryAsync();
+            ReliabilityFixture.DropOwnedDatabase(_connectionString, _dbName);
         }
     }
 
-    [Fact]
+    [SqlFact]
     public async Task Phase5RulesAndMonthlyRevenueReportOnSqlServer()
     {
-        if (_factory is null) return;
+        Assert.NotNull(_factory);
 
         using var director = CreateClient();
         await Login(director, "director", StaffPassword + "1");
@@ -164,7 +140,7 @@ public sealed class Phase5SqlTests : IAsyncLifetime
 
         // Updating existing guest keeping stopped type succeeds
         (await PutJson(reception, $"/api/guests/{vipGuest.Id}",
-            new GuestInput("Khách VIP Updated", vipType.Id, "079099999999", "0909999999", "Đà Nẵng"))).EnsureSuccessStatusCode();
+            new GuestInput("Khách VIP Updated", vipType.Id, "079099999999", "0909999999", "Đà Nẵng", vipGuest.Version))).EnsureSuccessStatusCode();
 
         // Update max guests to 4
         (await PutJson(director, "/api/rules/max-guests", new MaxGuestsInput(4))).EnsureSuccessStatusCode();

@@ -116,6 +116,7 @@ public class Phase3RulesTests
 
     private sealed class StubFrontDeskStore(int maxGuests) : IFrontDeskStore
     {
+        public Task CancelStay(string actor, int id, string reason) => throw new NotImplementedException();
         public Task<int> MaxGuestsPerRoom() => Task.FromResult(maxGuests);
         public Task<ReservationDto[]> ListReservations() => throw new NotImplementedException();
         public Task<ReservationDto> CreateReservation(string actor, ReservationInput input, DateOnly today) => throw new NotImplementedException();
