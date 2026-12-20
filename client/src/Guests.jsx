@@ -173,7 +173,7 @@ export function GuestsView() {
                 <Icon name="search" />
                 <input
                   aria-label="Tìm khách hàng"
-                  placeholder="Tìm mã KH, họ tên, CCCD hoặc SĐT"
+                  placeholder="Mã KH, họ tên, CCCD hoặc SĐT"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
@@ -380,34 +380,41 @@ export function GuestsView() {
         <>
           <div className="tools">
             <form
-              className="bar"
+              className="bar historyFilters"
               onSubmit={(e) => {
                 e.preventDefault();
                 setHistoryPage(1);
                 loadHistory(historyQ, from, to, 1);
               }}
             >
-              <label className="search">
-                <Icon name="search" />
+              <label>
+                Khách hàng
+                <span className="search">
+                  <Icon name="search" />
+                  <input
+                    aria-label="Tìm lịch sử lưu trú"
+                    placeholder="Mã KH, họ tên, CCCD hoặc SĐT"
+                    value={historyQ}
+                    onChange={(e) => setHistoryQ(e.target.value)}
+                  />
+                </span>
+              </label>
+              <label>
+                Từ ngày
                 <input
-                  aria-label="Tìm lịch sử lưu trú"
-                  placeholder="Mã KH, họ tên, CCCD hoặc SĐT"
-                  value={historyQ}
-                  onChange={(e) => setHistoryQ(e.target.value)}
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
                 />
               </label>
-              <input
-                type="date"
-                aria-label="Từ ngày"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-              <input
-                type="date"
-                aria-label="Đến ngày"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
+              <label>
+                Đến ngày
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </label>
               <button className="btn primary">Tra cứu</button>
             </form>
           </div>

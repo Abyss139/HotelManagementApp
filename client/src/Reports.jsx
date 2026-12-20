@@ -151,7 +151,7 @@ export function ReportsView() {
       )}
 
       <form onSubmit={generate} className="tools">
-        <div className="bar">
+        <div className="bar reportFilters">
           <label className="searchField">
             <span>Tháng</span>
             <select
@@ -186,7 +186,7 @@ export function ReportsView() {
 
       {current && (
         <div className="panelCard mt-4">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h3 className="m-0">
                 Báo cáo doanh thu tháng {String(current.month).padStart(2, "0")}

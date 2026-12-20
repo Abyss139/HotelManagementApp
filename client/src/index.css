@@ -302,11 +302,7 @@ h1 {
 }
 
 .tools {
-  padding: 16px 18px 0;
-}
-
-.tools:where(form) {
-  padding-bottom: 16px;
+  padding: 16px 18px;
 }
 
 .bar {
@@ -330,6 +326,37 @@ h1 {
 
 .search input {
   padding-left: 40px;
+}
+
+.historyFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px 160px auto;
+  align-items: end;
+}
+
+.historyFilters .search {
+  display: block;
+  max-width: none;
+  margin-top: 5px;
+  font-weight: 400;
+}
+
+.reportFilters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 160px)) auto;
+  justify-content: start;
+  align-items: end;
+}
+
+.bar input[type="file"] {
+  flex: 1 1 280px;
+}
+
+.bar input::file-selector-button {
+  margin-right: 12px;
+  color: var(--accent-ink);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* Controls */
@@ -370,10 +397,6 @@ input::placeholder {
 
 select {
   padding-right: 28px;
-}
-
-.bar select {
-  width: auto;
 }
 
 .btn,
@@ -1000,6 +1023,12 @@ dd {
 }
 
 @media (max-width: 850px) {
+  .historyFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+  .historyFilters > label:first-child {
+    grid-column: 1 / -1;
+  }
   .topbar {
     gap: 14px;
   }
@@ -1045,19 +1074,34 @@ dd {
     font-size: 12px;
     padding: 7px 9px;
   }
+  .rulesTabs {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .tools {
-    padding: 12px 12px 0;
+    padding: 12px;
   }
   .search {
     min-width: 100%;
     max-width: none;
   }
-  .bar select,
+  .search input {
+    padding-right: 8px;
+  }
   .bar .btn {
     flex: 1;
     padding-inline: 8px;
-    min-width: 120px;
+    min-width: max-content;
     font-size: 13px;
+  }
+  .historyFilters,
+  .reportFilters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .historyFilters .btn,
+  .reportFilters .btn {
+    grid-column: 1 / -1;
   }
   .reset {
     padding: 4px;
@@ -1092,11 +1136,21 @@ dd {
 }
 
 @media (max-width: 510px) {
+  .lookup {
+    flex-basis: 100%;
+    order: 1;
+  }
   .topbar:has(.profile button) .profile {
     width: 100%;
     justify-content: flex-end;
   }
   .topbar:has(.profile button) .profile div {
     margin-right: auto;
+  }
+}
+
+@media (max-width: 369px) {
+  .historyFilters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

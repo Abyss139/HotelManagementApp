@@ -335,7 +335,7 @@ export function BookingForm({
               onChange={(e) => setDraft({ ...draft, deposit: e.target.value })}
             />
           </div>
-          <div className="flex items-center mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h3>Người đặt phòng</h3>
             <GuestLookup
               index={0}
@@ -477,7 +477,7 @@ export function CheckInForm({
       <h3>Khách lưu trú · {guests.length}/3</h3>
       {guests.map((guest, i) => (
         <fieldset key={i}>
-          <div className="flex justify-between items-center gap-2">
+          <div className="flex flex-wrap justify-between items-center gap-2">
             <strong>Khách {i + 1}</strong>
             <GuestLookup
               index={i}

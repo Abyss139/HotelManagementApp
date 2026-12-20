@@ -159,7 +159,7 @@ export function RulesView({ onChanged }) {
             khách tối đa và phụ thu theo thứ tự khách.
           </p>
         </div>
-        <div className="switch">
+        <div className="switch rulesTabs">
           {[
             ["rooms", "Loại phòng & Giá"],
             ["guests", "Loại khách & Hệ số"],
@@ -603,7 +603,7 @@ export function RulesView({ onChanged }) {
           </div>
 
           <form onSubmit={saveSurcharges} className="panelCard" noValidate>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div>
                 <h3 className="m-0">Thêm mức phụ thu mới theo lô</h3>
                 <p className="muted">

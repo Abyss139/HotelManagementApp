@@ -170,7 +170,7 @@ export function Board({ rooms, schedule, today, openRoom }) {
       </section>
 
       <div className="searchCard">
-        <label className="searchField grow">
+        <label className="searchField">
           <span>Số phòng</span>
           <span className="withIcon">
             <Icon name="search" />
