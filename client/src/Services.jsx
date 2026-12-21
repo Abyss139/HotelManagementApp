@@ -45,7 +45,11 @@ export function ServicesView() {
       };
       if (editing.id) {
         const updated = await request(`services/${editing.id}`, "PUT", payload);
-        setNotice(`Đã cập nhật dịch vụ ${updated.code} · ${updated.name}.`);
+        setNotice(
+          !updated
+            ? "Không có thay đổi."
+            : `Đã cập nhật dịch vụ ${updated.code} · ${updated.name}.`,
+        );
       } else {
         const created = await request("services", "POST", payload);
         setNotice(`Đã thêm dịch vụ ${created.code} · ${created.name}.`);
@@ -191,6 +195,7 @@ export function ServicesView() {
         <table>
           <thead>
             <tr>
+              <th>STT</th>
               <th>Mã DV</th>
               <th>Tên dịch vụ</th>
               <th>Đơn vị</th>
@@ -202,13 +207,14 @@ export function ServicesView() {
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center muted">
+                <td colSpan={7} className="text-center muted">
                   Chưa có dịch vụ nào. Nhấn “Thêm dịch vụ” để khởi tạo.
                 </td>
               </tr>
             ) : (
-              items.map((item) => (
+              items.map((item, i) => (
                 <tr key={item.id}>
+                  <td>{i + 1}</td>
                   <td>{item.code}</td>
                   <td>{item.name}</td>
                   <td>{item.unit}</td>

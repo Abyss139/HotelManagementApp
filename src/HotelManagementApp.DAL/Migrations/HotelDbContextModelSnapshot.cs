@@ -853,7 +853,7 @@ namespace HotelManagementApp.DAL.Migrations
 
                     b.ToTable("PHUTHU", t =>
                         {
-                            t.HasCheckConstraint("CK_PhuThu", "KhachThu >= 2 AND TiLePhuThu >= 0");
+                            t.HasCheckConstraint("CK_PhuThu", "KhachThu >= 2 AND TiLePhuThu BETWEEN 0 AND 1");
                         });
 
                     b.HasData(

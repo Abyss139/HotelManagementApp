@@ -60,7 +60,10 @@ public sealed class RoomService(IRoomStore store)
         return store.CreateBatch(actor, normalized, today ?? TodayVietnam());
     }
 
-    public static DateOnly TodayVietnam() => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+    // SQL datetime does not preserve DateTimeKind. Reservation timestamps are stored in UTC.
+    public static DateTime VietnamTime(DateTime utc) => DateTime.SpecifyKind(utc.AddHours(7), DateTimeKind.Unspecified);
+    public static DateTime VietnamNow() => VietnamTime(DateTime.UtcNow);
+    public static DateOnly TodayVietnam() => DateOnly.FromDateTime(VietnamNow());
 }
 
 public sealed class GuestService(IGuestStore store)
@@ -70,7 +73,7 @@ public sealed class GuestService(IGuestStore store)
     public Task<PagedResult<GuestDto>> Search(string? q, int page = 1, int pageSize = 20)
     {
         var p = Math.Max(1, page);
-        var size = Math.Clamp(pageSize, 1, 100);
+        var size = Math.Clamp(pageSize, 1, 50);
         return store.SearchGuests(string.IsNullOrWhiteSpace(q) ? null : q.Trim(), p, size);
     }
 
@@ -88,7 +91,7 @@ public sealed class GuestService(IGuestStore store)
         if (from.HasValue && to.HasValue && to.Value < from.Value)
             throw new ValidationError("Đến ngày phải lớn hơn hoặc bằng từ ngày.");
         var p = Math.Max(1, page);
-        var size = Math.Clamp(pageSize, 1, 100);
+        var size = Math.Clamp(pageSize, 1, 50);
         return store.SearchHistory(string.IsNullOrWhiteSpace(q) ? null : q.Trim(), guestId, from, to, p, size);
     }
 
@@ -104,10 +107,10 @@ public sealed class GuestService(IGuestStore store)
             errors.Add(new(1, "name", "Họ tên khách cần từ 1 đến 100 ký tự."));
         if (input.GuestTypeId <= 0)
             errors.Add(new(1, "guestTypeId", "Hãy chọn loại khách."));
-        if (doc.Length is 0 or > 20)
-            errors.Add(new(1, "document", "CCCD / Hộ chiếu cần từ 1 đến 20 ký tự."));
-        if (phone.Length is 0 or > 15 || !ScheduleRules.IsValidPhone(phone))
-            errors.Add(new(1, "phone", "Số điện thoại không hợp lệ (8–14 chữ số)."));
+        if (!ScheduleRules.IsValidDocument(doc))
+            errors.Add(new(1, "document", ScheduleRules.DocumentHint));
+        if (!ScheduleRules.IsValidPhone(phone))
+            errors.Add(new(1, "phone", ScheduleRules.PhoneHint));
         if (address is not null && address.Length > 255)
             errors.Add(new(1, "address", "Địa chỉ tối đa 255 ký tự."));
 
@@ -193,10 +196,10 @@ public sealed class FrontDeskService(IFrontDeskStore store)
 
         if (name.Length is 0 or > 100)
             errors.Add(new(1, "name", "Họ tên người đặt cần từ 1 đến 100 ký tự."));
-        if (doc.Length is 0 or > 20)
-            errors.Add(new(1, "document", "CCCD / Hộ chiếu cần từ 1 đến 20 ký tự."));
-        if (phone.Length is 0 or > 15 || !ScheduleRules.IsValidPhone(phone))
-            errors.Add(new(1, "phone", "Số điện thoại không hợp lệ (8–14 chữ số)."));
+        if (!ScheduleRules.IsValidDocument(doc))
+            errors.Add(new(1, "document", ScheduleRules.DocumentHint));
+        if (!ScheduleRules.IsValidPhone(phone))
+            errors.Add(new(1, "phone", ScheduleRules.PhoneHint));
         if (address?.Length > 255)
             errors.Add(new(1, "address", "Địa chỉ tối đa 255 ký tự."));
         if (note is not null && note.Length > 255)
@@ -244,12 +247,12 @@ public sealed class FrontDeskService(IFrontDeskStore store)
                     errors.Add(new(row, "name", $"Khách {row}: Nhập họ tên (1–100 ký tự)."));
                 if (g.GuestTypeId <= 0)
                     errors.Add(new(row, "guestTypeId", $"Khách {row}: Chọn loại khách."));
-                if (doc.Length is 0 or > 20)
-                    errors.Add(new(row, "document", $"Khách {row}: Nhập CCCD / Hộ chiếu (1–20 ký tự)."));
+                if (!ScheduleRules.IsValidDocument(doc))
+                    errors.Add(new(row, "document", $"Khách {row}: {ScheduleRules.DocumentHint}"));
                 else if (!seenDocs.Add(doc))
                     errors.Add(new(row, "document", $"Khách {row}: Giấy tờ '{doc}' bị trùng trong cùng phiếu."));
-                if (phone.Length is 0 or > 15 || !ScheduleRules.IsValidPhone(phone))
-                    errors.Add(new(row, "phone", $"Khách {row}: Số điện thoại không hợp lệ."));
+                if (!ScheduleRules.IsValidPhone(phone))
+                    errors.Add(new(row, "phone", $"Khách {row}: {ScheduleRules.PhoneHint}"));
                 if (address.Length is 0 or > 255)
                     errors.Add(new(row, "address", $"Khách {row}: Nhập địa chỉ (1–255 ký tự)."));
 

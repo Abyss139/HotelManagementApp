@@ -1,6 +1,9 @@
 namespace HotelManagementApp.BUS;
 
-public record SurchargeDto(int GuestOrder, decimal Rate, decimal RatePercent, DateOnly EffectiveDate, bool IsEffective);
+public record SurchargeDto(int GuestOrder, decimal Rate, decimal RatePercent, DateOnly EffectiveDate, bool IsEffective)
+{
+    public bool IsCurrent { get; init; }
+}
 
 public record RulesSnapshotDto(
     RoomTypeDto[] RoomTypes,
@@ -149,8 +152,8 @@ public sealed class RulesService(IRulesStore store)
             var item = items[i];
             if (item.GuestOrder < 2 || item.GuestOrder > maxGuests)
                 errors.Add(new(row, "guestOrder", $"Thứ tự khách phải từ 2 đến {maxGuests}."));
-            if (item.RatePercent < 0 || item.RatePercent > 100)
-                errors.Add(new(row, "ratePercent", "Tỷ lệ phụ thu phải từ 0% đến 100%."));
+            if (item.RatePercent < 0 || item.RatePercent > 100 || item.RatePercent != decimal.Truncate(item.RatePercent))
+                errors.Add(new(row, "ratePercent", "Tỷ lệ phụ thu phải là số nguyên từ 0% đến 100%."));
             if (item.EffectiveDate < now)
                 errors.Add(new(row, "effectiveDate", "Ngày áp dụng phải từ hôm nay trở đi."));
 

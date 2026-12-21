@@ -27,6 +27,13 @@ export function RulesView({ onChanged }) {
       const snap = await request("rules");
       setData(snap);
       setMaxInput(String(snap.maxGuestsPerRoom));
+      setSurchargeRows((prev) =>
+        prev.map((item) =>
+          item.oldRate == null && item.guestOrder > snap.maxGuestsPerRoom
+            ? { ...item, guestOrder: Math.max(2, snap.maxGuestsPerRoom) }
+            : item,
+        ),
+      );
     } catch (e) {
       setError(e.message);
     }
@@ -50,8 +57,16 @@ export function RulesView({ onChanged }) {
         nextDate: roomForm.nextDate || null,
       };
       if (roomForm.id) {
-        await request(`rules/room-types/${roomForm.id}`, "PUT", payload);
-        setNotice(`Đã cập nhật loại phòng ${roomForm.name}.`);
+        const updated = await request(
+          `rules/room-types/${roomForm.id}`,
+          "PUT",
+          payload,
+        );
+        setNotice(
+          !updated
+            ? "Không có thay đổi."
+            : `Đã cập nhật loại phòng ${roomForm.name}.`,
+        );
       } else {
         await request("rules/room-types", "POST", payload);
         setNotice(`Đã thêm loại phòng ${roomForm.name}.`);
@@ -78,8 +93,16 @@ export function RulesView({ onChanged }) {
         status: guestForm.status,
       };
       if (guestForm.id) {
-        await request(`rules/guest-types/${guestForm.id}`, "PUT", payload);
-        setNotice(`Đã cập nhật loại khách ${guestForm.name}.`);
+        const updated = await request(
+          `rules/guest-types/${guestForm.id}`,
+          "PUT",
+          payload,
+        );
+        setNotice(
+          !updated
+            ? "Không có thay đổi."
+            : `Đã cập nhật loại khách ${guestForm.name}.`,
+        );
       } else {
         await request("rules/guest-types", "POST", payload);
         setNotice(`Đã thêm loại khách ${guestForm.name}.`);
@@ -104,9 +127,12 @@ export function RulesView({ onChanged }) {
         maxGuests: Number(maxInput),
       });
       setNotice(
-        `Đã cập nhật số khách tối đa thành ${res.maxGuestsPerRoom} khách/phòng.`,
+        !res
+          ? "Không có thay đổi."
+          : `Đã cập nhật số khách tối đa thành ${res.maxGuestsPerRoom} khách/phòng.`,
       );
       await load();
+      await onChanged?.();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -116,6 +142,10 @@ export function RulesView({ onChanged }) {
 
   async function saveSurcharges(e) {
     e.preventDefault();
+    if (data.maxGuestsPerRoom < 2)
+      return setError(
+        "Cần cho phép ít nhất 2 khách mỗi phòng để thêm phụ thu.",
+      );
     setBusy(true);
     setError("");
     setNotice("");
@@ -126,10 +156,26 @@ export function RulesView({ onChanged }) {
         ratePercent: Number(r.ratePercent),
         effectiveDate: r.effectiveDate,
       }));
-      const added = await request("rules/surcharges/batch", "POST", payload);
-      setNotice(`Đã lưu ${added.length} mức phụ thu mới.`);
+      const changed = await request("rules/surcharges/batch", "POST", payload);
+      if (!changed) return setNotice("Không có thay đổi.");
+      const revised = changed.some((item) =>
+        data.surcharges.some(
+          (old) =>
+            old.guestOrder === item.guestOrder &&
+            old.effectiveDate === item.effectiveDate,
+        ),
+      );
+      setNotice(
+        "Đã lưu " +
+          changed.length +
+          (revised ? " mức phụ thu đã điều chỉnh." : " mức phụ thu mới."),
+      );
       setSurchargeRows([
-        { guestOrder: 3, ratePercent: 25, effectiveDate: dateAt(1) },
+        {
+          guestOrder: Math.min(3, data.maxGuestsPerRoom),
+          ratePercent: 25,
+          effectiveDate: dateAt(1),
+        },
       ]);
       await load();
     } catch (err) {
@@ -147,7 +193,12 @@ export function RulesView({ onChanged }) {
       .join(" ");
   }
 
-  if (!data) return <p className="p-8 text-center">Đang tải quy định…</p>;
+  if (!data)
+    return (
+      <p className="p-8 text-center" role={error ? "alert" : "status"}>
+        {error || "Đang tải quy định…"}
+      </p>
+    );
 
   return (
     <section>
@@ -216,7 +267,7 @@ export function RulesView({ onChanged }) {
           </div>
 
           {roomForm && (
-            <form onSubmit={saveRoomType} className="panelCard" noValidate>
+            <form onSubmit={saveRoomType} className="panelCard">
               <h3>
                 {roomForm.id
                   ? `Cập nhật loại phòng ${roomForm.name}`
@@ -278,7 +329,7 @@ export function RulesView({ onChanged }) {
                   <input
                     aria-label="Ngày đổi giá kế tiếp"
                     type="date"
-                    min={dateAt()}
+                    min={dateAt(1)}
                     value={roomForm.nextDate}
                     onChange={(e) =>
                       setRoomForm({ ...roomForm, nextDate: e.target.value })
@@ -321,6 +372,7 @@ export function RulesView({ onChanged }) {
             <table>
               <thead>
                 <tr>
+                  <th>STT</th>
                   <th>Loại phòng</th>
                   <th>Đơn giá hiện tại</th>
                   <th>Ngày áp dụng</th>
@@ -331,8 +383,9 @@ export function RulesView({ onChanged }) {
                 </tr>
               </thead>
               <tbody>
-                {data.roomTypes.map((t) => (
+                {data.roomTypes.map((t, i) => (
                   <tr key={t.id}>
+                    <td>{i + 1}</td>
                     <td>
                       <strong>Loại {t.name}</strong>
                     </td>
@@ -405,7 +458,7 @@ export function RulesView({ onChanged }) {
           </div>
 
           {guestForm && (
-            <form onSubmit={saveGuestType} className="panelCard" noValidate>
+            <form onSubmit={saveGuestType} className="panelCard">
               <h3>
                 {guestForm.id
                   ? `Cập nhật loại khách ${guestForm.name}`
@@ -435,8 +488,9 @@ export function RulesView({ onChanged }) {
                   <input
                     aria-label="Hệ số loại khách"
                     type="number"
-                    step="0.05"
-                    min="0.1"
+                    step="0.01"
+                    min="0.01"
+                    max="10"
                     required
                     value={guestForm.coefficient}
                     onChange={(e) =>
@@ -483,6 +537,7 @@ export function RulesView({ onChanged }) {
             <table>
               <thead>
                 <tr>
+                  <th>STT</th>
                   <th>Loại khách</th>
                   <th>Hệ số</th>
                   <th>Trạng thái</th>
@@ -490,8 +545,9 @@ export function RulesView({ onChanged }) {
                 </tr>
               </thead>
               <tbody>
-                {data.guestTypes.map((g) => (
+                {data.guestTypes.map((g, i) => (
                   <tr key={g.id}>
+                    <td>{i + 1}</td>
                     <td>
                       <strong>{g.name}</strong>
                     </td>
@@ -534,7 +590,7 @@ export function RulesView({ onChanged }) {
       )}
 
       {tab === "max" && (
-        <form onSubmit={saveMaxGuests} className="panelCard" noValidate>
+        <form onSubmit={saveMaxGuests} className="panelCard">
           <h3>Giới hạn số khách tối đa mỗi phòng</h3>
           <p className="muted mb-3">
             Giá trị hiện tại: <strong>{data.maxGuestsPerRoom}</strong>{" "}
@@ -566,181 +622,273 @@ export function RulesView({ onChanged }) {
 
       {tab === "surcharges" && (
         <>
-          <div className="tableWrap mb-4">
-            <table>
-              <thead>
-                <tr>
-                  <th>Khách thứ</th>
-                  <th>Tỷ lệ phụ thu (%)</th>
-                  <th>Ngày áp dụng</th>
-                  <th>Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.surcharges.map((s) => (
-                  <tr key={`${s.guestOrder}-${s.effectiveDate}`}>
-                    <td>Khách thứ {s.guestOrder}</td>
-                    <td>
-                      <strong>{s.ratePercent}%</strong>
-                    </td>
-                    <td>{dateLabel(s.effectiveDate)}</td>
-                    <td>
-                      <span
-                        className={
-                          "status " + (s.isEffective ? "occupied" : "reserved")
-                        }
-                      >
-                        <i />
-                        {s.isEffective
-                          ? "Đã có hiệu lực (chỉ đọc)"
-                          : "Sắp áp dụng"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {[
+            ["Mức đang áp dụng", data.surcharges.filter((s) => s.isCurrent)],
+            ["Mức sắp áp dụng", data.surcharges.filter((s) => !s.isEffective)],
+            [
+              "Lịch sử phụ thu",
+              data.surcharges.filter((s) => s.isEffective && !s.isCurrent),
+            ],
+          ].map(
+            ([label, rows]) =>
+              rows.length > 0 && (
+                <section key={label}>
+                  <h3>{label}</h3>
+                  <div className="tableWrap mb-4">
+                    <table aria-label={label}>
+                      <thead>
+                        <tr>
+                          <th>STT</th>
+                          <th>Khách thứ</th>
+                          <th>Tỷ lệ phụ thu (%)</th>
+                          <th>Ngày áp dụng</th>
+                          <th>Trạng thái</th>
+                          <th></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((s, i) => (
+                          <tr key={`${s.guestOrder}-${s.effectiveDate}`}>
+                            <td>{i + 1}</td>
+                            <td>Khách thứ {s.guestOrder}</td>
+                            <td>
+                              <strong>{s.ratePercent}%</strong>
+                            </td>
+                            <td>{dateLabel(s.effectiveDate)}</td>
+                            <td>
+                              <span
+                                className={
+                                  "status " +
+                                  (s.isCurrent
+                                    ? "occupied"
+                                    : s.isEffective
+                                      ? "cleaning"
+                                      : "reserved")
+                                }
+                              >
+                                <i />
+                                {s.isCurrent
+                                  ? "Đang áp dụng"
+                                  : s.isEffective
+                                    ? "Không áp dụng"
+                                    : "Sắp áp dụng"}
+                              </span>
+                            </td>
+                            <td>
+                              {!s.isEffective && (
+                                <button
+                                  className="btn"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setSurchargeRows([
+                                      { ...s, oldRate: s.ratePercent },
+                                    ]);
+                                    setError("");
+                                    setNotice("");
+                                    setRowErrors([]);
+                                  }}
+                                >
+                                  <Icon name="edit" /> Sửa
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              ),
+          )}
 
-          <form onSubmit={saveSurcharges} className="panelCard" noValidate>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <div>
-                <h3 className="m-0">Thêm mức phụ thu mới theo lô</h3>
-                <p className="muted">
-                  Khách thứ từ 2 đến {data.maxGuestsPerRoom}, tỷ lệ 0–100%, ngày
-                  áp dụng từ hôm nay trở đi.
-                </p>
+          {data.maxGuestsPerRoom < 2 ? (
+            <p className="muted">
+              Mỗi phòng chỉ nhận một khách nên không áp dụng phụ thu.
+            </p>
+          ) : (
+            <form
+              onSubmit={saveSurcharges}
+              className="panelCard"
+              onChange={() => {
+                setError("");
+                setNotice("");
+                setRowErrors([]);
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div>
+                  <h3 className="m-0">
+                    {surchargeRows.some((r) => r.oldRate != null)
+                      ? "Điều chỉnh mức phụ thu sắp áp dụng"
+                      : "Thêm mức phụ thu mới theo lô"}
+                  </h3>
+                  <p className="muted">
+                    Khách thứ từ 2 đến {data.maxGuestsPerRoom}, tỷ lệ nguyên
+                    0–100%, ngày áp dụng từ hôm nay trở đi.
+                  </p>
+                </div>
+                {surchargeRows.some((r) => r.oldRate != null) && (
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      setSurchargeRows([
+                        {
+                          guestOrder: Math.min(3, data.maxGuestsPerRoom),
+                          ratePercent: 25,
+                          effectiveDate: dateAt(1),
+                        },
+                      ]);
+                      setError("");
+                      setRowErrors([]);
+                    }}
+                  >
+                    Hủy sửa
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() =>
+                    setSurchargeRows([
+                      ...surchargeRows,
+                      {
+                        guestOrder: Math.min(3, data.maxGuestsPerRoom),
+                        ratePercent: 25,
+                        effectiveDate: dateAt(1),
+                      },
+                    ])
+                  }
+                >
+                  <Icon name="add" />
+                  Thêm dòng
+                </button>
               </div>
-              <button
-                type="button"
-                className="btn"
-                onClick={() =>
-                  setSurchargeRows([
-                    ...surchargeRows,
-                    {
-                      guestOrder: Math.min(3, data.maxGuestsPerRoom),
-                      ratePercent: 25,
-                      effectiveDate: dateAt(1),
-                    },
-                  ])
-                }
-              >
-                <Icon name="add" />
-                Thêm dòng
-              </button>
-            </div>
-            <div className="tableWrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Dòng</th>
-                    <th>Khách thứ *</th>
-                    <th>Tỷ lệ (%) *</th>
-                    <th>Ngày áp dụng *</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {surchargeRows.map((r, i) => {
-                    const ordErr = surchargeError(i, "guestOrder");
-                    const rateErr = surchargeError(i, "ratePercent");
-                    const dateErr = surchargeError(i, "effectiveDate");
-                    return (
-                      <tr key={i}>
-                        <td>{i + 1}</td>
-                        <td>
-                          <input
-                            aria-label={`Khách thứ dòng ${i + 1}`}
-                            type="number"
-                            min="2"
-                            max={data.maxGuestsPerRoom}
-                            value={r.guestOrder}
-                            aria-invalid={!!ordErr}
-                            onChange={(e) =>
-                              setSurchargeRows(
-                                surchargeRows.map((x, idx) =>
-                                  idx === i
-                                    ? { ...x, guestOrder: e.target.value }
-                                    : x,
-                                ),
-                              )
-                            }
-                          />
-                          {ordErr && <small className="error">{ordErr}</small>}
-                        </td>
-                        <td>
-                          <input
-                            aria-label={`Tỷ lệ dòng ${i + 1}`}
-                            type="number"
-                            min="0"
-                            max="100"
-                            step="1"
-                            value={r.ratePercent}
-                            aria-invalid={!!rateErr}
-                            onChange={(e) =>
-                              setSurchargeRows(
-                                surchargeRows.map((x, idx) =>
-                                  idx === i
-                                    ? { ...x, ratePercent: e.target.value }
-                                    : x,
-                                ),
-                              )
-                            }
-                          />
-                          {rateErr && (
-                            <small className="error">{rateErr}</small>
-                          )}
-                        </td>
-                        <td>
-                          <input
-                            aria-label={`Ngày áp dụng dòng ${i + 1}`}
-                            type="date"
-                            min={dateAt()}
-                            value={r.effectiveDate}
-                            aria-invalid={!!dateErr}
-                            onChange={(e) =>
-                              setSurchargeRows(
-                                surchargeRows.map((x, idx) =>
-                                  idx === i
-                                    ? { ...x, effectiveDate: e.target.value }
-                                    : x,
-                                ),
-                              )
-                            }
-                          />
-                          {dateErr && (
-                            <small className="error">{dateErr}</small>
-                          )}
-                        </td>
-                        <td>
-                          {surchargeRows.length > 1 && (
-                            <button
-                              type="button"
-                              className="icon"
-                              aria-label={`Xóa dòng phụ thu ${i + 1}`}
-                              onClick={() =>
+              <div className="tableWrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Dòng</th>
+                      <th>Khách thứ *</th>
+                      <th>Tỷ lệ (%) *</th>
+                      <th>Ngày áp dụng *</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {surchargeRows.map((r, i) => {
+                      const ordErr = surchargeError(i, "guestOrder");
+                      const rateErr = surchargeError(i, "ratePercent");
+                      const dateErr = surchargeError(i, "effectiveDate");
+                      return (
+                        <tr key={i}>
+                          <td>{i + 1}</td>
+                          <td>
+                            <input
+                              aria-label={`Khách thứ dòng ${i + 1}`}
+                              type="number"
+                              min="2"
+                              required
+                              readOnly={r.oldRate != null}
+                              max={data.maxGuestsPerRoom}
+                              value={r.guestOrder}
+                              aria-invalid={!!ordErr}
+                              onChange={(e) =>
                                 setSurchargeRows(
-                                  surchargeRows.filter((_, idx) => idx !== i),
+                                  surchargeRows.map((x, idx) =>
+                                    idx === i
+                                      ? { ...x, guestOrder: e.target.value }
+                                      : x,
+                                  ),
                                 )
                               }
-                            >
-                              <Icon name="delete" />
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button className="btn primary" disabled={busy}>
-                <Icon name="check" />
-                {busy ? "Đang lưu…" : "Xác nhận lưu phụ thu"}
-              </button>
-            </div>
-          </form>
+                            />
+                            {ordErr && (
+                              <small className="error">{ordErr}</small>
+                            )}
+                          </td>
+                          <td>
+                            <input
+                              aria-label={`Tỷ lệ dòng ${i + 1}`}
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="1"
+                              required
+                              value={r.ratePercent}
+                              aria-invalid={!!rateErr}
+                              onChange={(e) =>
+                                setSurchargeRows(
+                                  surchargeRows.map((x, idx) =>
+                                    idx === i
+                                      ? { ...x, ratePercent: e.target.value }
+                                      : x,
+                                  ),
+                                )
+                              }
+                            />
+                            {r.oldRate != null && (
+                              <small>
+                                {r.oldRate}% → {r.ratePercent}%
+                              </small>
+                            )}{" "}
+                            {rateErr && (
+                              <small className="error">{rateErr}</small>
+                            )}
+                          </td>
+                          <td>
+                            <input
+                              aria-label={`Ngày áp dụng dòng ${i + 1}`}
+                              type="date"
+                              min={dateAt()}
+                              required
+                              readOnly={r.oldRate != null}
+                              value={r.effectiveDate}
+                              aria-invalid={!!dateErr}
+                              onChange={(e) =>
+                                setSurchargeRows(
+                                  surchargeRows.map((x, idx) =>
+                                    idx === i
+                                      ? { ...x, effectiveDate: e.target.value }
+                                      : x,
+                                  ),
+                                )
+                              }
+                            />
+                            {dateErr && (
+                              <small className="error">{dateErr}</small>
+                            )}
+                          </td>
+                          <td>
+                            {surchargeRows.length > 1 && (
+                              <button
+                                type="button"
+                                className="icon"
+                                aria-label={`Xóa dòng phụ thu ${i + 1}`}
+                                onClick={() =>
+                                  setSurchargeRows(
+                                    surchargeRows.filter((_, idx) => idx !== i),
+                                  )
+                                }
+                              >
+                                <Icon name="delete" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-4 flex justify-end">
+                <button className="btn primary" disabled={busy}>
+                  <Icon name="check" />
+                  {busy ? "Đang lưu…" : "Xác nhận lưu phụ thu"}
+                </button>
+              </div>
+            </form>
+          )}
         </>
       )}
     </section>

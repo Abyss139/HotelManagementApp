@@ -127,7 +127,7 @@ public sealed class Phase5SqlTests : IAsyncLifetime
 
         (await PostJson(reception, $"/api/stays/{stayA.Id}/services", new ServiceUsageInput(water.Id, 2))).EnsureSuccessStatusCode();
         (await PostJson(reception, "/api/invoices",
-            new InvoiceCreateInput([stayA.Id, stayB.Id], "Công ty Nghiệm Thu", "HCM", today, 672500m))).EnsureSuccessStatusCode();
+            new InvoiceCreateInput([stayA.Id, stayB.Id], "Công ty Nghiệm Thu", "HCM", today, 672500m, IsOrganization: true))).EnsureSuccessStatusCode();
 
         // --- 5.2 Guest types & max guests; edit guest with stopped guest type ---
         var vipType = (await (await PostJson(director, "/api/rules/guest-types", new GuestTypeInput("VIP", 1.2m)))

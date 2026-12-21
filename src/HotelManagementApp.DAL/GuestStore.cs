@@ -148,6 +148,9 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
         if (await db.Set<KhachHang>().AnyAsync(k => k.CCCD == input.Document && k.MaKhachHang != id))
             throw new ValidationError("Số CCCD / Hộ chiếu đã thuộc về khách hàng khác.", [new(1, "document", "Giấy tờ bị trùng.")]);
 
+        if (entity.HoTen == input.Name && entity.MaLoaiKhach == input.GuestTypeId &&
+            entity.CCCD == input.Document && entity.SoDienThoai == input.Phone && entity.DiaChi == input.Address)
+            throw new NoChanges();
         entity.HoTen = input.Name;
         entity.MaLoaiKhach = input.GuestTypeId;
         entity.CCCD = input.Document;
@@ -198,7 +201,9 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
                     from cthd in cthdGroup.DefaultIfEmpty()
                     join hd in db.Set<HoaDon>().AsNoTracking() on cthd.MaHoaDon equals hd.MaHoaDon into hdGroup
                     from hd in hdGroup.DefaultIfEmpty()
-                    select new { k, pt, p, lp, cthd, hd };
+                    join b in db.Set<PhieuDatPhong>().AsNoTracking() on pt.MaDatPhong equals b.MaDatPhong into bookings
+                    from booking in bookings.DefaultIfEmpty()
+                    select new { k, pt, p, lp, cthd, hd, booking };
 
         if (guestId.HasValue)
             query = query.Where(x => x.k.MaKhachHang == guestId.Value);
@@ -229,6 +234,7 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
         var rawRows = await query
             .OrderByDescending(x => x.pt.NgayBatDauThue)
             .ThenByDescending(x => x.pt.MaPhieuThue)
+            .ThenBy(x => x.k.MaKhachHang)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(x => new
@@ -246,7 +252,10 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
                 x.pt.TinhTrang,
                 InvoiceId = x.hd != null ? (int?)x.hd.MaHoaDon : null,
                 InvoiceTotal = x.hd != null ? (decimal?)x.hd.TriGia : null,
-                RoomTotal = x.cthd != null ? (decimal?)x.cthd.ThanhTien : null
+                RoomTotal = x.cthd != null ? (decimal?)x.cthd.ThanhTien : null,
+                Deposit = x.booking == null ? 0m : x.booking.TienDatCoc,
+                Services = db.Set<SuDungDichVu>().Where(s => s.MaPhieuThue == x.pt.MaPhieuThue)
+                    .Sum(s => (decimal?)s.ThanhTien) ?? 0m
             })
             .ToArrayAsync();
 
@@ -267,7 +276,8 @@ public sealed class GuestStore(HotelDbContext db) : IGuestStore
             x.InvoiceId,
             x.InvoiceTotal,
             x.RoomTotal,
-            x.InvoiceId.HasValue ? "Đã thanh toán" : "Chưa thanh toán")).ToArray();
+            x.InvoiceId.HasValue ? "Đã thanh toán" : "Chưa thanh toán",
+            x.RoomTotal + x.Services - x.Deposit)).ToArray();
 
         return new(rows, total, page, pageSize);
     }

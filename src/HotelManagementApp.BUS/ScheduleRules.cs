@@ -9,8 +9,14 @@ public static class ScheduleRules
     public static string Normalize(string? value) =>
         string.IsNullOrWhiteSpace(value) ? "" : Regex.Replace(value.Trim(), @"\s+", " ");
 
+    public const string DocumentHint = "CCCD cần 12 chữ số hoặc hộ chiếu gồm 4–20 ký tự có cả chữ và số.";
+    public const string PhoneHint = "Nhập số điện thoại bắt đầu bằng 0 (10–11 chữ số) hoặc mã quốc tế có dấu +.";
+
+    public static bool IsValidDocument(string document) =>
+        Regex.IsMatch(document, @"\A(?:[0-9]{12}|(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*[0-9])[A-Za-z0-9]{4,20})\z");
+
     public static bool IsValidPhone(string phone) =>
-        Regex.IsMatch(phone, @"\A\+?[0-9]{8,14}\z");
+        Regex.IsMatch(phone, @"\A(?:0[1-9][0-9]{8,9}|\+84[1-9][0-9]{8,9}|\+(?!84)[1-9][0-9]{7,13})\z");
 
     public static decimal EffectivePrice(decimal currentPrice, decimal? nextPrice, DateOnly? nextDate, DateOnly onDate) =>
         nextPrice.HasValue && nextDate.HasValue && onDate >= nextDate.Value ? nextPrice.Value : currentPrice;

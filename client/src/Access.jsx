@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { Icon } from "./Icon";
+import { hotelTimeZone } from "./rooms";
 
 export async function request(path, method = "GET", body) {
   const res = await fetch("/api/" + path, {
@@ -27,6 +28,28 @@ export async function request(path, method = "GET", body) {
     throw error;
   }
   return data;
+}
+
+function PasswordField({ label, ...props }) {
+  const [visible, setVisible] = useState(false);
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id}>{label}</label>
+      <div className="passwordField">
+        <input id={id} {...props} type={visible ? "text" : "password"} />
+        <button
+          type="button"
+          aria-controls={id}
+          aria-pressed={visible}
+          onClick={() => setVisible((v) => !v)}
+        >
+          {visible ? "Ẩn" : "Hiện"}
+          <span className="sr-only"> {label.toLowerCase()}</span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function SignIn({ user, onSession, cancel, seeded }) {
@@ -106,35 +129,29 @@ export function SignIn({ user, onSession, cancel, seeded }) {
           )}
           {password ? (
             <>
-              <label>
-                Mật khẩu hiện tại
-                <input
-                  type="password"
-                  name="current"
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
-              <label>
-                Mật khẩu mới
-                <input
-                  type="password"
-                  name="password"
-                  minLength={10}
-                  placeholder="Ít nhất 10 ký tự"
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
-              <label>
-                Nhập lại mật khẩu mới
-                <input
-                  type="password"
-                  name="confirm"
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
+              <PasswordField
+                label="Mật khẩu hiện tại"
+
+                name="current"
+                autoComplete="current-password"
+                required
+              />
+              <PasswordField
+                label="Mật khẩu mới"
+
+                name="password"
+                minLength={10}
+                placeholder="Ít nhất 10 ký tự"
+                autoComplete="new-password"
+                required
+              />
+              <PasswordField
+                label="Nhập lại mật khẩu mới"
+
+                name="confirm"
+                autoComplete="new-password"
+                required
+              />
             </>
           ) : user ? (
             <label>
@@ -153,15 +170,13 @@ export function SignIn({ user, onSession, cancel, seeded }) {
                 Tên đăng nhập
                 <input name="username" autoComplete="username" required />
               </label>
-              <label>
-                Mật khẩu
-                <input
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                />
-              </label>
+              <PasswordField
+                label="Mật khẩu"
+
+                name="password"
+                autoComplete="current-password"
+                required
+              />
             </>
           )}
           {error && (
@@ -421,17 +436,15 @@ export function Access({ user, refresh }) {
                   Điện thoại
                   <input type="tel" name="phone" maxLength={15} />
                 </label>
-                <label>
-                  Mật khẩu tạm
-                  <input
-                    name="password"
-                    placeholder="Ít nhất 10 ký tự"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={10}
-                    required
-                  />
-                </label>
+                <PasswordField
+                  label="Mật khẩu tạm"
+                  name="password"
+                  placeholder="Ít nhất 10 ký tự"
+
+                  autoComplete="new-password"
+                  minLength={10}
+                  required
+                />
                 <p className="muted">
                   Nhân viên sẽ đổi mật khẩu khi đăng nhập lần đầu.
                 </p>
@@ -572,7 +585,11 @@ export function Access({ user, refresh }) {
             <tbody>
               {logs.map((l, i) => (
                 <tr key={i}>
-                  <td>{new Date(l.time + "Z").toLocaleString("vi-VN")}</td>
+                  <td>
+                    {new Date(
+                      l.time.endsWith("Z") ? l.time : l.time + "Z",
+                    ).toLocaleString("vi-VN", { timeZone: hotelTimeZone })}
+                  </td>
                   <td>{l.username}</td>
                   <td>{l.action}</td>
                   <td>{l.target}</td>

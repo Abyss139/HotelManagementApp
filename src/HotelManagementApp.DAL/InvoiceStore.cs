@@ -59,7 +59,29 @@ public sealed class InvoiceStore(HotelDbContext db) : IInvoiceStore
             throw new ConflictError(
                 "Số tiền hóa đơn đã thay đổi sau khi xem trước (có phát sinh dịch vụ mới). Vui lòng xem trước lại trước khi xác nhận.");
 
-        var paymentDateTime = paymentDate.ToDateTime(TimeOnly.FromDateTime(DateTime.UtcNow));
+        // Use the same guest order as FrontDeskStore.LoadStays. Hold the guest row
+        // until commit so that an edit cannot change the payer after validation.
+        if (!input.IsOrganization)
+        {
+            var primaryIds = await db.Set<ChiTietPhieuThue>().AsNoTracking()
+                .Where(d => orderedStayIds.Contains(d.MaPhieuThue))
+                .GroupBy(d => d.MaPhieuThue)
+                .Select(g => g.Min(d => d.MaKhachHang)).ToArrayAsync();
+            if (primaryIds.Length != orderedStayIds.Length || primaryIds.Distinct().Count() != 1)
+                throw new ValidationError("Các phòng có khách khác nhau. Hãy lập riêng hoặc chọn cơ quan thanh toán chung.");
+
+            var guest = await db.Set<KhachHang>()
+                .FromSqlInterpolated($"SELECT * FROM CT_KHACHHANG WITH (HOLDLOCK) WHERE MaKhachHang = {primaryIds[0]}")
+                .AsNoTracking().SingleAsync();
+            var name = ScheduleRules.Normalize(guest.HoTen);
+            var address = ScheduleRules.Normalize(guest.DiaChi);
+            if (name != input.PayerName || address != (input.PayerAddress ?? ""))
+                throw new ConflictError("Thông tin khách thanh toán đã thay đổi. Vui lòng kiểm tra lại phiếu thuê.");
+        }
+
+        var paymentDateTime = RoomService.VietnamNow();
+        if (DateOnly.FromDateTime(paymentDateTime) != paymentDate)
+            throw new ConflictError("Đã sang ngày mới. Vui lòng xem trước lại hóa đơn.");
         var invoice = new HoaDon
         {
             NgayThanhToan = paymentDateTime,

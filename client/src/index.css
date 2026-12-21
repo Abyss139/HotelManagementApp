@@ -390,6 +390,29 @@ input:disabled {
   color: var(--secondary);
 }
 
+.passwordField {
+  position: relative;
+  margin-top: 5px;
+}
+.passwordField input {
+  padding-right: 64px;
+}
+.passwordField input::-ms-reveal {
+  display: none;
+}
+.passwordField button {
+  position: absolute;
+  inset: 2px 3px 2px auto;
+  border-radius: 8px;
+  min-width: 52px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #165bb5;
+}
+.passwordField button:hover {
+  background: #edf4ff;
+}
+
 input::placeholder {
   color: #94a3b8;
   font-weight: 400;

@@ -3,7 +3,7 @@ import { useDialog } from "./useDialog";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { request } from "./Access";
-import { money } from "./rooms";
+import { dateAt, money } from "./rooms";
 
 function ReportPrintModal({ report, close }) {
   const ref = useDialog();
@@ -72,9 +72,9 @@ function ReportPrintModal({ report, close }) {
 }
 
 export function ReportsView() {
-  const now = new Date();
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(now.getFullYear());
+  const [yearNow, monthNow] = dateAt().split("-").map(Number);
+  const [month, setMonth] = useState(monthNow);
+  const [year, setYear] = useState(yearNow);
   const [current, setCurrent] = useState(null);
   const [list, setList] = useState([]);
   const [printing, setPrinting] = useState(null);

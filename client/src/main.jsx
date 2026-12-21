@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useRef, useEffect, useState } from "react";
 import { useDialog } from "./useDialog";
 import { Icon } from "./Icon";
 import {
@@ -376,32 +376,50 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
     return () => clearInterval(timer);
   }, []);
 
+  const [maxGuests, setMaxGuests] = useState(user.demo ? 3 : null);
+  const [deskError, setDeskError] = useState("");
+  const revision = useRef(0);
   const refreshDesk = useCallback(async () => {
     if (user.demo) return;
-    await reloadRooms?.();
-    const [resList, stayList, types] = await Promise.all([
-      can("bookings")
-        ? request("reservations").catch(() => [])
-        : Promise.resolve([]),
-      can("stays") ? request("stays").catch(() => []) : Promise.resolve([]),
-      can("rooms")
-        ? request("guests/types").catch(() => [])
-        : Promise.resolve([]),
-    ]);
-    setGuestTypes(types ?? []);
-    const mappedRes = (resList ?? []).map(mapReservation);
-    const mappedStays = (stayList ?? []).map(mapStay);
-    setAllReservations(mappedRes);
-    setActiveStays(mappedStays);
-    const activeRes = mappedRes.filter((r) => r.status === "Chưa nhận phòng");
-    setSchedule([...activeRes, ...mappedStays]);
-  }, [user.demo, user.permissions.join(","), reloadRooms]);
+    const seq = ++revision.current;
+    const desk = can("stays") || can("bookings");
+    try {
+      const [, resList, stayList, types, limit] = await Promise.all([
+        can("rooms") && reloadRooms(() => seq === revision.current),
+        can("bookings") ? request("reservations") : [],
+        can("stays") ? request("stays") : [],
+        desk && can("rooms") ? request("guests/types") : [],
+        desk && can("rooms") ? request("rooms/guest-limit") : null,
+      ]);
+      if (seq !== revision.current) return;
+      const mappedRes = resList.map(mapReservation);
+      const mappedStays = stayList.map(mapStay);
+      setMaxGuests(limit);
+      setGuestTypes(types);
+      setAllReservations(mappedRes);
+      setActiveStays(mappedStays);
+      setSchedule([
+        ...mappedRes.filter((r) => r.status === "Chưa nhận phòng"),
+        ...mappedStays,
+      ]);
+      setDeskError("");
+    } catch {
+      if (seq === revision.current)
+        setDeskError(
+          "Không thể cập nhật lịch phòng và quy định. Vui lòng tải lại trước khi tiếp tục.",
+        );
+    }
+  }, [user, reloadRooms]);
 
   useEffect(() => {
     refreshDesk();
-  }, [refreshDesk]);
+    return () => {
+      revision.current++;
+    };
+  }, [refreshDesk, today]);
 
   function openRoom(room, range) {
+    refreshDesk();
     setPanel({ room, range, step: "room" });
   }
   function showBooking(booking) {
@@ -452,7 +470,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
           const matchedType = guestTypes.find((t) => t.name === g.type);
           return {
             name: g.name,
-            guestTypeId: g.guestTypeId ?? matchedType?.id ?? 1,
+            guestTypeId: g.guestTypeId ?? matchedType?.id ?? null,
             document: g.document,
             phone: g.phone,
             address: g.address,
@@ -476,7 +494,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
           name: draft.guest.name,
           document: draft.guest.document,
           phone: draft.guest.phone,
-          guestTypeId: draft.guest.guestTypeId ?? 1,
+          guestTypeId: draft.guest.guestTypeId ?? null,
           address: draft.guest.address || null,
         },
       };
@@ -500,10 +518,16 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
   };
   const details = room
     ? schedule
-        .filter((r) => r.number === room.number && (!r.end || r.end > today))
+        .filter(
+          (r) =>
+            r.number === room.number &&
+            (r.checkedIn || !r.end || r.end > today),
+        )
         .sort((a, b) => a.start.localeCompare(b.start))
     : [];
-  const roomToday = room && roomStatus(room, schedule, today, dateAt(1));
+  const roomToday = user.demo
+    ? room && roomStatus(room, schedule, today, dateAt(1))
+    : (rooms.find((r) => r.id === room?.id)?.now ?? room?.now);
   const titles = {
     room: "Chi tiết phòng",
     book: booking ? "Sửa phiếu đặt" : "Đặt phòng",
@@ -572,7 +596,10 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
             {!user.demo && can("invoices") && (
               <button
                 aria-current={view === "invoices" ? "page" : undefined}
-                onClick={() => setView("invoices")}
+                onClick={() => {
+                  setCheckoutStayId(null);
+                  setView("invoices");
+                }}
               >
                 <Icon name="receipt_long" filled={view === "invoices"} />
                 Hóa đơn
@@ -637,6 +664,14 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
         </div>
       </header>
       <main className="wrap">
+        {deskError && (
+          <p role="alert" className="bannerError">
+            {deskError}{" "}
+            <button className="underline" onClick={refreshDesk}>
+              Thử lại
+            </button>
+          </p>
+        )}
         {view === "access" && showAdmin && (
           <Access
             user={user}
@@ -670,6 +705,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
         {can("rooms") && (
           <div hidden={view !== "rooms"}>
             <Board
+              demo={user.demo}
               rooms={rooms}
               today={today}
               schedule={schedule}
@@ -691,6 +727,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
                 <thead>
                   <tr>
                     {[
+                      "STT",
                       "Mã phiếu",
                       "Người đặt",
                       "Phòng",
@@ -708,8 +745,9 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {reservations.map((entry) => (
+                  {reservations.map((entry, i) => (
                     <tr key={entry.id}>
+                      <td>{i + 1}</td>
                       <td>#{entry.id}</td>
                       <td>{entry.guest.name}</td>
                       <td>{entry.number}</td>
@@ -757,6 +795,8 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
                 <p className="muted">
                   Vai trò này chỉ được xem tình trạng phòng.
                 </p>
+              ) : deskError || !maxGuests ? (
+                <p className="muted">{deskError || "Đang tải lịch phòng…"}</p>
               ) : details.length === 0 ? (
                 <p className="muted">Chưa có lượt đặt hoặc thuê phòng.</p>
               ) : (
@@ -782,7 +822,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
                   ))
               )}
               <footer>
-                {can("bookings") && (
+                {can("bookings") && !!maxGuests && !deskError && (
                   <button
                     className="btn"
                     onClick={() => setPanel({ ...panel, step: "book" })}
@@ -792,6 +832,8 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
                   </button>
                 )}
                 {can("stays") &&
+                  !!maxGuests &&
+                  !deskError &&
                   roomToday === "available" &&
                   initial.start === today && (
                     <button
@@ -807,6 +849,8 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
           )}
           {panel.step === "book" && (
             <BookingForm
+              maxGuests={maxGuests}
+              guestTypes={guestTypes}
               {...{
                 initial,
                 rooms,
@@ -820,6 +864,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
           )}
           {panel.step === "checkin" && (
             <CheckInForm
+              maxGuests={maxGuests}
               {...{
                 initial,
                 room,
@@ -865,7 +910,9 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
                   <Summary booking={booking} />
                 </>
               )}
-              {!booking.checkedIn &&
+              {!deskError &&
+                !!maxGuests &&
+                !booking.checkedIn &&
                 !booking.received &&
                 booking.start >= today && (
                   <footer>
@@ -903,6 +950,8 @@ async function loadUser(setSeeded) {
   const health = await request("health");
   if (health.database === "disabled") return demo;
   setSeeded(health.mode === "demo");
+  document.title =
+    "Hotel Desk · " + (health.mode === "demo" ? "Demo" : "Production");
   return request("session");
 }
 
@@ -929,9 +978,9 @@ function App() {
     return () => window.removeEventListener("session-ended", end);
   }, []);
   const load = !!user?.permissions.includes("rooms");
-  const reloadRooms = useCallback(async () => {
+  const reloadRooms = useCallback(async (isCurrent) => {
     const r = await request("rooms");
-    setRooms(r);
+    if (isCurrent()) setRooms(r);
   }, []);
   useEffect(() => {
     if (!load) return;

@@ -47,6 +47,7 @@ public sealed partial class ReliabilityTests(ReliabilityFixture fixture) : IClas
     [InlineData("UPDATE LOAIKHACH SET TrangThai=N'Invalid' WHERE MaLoaiKhach=2", "CK_LoaiKhach")]
     [InlineData("UPDATE THAMSO SET GiaTri=1.5 WHERE TenThamSo='SoKhachToiDa'", "CK_ThamSo")]
     [InlineData("UPDATE THAMSO SET GiaTri=0 WHERE TenThamSo='SoKhachToiDa'", "CK_ThamSo")]
+    [InlineData("UPDATE PHUTHU SET TiLePhuThu=1.01 WHERE KhachThu=3", "CK_PhuThu")]
     [InlineData("UPDATE PHUTHU SET TiLePhuThu=-1 WHERE KhachThu=3", "CK_PhuThu")]
     [InlineData("UPDATE PHUTHU SET KhachThu=1 WHERE KhachThu=3", "CK_PhuThu")]
     [InlineData("UPDATE NGUOIDUNG SET TrangThai=N'Invalid' WHERE TenDangNhap='desk_a'", "CK_NguoiDung")]

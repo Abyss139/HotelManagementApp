@@ -9,10 +9,18 @@ export const money = new Intl.NumberFormat("vi-VN", {
   currency: "VND",
 });
 export const dateLabel = (date) => date.split("-").reverse().join("/");
+export const hotelTimeZone = "Asia/Ho_Chi_Minh";
+const hotelDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: hotelTimeZone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 export function dateAt(offset = 0, now = new Date()) {
-  const date = new Date(
-    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset),
-  );
+  const day = hotelDate.format(now);
+  if (offset === 0) return day;
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
 
@@ -80,8 +88,10 @@ export function conflict(schedule, booking) {
   return schedule.find(
     (item) =>
       item.number === booking.number &&
-      item.id !== booking.id &&
-      (!item.end || booking.start < item.end) &&
+      (item.checkedIn || item.id !== booking.id) &&
+      (!item.end ||
+        (item.checkedIn && item.end <= dateAt()) ||
+        booking.start < item.end) &&
       (!booking.end || booking.end > item.start),
   );
 }
@@ -110,9 +120,24 @@ export function filterRooms(
 export function guestErrors(guest, requireAddress = false) {
   const errors = {};
   if (!guest.name.trim()) errors.name = "Nhập họ tên khách.";
-  if (!guest.document.trim()) errors.document = "Nhập CCCD hoặc hộ chiếu.";
-  if (!requireAddress && !guest.phone.trim())
-    errors.phone = "Nhập số điện thoại.";
+  const doc = guest.document?.trim();
+  const phone = guest.phone?.trim();
+  if (!doc) errors.document = "Nhập CCCD hoặc hộ chiếu.";
+  else if (
+    !/^(?:[0-9]{12}|(?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*[0-9])[A-Za-z0-9]{4,20})$/.test(
+      doc,
+    )
+  )
+    errors.document =
+      "CCCD cần 12 chữ số hoặc hộ chiếu gồm 4–20 ký tự có cả chữ và số.";
+  if (!phone) errors.phone = "Nhập số điện thoại.";
+  else if (
+    !/^(?:0[1-9][0-9]{8,9}|\+84[1-9][0-9]{8,9}|\+(?!84)[1-9][0-9]{7,13})$/.test(
+      phone,
+    )
+  )
+    errors.phone =
+      "Nhập số điện thoại bắt đầu bằng 0 (10–11 chữ số) hoặc mã quốc tế có dấu +.";
   if (requireAddress && !guest.address.trim())
     errors.address = "Nhập địa chỉ của khách.";
   return errors;

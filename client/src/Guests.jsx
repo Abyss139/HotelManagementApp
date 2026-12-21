@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { request } from "./Access";
-import { dateLabel, money } from "./rooms";
+import { dateLabel, guestErrors, money } from "./rooms";
 
 function emptyForm(typeId) {
   return {
@@ -19,7 +19,8 @@ export function GuestsView() {
   const [tab, setTab] = useState("directory");
   const [types, setTypes] = useState([]);
   const [q, setQ] = useState("");
-  const [page, setPage] = useState(1);
+  const [directoryFilter, setDirectoryFilter] = useState({ term: "", page: 1 });
+  const page = directoryFilter.page;
   const [data, setData] = useState({
     items: [],
     total: 0,
@@ -29,7 +30,10 @@ export function GuestsView() {
   const [historyQ, setHistoryQ] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [historyPage, setHistoryPage] = useState(1);
+  const [historyFilter, setHistoryFilter] = useState({ term: "", page: 1 });
+  const historyPage = historyFilter.page;
+  const [searchError, setSearchError] = useState("");
+  const [missing, setMissing] = useState(false);
   const [history, setHistory] = useState({
     items: [],
     total: 0,
@@ -47,46 +51,94 @@ export function GuestsView() {
       .catch((e) => setError(e.message));
   }, []);
 
-  async function loadDirectory(term = q, nextPage = page) {
-    try {
-      const params = new URLSearchParams({
-        page: String(nextPage),
-        pageSize: "10",
-      });
-      if (term.trim()) params.set("q", term.trim());
-      setData(await request("guests?" + params.toString()));
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
-  async function loadHistory(
-    term = historyQ,
-    f = from,
-    t = to,
-    nextPage = historyPage,
-  ) {
-    try {
-      const params = new URLSearchParams({
-        page: String(nextPage),
-        pageSize: "10",
-      });
-      if (term.trim()) params.set("q", term.trim());
-      if (f) params.set("from", f);
-      if (t) params.set("to", t);
-      setHistory(await request("guests/history?" + params.toString()));
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
+  const filter = tab === "history" ? historyFilter : directoryFilter;
   useEffect(() => {
-    if (tab === "directory") loadDirectory(q, page);
-    else loadHistory(historyQ, from, to, historyPage);
-  }, [tab, page, historyPage]);
+    // Only the last submitted query may update the visible results.
+    let active = true;
+    const isHistory = tab === "history";
+    const update = isHistory ? setHistory : setData;
+    const { term, page, from, to, invalid } = filter;
+    const clear = { items: [], total: 0, page, pageSize: 10 };
+    setMissing(false);
+    setSearchError("");
+    if (invalid) {
+      setSearchError("Hãy nhập từ khóa tìm kiếm.");
+      update(clear);
+      return;
+    }
+    update({ ...clear, loading: true });
+    async function load() {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: "10",
+      });
+      if (term) params.set("q", term);
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      try {
+        const result = await request(
+          (isHistory ? "guests/history?" : "guests?") + params,
+        );
+        if (!active) return;
+        if (isHistory && term && !result.total) {
+          const customers = await request(
+            "guests?pageSize=1&q=" + encodeURIComponent(term),
+          );
+          if (!active) return;
+          setMissing(!customers.total);
+        }
+        update(result);
+      } catch (err) {
+        if (active) {
+          update(clear);
+          setSearchError(err.message);
+        }
+      }
+    }
+    load();
+    return () => {
+      active = false;
+    };
+  }, [filter, tab]);
+
+  function submitSearch(e) {
+    e.preventDefault();
+    setNotice("");
+    setError("");
+    const term = (tab === "history" ? historyQ : q).trim();
+    const next = { term, page: 1, invalid: !term };
+    if (tab === "history") setHistoryFilter({ ...next, from, to });
+    else setDirectoryFilter(next);
+  }
+
+  function resetSearch() {
+    setError("");
+    setNotice("");
+    if (tab === "history") {
+      setHistoryQ("");
+      setFrom("");
+      setTo("");
+      setHistoryFilter({ term: "", page: 1 });
+    } else {
+      setQ("");
+      setDirectoryFilter({ term: "", page: 1 });
+    }
+  }
+
+  function switchTab(next) {
+    setError("");
+    setNotice("");
+    setTab(next);
+  }
 
   async function saveGuest(e) {
     e.preventDefault();
+    const errors = guestErrors(editing);
+    if (Object.keys(errors).length) {
+      setError(Object.values(errors)[0]);
+      setNotice("");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
@@ -101,15 +153,24 @@ export function GuestsView() {
       };
       if (editing.id) {
         const updated = await request(`guests/${editing.id}`, "PUT", payload);
-        setNotice(`Đã cập nhật hồ sơ ${updated.code}.`);
+        setNotice(
+          !updated
+            ? "Không có thay đổi."
+            : `Đã cập nhật hồ sơ ${updated.code}.`,
+        );
       } else {
         const created = await request("guests", "POST", payload);
         setNotice(`Đã thêm khách hàng ${created.code}.`);
       }
       setEditing(null);
-      await loadDirectory(q, page);
+      setDirectoryFilter((prev) =>
+        prev.invalid ? { term: "", page: 1 } : { ...prev },
+      );
     } catch (err) {
-      if (err.status === 409) await loadDirectory(q, page);
+      if (err.status === 409)
+        setDirectoryFilter((prev) =>
+          prev.invalid ? { term: "", page: 1 } : { ...prev },
+        );
       setError(err.message);
     } finally {
       setBusy(false);
@@ -132,14 +193,14 @@ export function GuestsView() {
         <div className="switch">
           <button
             aria-pressed={tab === "directory"}
-            onClick={() => setTab("directory")}
+            onClick={() => switchTab("directory")}
           >
             <Icon name="group" />
             Hồ sơ khách
           </button>
           <button
             aria-pressed={tab === "history"}
-            onClick={() => setTab("history")}
+            onClick={() => switchTab("history")}
           >
             <Icon name="history" />
             Lịch sử
@@ -152,23 +213,21 @@ export function GuestsView() {
           {notice}
         </p>
       )}
-      {error && (
+      {(error || searchError) && (
         <p role="alert" className="bannerError">
-          {error}
+          {error || searchError}
         </p>
       )}
 
+      {(filter.term || filter.invalid) && (
+        <button className="btn mb-3" onClick={resetSearch} type="button">
+          Xóa bộ lọc
+        </button>
+      )}
       {tab === "directory" && (
         <>
           <div className="tools">
-            <form
-              className="bar"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setPage(1);
-                loadDirectory(q, 1);
-              }}
-            >
+            <form className="bar" onSubmit={submitSearch}>
               <label className="search">
                 <Icon name="search" />
                 <input
@@ -303,6 +362,7 @@ export function GuestsView() {
             <table>
               <thead>
                 <tr>
+                  <th>STT</th>
                   <th>Mã KH</th>
                   <th>Họ tên</th>
                   <th>Loại khách</th>
@@ -317,13 +377,18 @@ export function GuestsView() {
               <tbody>
                 {data.items.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="text-center muted">
-                      Chưa có hồ sơ khách phù hợp.
+                    <td colSpan={10} className="text-center muted">
+                      {data.loading
+                        ? "Đang tải hồ sơ…"
+                        : searchError
+                          ? "Kiểm tra lại điều kiện tìm kiếm."
+                          : "Chưa có hồ sơ khách phù hợp."}
                     </td>
                   </tr>
                 ) : (
-                  data.items.map((g) => (
+                  data.items.map((g, i) => (
                     <tr key={g.id}>
+                      <td>{(data.page - 1) * data.pageSize + i + 1}</td>
                       <td>{g.code}</td>
                       <td>{g.name}</td>
                       <td>{g.guestTypeName}</td>
@@ -360,14 +425,18 @@ export function GuestsView() {
               <button
                 className="btn"
                 disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
+                onClick={() =>
+                  setDirectoryFilter((p) => ({ ...p, page: p.page - 1 }))
+                }
               >
                 Trước
               </button>
               <button
                 className="btn"
                 disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
+                onClick={() =>
+                  setDirectoryFilter((p) => ({ ...p, page: p.page + 1 }))
+                }
               >
                 Sau
               </button>
@@ -379,14 +448,7 @@ export function GuestsView() {
       {tab === "history" && (
         <>
           <div className="tools">
-            <form
-              className="bar historyFilters"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setHistoryPage(1);
-                loadHistory(historyQ, from, to, 1);
-              }}
-            >
+            <form className="bar historyFilters" onSubmit={submitSearch}>
               <label>
                 Khách hàng
                 <span className="search">
@@ -423,6 +485,7 @@ export function GuestsView() {
             <table>
               <thead>
                 <tr>
+                  <th>STT</th>
                   <th>Phiếu thuê</th>
                   <th>Khách hàng</th>
                   <th>CCCD / Hộ chiếu</th>
@@ -433,19 +496,27 @@ export function GuestsView() {
                   <th>Trạng thái</th>
                   <th>Hóa đơn</th>
                   <th>Tiền phòng</th>
+                  <th>Thực thu lượt thuê</th>
                   <th>Tổng hóa đơn</th>
                 </tr>
               </thead>
               <tbody>
                 {history.items.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="text-center muted">
-                      Không có lượt lưu trú phù hợp.
+                    <td colSpan={13} className="text-center muted">
+                      {history.loading
+                        ? "Đang tải lịch sử…"
+                        : searchError
+                          ? "Kiểm tra lại điều kiện tra cứu."
+                          : missing
+                            ? "Không tìm thấy khách hàng"
+                            : "Không có lượt lưu trú phù hợp."}
                     </td>
                   </tr>
                 ) : (
-                  history.items.map((h) => (
+                  history.items.map((h, i) => (
                     <tr key={`${h.stayId}-${h.customerId}`}>
+                      <td>{(history.page - 1) * history.pageSize + i + 1}</td>
                       <td>{h.stayCode}</td>
                       <td>
                         {h.customerName} ({h.customerCode})
@@ -469,6 +540,9 @@ export function GuestsView() {
                         {h.roomTotal != null ? money.format(h.roomTotal) : "—"}
                       </td>
                       <td>
+                        {h.stayTotal != null ? money.format(h.stayTotal) : "—"}
+                      </td>{" "}
+                      <td>
                         {h.invoiceTotal != null
                           ? money.format(h.invoiceTotal)
                           : "—"}
@@ -488,14 +562,18 @@ export function GuestsView() {
               <button
                 className="btn"
                 disabled={historyPage <= 1}
-                onClick={() => setHistoryPage((p) => p - 1)}
+                onClick={() =>
+                  setHistoryFilter((p) => ({ ...p, page: p.page - 1 }))
+                }
               >
                 Trước
               </button>
               <button
                 className="btn"
                 disabled={historyPage >= historyTotalPages}
-                onClick={() => setHistoryPage((p) => p + 1)}
+                onClick={() =>
+                  setHistoryFilter((p) => ({ ...p, page: p.page + 1 }))
+                }
               >
                 Sau
               </button>

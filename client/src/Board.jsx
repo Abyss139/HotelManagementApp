@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { request } from "./Access";
 import { Icon } from "./Icon";
 import {
   dateAt,
@@ -98,7 +99,7 @@ function RoomCard({ room, open, period }) {
   );
 }
 
-export function Board({ rooms, schedule, today, openRoom }) {
+export function Board({ demo, rooms, schedule, today, openRoom }) {
   const [filters, set] = useState(initial);
   const [table, setTable] = useState(false);
   function field(name) {
@@ -122,27 +123,54 @@ export function Board({ rooms, schedule, today, openRoom }) {
     start: filters.start || today,
     end: filters.end || dateAt(1),
   };
-  const decorated = rooms.map((room) => ({
-    ...room,
-    now: roomStatus(room, schedule, today, dateAt(1)),
-    status: roomStatus(room, schedule, range.start, range.end),
-  }));
+  // Only the offline demo has its entire schedule locally. Limited roles use the same room API.
+  const path =
+    !demo && period && !invalidDate
+      ? "rooms?start=" + range.start + "&end=" + range.end
+      : "";
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    if (!path) return;
+    let active = true;
+    request(path)
+      .then((items) => {
+        if (active) setResult({ path, rooms, items });
+      })
+      .catch(() => {
+        if (active)
+          setResult({
+            path,
+            rooms,
+            error: "Không tải được lịch phòng. Hãy chọn lại khoảng ngày.",
+          });
+      });
+    return () => {
+      active = false;
+    };
+  }, [path, rooms]);
+  const match = result?.path === path && result.rooms === rooms ? result : null;
+  const decorated = demo
+    ? rooms.map((room) => ({
+        ...room,
+        now: roomStatus(room, schedule, today, dateAt(1)),
+        status: roomStatus(room, schedule, range.start, range.end),
+      }))
+    : path
+      ? (match?.items ?? [])
+      : rooms;
   const filtered = filterRooms(decorated, filters);
   const floors = Object.groupBy(filtered, (room) =>
     Math.floor(Number(room.number) / 100),
   );
   const types = [...new Set(rooms.map((r) => r.type))].sort();
-  const open = (room) =>
-    openRoom(
-      rooms.find((item) => item.number === room.number),
-      range,
-    );
+  const open = (room) => openRoom(room, range);
   const error = invalidDate
     ? "Chọn ngày nhận từ hôm nay và ngày trả sau ngày nhận."
     : invalidPrice
       ? "Giá phải từ 0 đ và giá đến phải lớn hơn hoặc bằng giá từ."
-      : "";
-  const count = (status) => decorated.filter((r) => r.now === status).length;
+      : (match?.error ?? "");
+  const count = (status) =>
+    (demo ? decorated : rooms).filter((r) => r.now === status).length;
   const occupancy = rooms.length
     ? Math.round((count("occupied") / rooms.length) * 100)
     : 0;
@@ -277,6 +305,10 @@ export function Board({ rooms, schedule, today, openRoom }) {
       {error ? (
         <p className="empty error" role="alert">
           {error}
+        </p>
+      ) : path && !match ? (
+        <p className="empty" role="status">
+          Đang tải lịch phòng…
         </p>
       ) : filtered.length === 0 ? (
         <p className="empty" role="status">

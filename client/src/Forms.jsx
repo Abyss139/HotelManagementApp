@@ -39,6 +39,7 @@ function GuestLookup({ index, select, demo = true }) {
       setRemote([]);
       return;
     }
+    setRemote([]);
     let active = true;
     const timer = setTimeout(() => {
       request("guests?pageSize=6&q=" + encodeURIComponent(query.trim()))
@@ -111,7 +112,6 @@ function GuestFields({
   change,
   errors = {},
   stay = false,
-  demo = true,
   guestTypes = [],
 }) {
   const bind = (key) => ({
@@ -129,32 +129,40 @@ function GuestFields({
   return (
     <div className="fields">
       <Field label="Họ tên" maxLength={100} {...bind("name")} />
-      {(!stay || !demo) && (
-        <Field
-          label="Số điện thoại"
-          type="tel"
-          maxLength={15}
-          {...bind("phone")}
-        />
-      )}
+      <Field
+        label="Số điện thoại"
+        type="tel"
+        maxLength={15}
+        {...bind("phone")}
+      />
 
-      {stay && (
+      {(stay || guestTypes.length > 0) && (
         <label>
-          Loại khách <span className="required">*</span>
+          Loại khách {stay && <span className="required">*</span>}
           <select
-            value={guest.type}
+            value={!stay && !guest.guestTypeId ? "" : guest.type}
             onChange={(event) => {
               const name = event.target.value;
               const match = activeTypes.find((t) => t.name === name);
-              change({ ...guest, type: name, guestTypeId: match?.id ?? 1 });
+              change({ ...guest, type: name, guestTypeId: match?.id ?? null });
             }}
           >
+            {!stay && (
+              <option value="">Theo hồ sơ · Khách mới mặc định nội địa</option>
+            )}
+            {(stay || guest.guestTypeId != null) &&
+              !activeTypes.some((t) => t.name === guest.type) && (
+                <option disabled value={guest.type}>
+                  Chọn loại khách đang nhận
+                </option>
+              )}
             {activeTypes.map((t) => (
               <option key={t.id} value={t.name}>
                 {t.name}
               </option>
             ))}
           </select>
+          {errors.type && <small className="error">{errors.type}</small>}
         </label>
       )}
       <Field
@@ -234,6 +242,8 @@ export function Summary({ booking }) {
 
 export function BookingForm({
   initial,
+  maxGuests,
+  guestTypes = [],
   schedule,
   rooms,
   save,
@@ -257,8 +267,8 @@ export function BookingForm({
     if (period) next.period = period;
     const count = Number(draft.count);
     const deposit = Number(draft.deposit);
-    if (!Number.isInteger(count) || count < 1 || count > 3)
-      next.count = "Mỗi phòng từ 1 đến 3 khách.";
+    if (!Number.isInteger(count) || count < 1 || count > maxGuests)
+      next.count = "Mỗi phòng từ 1 đến " + maxGuests + " khách.";
     if (!Number.isSafeInteger(deposit) || deposit < 0)
       next.deposit = "Tiền cọc phải là số nguyên không âm.";
     setErrors(next);
@@ -321,7 +331,7 @@ export function BookingForm({
               type="number"
               required
               min="1"
-              max="3"
+              max={maxGuests}
               value={draft.count}
               error={errors.count}
               onChange={(e) => setDraft({ ...draft, count: e.target.value })}
@@ -345,9 +355,9 @@ export function BookingForm({
           </div>
           <GuestFields
             guest={draft.guest}
+            guestTypes={guestTypes}
             change={(guest) => setDraft({ ...draft, guest })}
             errors={errors}
-            demo={demo}
           />
           <Field
             label="Ghi chú"
@@ -376,6 +386,7 @@ export function BookingForm({
 
 export function CheckInForm({
   initial,
+  maxGuests,
   schedule,
   room,
   rooms = [],
@@ -415,13 +426,22 @@ export function CheckInForm({
       activeRoom,
       true,
     );
-    const problems = validateGuests(guests);
-    if (!demo) {
-      guests.forEach((g, idx) => {
-        if (!g.phone?.trim())
-          problems[idx] = { ...problems[idx], phone: "Nhập số điện thoại." };
-      });
+    if (guests.length > maxGuests) {
+      setLimit(true);
+      return;
     }
+    const problems = validateGuests(guests);
+    if (!demo)
+      guests.forEach((g, i) => {
+        if (
+          !guestTypes.some(
+            (t) =>
+              t.status === "Đang nhận" &&
+              (g.guestTypeId ? g.guestTypeId === t.id : g.type === t.name),
+          )
+        )
+          problems[i].type = "Hãy chọn loại khách đang nhận.";
+      });
     setErrors(problems);
     setPeriod(issue);
     if (issue || problems.some((err) => Object.keys(err).length))
@@ -474,7 +494,9 @@ export function CheckInForm({
         </label>
       )}
       <Period draft={draft} setDraft={setDraft} error={period} stay />
-      <h3>Khách lưu trú · {guests.length}/3</h3>
+      <h3>
+        Khách lưu trú · {guests.length}/{maxGuests}
+      </h3>
       {guests.map((guest, i) => (
         <fieldset key={i}>
           <div className="flex flex-wrap justify-between items-center gap-2">
@@ -504,7 +526,6 @@ export function CheckInForm({
             change={(updated) => replace(i, updated)}
             errors={errors[i]}
             stay
-            demo={demo}
             guestTypes={guestTypes}
           />
         </fieldset>
@@ -513,16 +534,16 @@ export function CheckInForm({
         type="button"
         className="btn"
         onClick={() => {
-          if (guests.length === 3) setLimit(true);
+          if (guests.length >= maxGuests) setLimit(true);
           else setGuests([...guests, emptyGuest]);
         }}
       >
         <Icon name="add" />
         Thêm khách
       </button>
-      {limit && (
+      {(limit || guests.length > maxGuests) && (
         <p role="alert" className="error">
-          Khách thứ 4 vượt giới hạn 3 người mỗi phòng.
+          Khách thứ {maxGuests + 1} vượt giới hạn {maxGuests} người mỗi phòng.
         </p>
       )}
       <footer>

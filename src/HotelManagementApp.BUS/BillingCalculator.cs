@@ -30,7 +30,12 @@ public record StayChargeLine(
     decimal RoomAmount,
     decimal ServiceAmount,
     decimal DepositAmount,
-    decimal NetAmount);
+    decimal NetAmount)
+{
+    // Difference after applying the same daily rounding as the invoice.
+    public decimal SurchargeAmount => RoomAmount -
+        Days * Math.Round(BasePrice * MaxGuestCoefficient, 0, MidpointRounding.AwayFromZero);
+}
 
 public record InvoiceCalculation(
     DateOnly PaymentDate,
