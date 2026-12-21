@@ -24,6 +24,15 @@ Bản kiểm tra nằm trên nhánh `CNPM_phamdangkhoi`, nền `35e7fbe`. Tài l
 
 Docker Compose dùng tên dự án, cổng web nội bộ ngẫu nhiên và volume SQL riêng. Không xuất cổng SQL ra máy chủ. Sau khi build, kiểm tra API kết nối CSDL đúng chế độ ở cả 5 lần khởi động theo thứ tự Production → Demo → Production → Demo → Production. Đã dọn container, volume và image ứng dụng của lượt thử. Không thay đổi các dịch vụ đang dùng.
 
+## Bổ sung sau kiểm tra PR #7
+
+Trên commit `80e793e`, bước kiểm thử qua Nginx trong [lượt PR đầu](https://github.com/Abyss139/HotelManagementApp/actions/runs/50866239570/job/157000928389) và [lượt chạy lại](https://github.com/Abyss139/HotelManagementApp/actions/runs/50866239570/job/157006689774) đều chờ quá 30 giây ở bước chọn M001 cho khách thứ hai. Cùng mã nguồn đã qua lượt push.
+
+- **Tái hiện** — Khi gửi phiếu thiếu thông tin rồi chuyển ngay sang ô tìm khách thứ hai, thao tác đặt con trỏ trễ có thể đưa M001 vào ô Họ tên. Đã tái hiện bằng cách điều khiển thời gian giữa lúc chọn ô và nhập. Log GitHub chỉ xác nhận hết thời gian chờ, không ghi giá trị từng ô.
+- **Sửa** — Biểu mẫu đặt và nhận phòng đặt con trỏ ngay khi hiển thị lỗi, trong phạm vi biểu mẫu vừa gửi. Người dùng có thể chuyển ô ngay sau đó.
+- **Kiểm tra** — [Ca đặt và nhận phòng](../tests/E2ETests/frontdesk.spec.js) kiểm tra vị trí con trỏ, nội dung cả hai ô, cảnh báo khi chọn trùng M001 và nhận phòng thành công sau khi chọn M002. Vẫn dùng giới hạn thời gian cũ.
+- **Kết quả cục bộ sau sửa** — 7/7 Vitest, 11/11 Playwright nghiệp vụ trên Chrome và 11/11 trên Edge. Build Vite, ESLint và kiểm tra định dạng tệp sửa đều đạt. Đây là kiểm tra bổ sung cho một ca hiện có. Bảng 232 ca phía trên ghi nhận đợt kiểm thử đầy đủ trước PR.
+
 ## Đối chiếu yêu cầu và kiểm thử
 
 Các mã P0 và P1 bên dưới dùng để theo dõi đợt rà soát trong tài liệu này. Tên ca rút gọn ở cột cuối trỏ đến [kiểm thử SQL mới](../tests/IntegrationTests/ReportAlignmentTests.cs), [bộ hồi quy trình duyệt](../tests/E2ETests/desk.audit.js) và các tệp liên kết riêng.

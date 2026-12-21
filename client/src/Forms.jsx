@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { request } from "./Access";
 import {
@@ -23,10 +23,18 @@ function Field({ label, error, ...props }) {
   );
 }
 
-function showErrors() {
-  requestAnimationFrame(() =>
-    document.querySelector('dialog [aria-invalid="true"]')?.focus(),
-  );
+function useValidationFocus(errors) {
+  const submittedForm = useRef(null);
+  // Focus once after the validation messages render, before the next user input.
+  useLayoutEffect(() => {
+    const form = submittedForm.current;
+    submittedForm.current = null;
+    form?.querySelector('[aria-invalid="true"]')?.focus();
+  }, [errors]);
+
+  return (form) => {
+    submittedForm.current = form;
+  };
 }
 
 function GuestLookup({ index, select, demo = true }) {
@@ -253,6 +261,7 @@ export function BookingForm({
 }) {
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState({});
+  const showErrors = useValidationFocus(errors);
   const [review, setReview] = useState(false);
   const [serverError, setServerError] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -274,7 +283,7 @@ export function BookingForm({
     setErrors(next);
     if (Object.keys(next).length) {
       setReview(false);
-      showErrors();
+      showErrors(e.currentTarget);
       return;
     }
     if (!review) {
@@ -404,6 +413,7 @@ export function CheckInForm({
     ),
   );
   const [errors, setErrors] = useState([]);
+  const showErrors = useValidationFocus(errors);
   const [period, setPeriod] = useState("");
   const [limit, setLimit] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -445,7 +455,7 @@ export function CheckInForm({
     setErrors(problems);
     setPeriod(issue);
     if (issue || problems.some((err) => Object.keys(err).length))
-      return showErrors();
+      return showErrors(event.currentTarget);
 
     setBusy(true);
     try {
