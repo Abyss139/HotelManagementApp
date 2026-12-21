@@ -24,7 +24,8 @@ public record InvoiceCreateInput(
     string PayerName,
     string? PayerAddress,
     DateOnly? PaymentDate = null,
-    decimal? ExpectedTotal = null);
+    decimal? ExpectedTotal = null,
+    bool IsOrganization = false);
 
 public record InvoiceSummaryDto(
     int Id,
@@ -123,7 +124,7 @@ public sealed class InvoiceService(IInvoiceStore store)
     public Task<InvoiceCalculation> Preview(InvoicePreviewInput input, DateOnly? today = null)
     {
         var ids = NormalizeStayIds(input.StayIds);
-        return store.Preview(ids, input.PaymentDate ?? today ?? RoomService.TodayVietnam());
+        return store.Preview(ids, PaymentDay(input.PaymentDate, today));
     }
 
     public Task<InvoiceDetailDto> Create(string actor, InvoiceCreateInput input, DateOnly? today = null)
@@ -139,8 +140,17 @@ public sealed class InvoiceService(IInvoiceStore store)
         if (payerAddress is not null && payerAddress.Length > 255)
             throw new ValidationError("Địa chỉ tối đa 255 ký tự.");
 
-        var cleaned = new InvoiceCreateInput(ids, payerName, payerAddress, input.PaymentDate, input.ExpectedTotal);
-        return store.CreateInvoice(actor, cleaned, input.PaymentDate ?? today ?? RoomService.TodayVietnam());
+        var day = PaymentDay(input.PaymentDate, today);
+        var cleaned = input with { StayIds = ids, PayerName = payerName, PayerAddress = payerAddress, PaymentDate = day };
+        return store.CreateInvoice(actor, cleaned, day);
+    }
+
+    private static DateOnly PaymentDay(DateOnly? requested, DateOnly? today)
+    {
+        var day = today ?? RoomService.TodayVietnam();
+        if (requested.HasValue && requested != day)
+            throw new ConflictError("Ngày thanh toán phải là hôm nay theo giờ Việt Nam. Vui lòng xem trước lại.");
+        return day;
     }
 
     public Task<InvoiceSummaryDto[]> List() => store.ListInvoices();

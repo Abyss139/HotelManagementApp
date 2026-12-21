@@ -11,12 +11,7 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
 
     public async Task<RulesSnapshotDto> GetRules(DateOnly today)
     {
-        var roomTypes = await db.Set<LoaiPhong>().AsNoTracking()
-            .OrderBy(t => t.MaLoaiPhong)
-            .Select(t => new RoomTypeDto(
-                t.MaLoaiPhong, t.TenLoaiPhong, t.DonGia, t.TrangThai,
-                t.NgayApDungDonGia, t.DonGiaKeTiep, t.NgayDoiGia))
-            .ToArrayAsync();
+        var roomTypes = await new RoomStore(db).RoomTypesAt(today);
 
         var guestTypes = await db.Set<LoaiKhach>().AsNoTracking()
             .OrderBy(t => t.MaLoaiKhach)
@@ -38,6 +33,13 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
                 p.NgayApDung <= today))
             .ToArrayAsync();
 
+        var current = new HashSet<int>();
+        for (var i = 0; i < surcharges.Length; i++)
+        {
+            var row = surcharges[i];
+            if (row.IsEffective && row.GuestOrder <= maxGuests && current.Add(row.GuestOrder))
+                surcharges[i] = row with { IsCurrent = true };
+        }
         return new(roomTypes, guestTypes, maxGuests, surcharges);
     }
 
@@ -66,8 +68,14 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
 
     public async Task<RoomTypeDto> UpdateRoomType(string actor, int id, RoomTypeInput input, DateOnly today)
     {
-        var entity = await db.Set<LoaiPhong>().FindAsync(id)
-            ?? throw new ValidationError("Không tìm thấy loại phòng.");
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var entity = await db.Set<LoaiPhong>()
+            .FromSqlInterpolated($"SELECT * FROM LOAIPHONG WITH (XLOCK, HOLDLOCK) WHERE MaLoaiPhong = {id}")
+            .SingleOrDefaultAsync() ?? throw new ValidationError("Không tìm thấy loại phòng.");
+        var current = RoomStore.TypeAt(entity, today);
+        if (input.Name == current.Name && input.Price == current.Price && input.Status == current.Status &&
+            input.NextPrice == current.NextPrice && input.NextDate == current.NextDate)
+            throw new NoChanges();
 
         var otherNames = await db.Set<LoaiPhong>().AsNoTracking()
             .Where(t => t.MaLoaiPhong != id)
@@ -94,14 +102,11 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
             }
         }
 
-        if (input.Price != entity.DonGia)
-        {
-            entity.DonGia = input.Price;
-            entity.NgayApDungDonGia = today;
-        }
+        if (input.NextDate <= today)
+            throw new ValidationError("Ngày đổi giá kế tiếp phải sau hôm nay. Để đổi ngay, hãy sửa đơn giá hiện tại.");
 
-        if (input.NextDate.HasValue && input.NextDate.Value <= entity.NgayApDungDonGia)
-            throw new ValidationError($"Ngày đổi giá kế tiếp phải sau ngày áp dụng giá hiện tại ({entity.NgayApDungDonGia:dd/MM/yyyy}).");
+        entity.DonGia = input.Price;
+        entity.NgayApDungDonGia = input.Price == current.Price ? current.EffectiveDate : today;
 
         entity.TenLoaiPhong = input.Name;
         entity.TrangThai = input.Status ?? entity.TrangThai;
@@ -109,6 +114,7 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
         entity.NgayDoiGia = input.NextDate;
 
         await Log(actor, "Cập nhật loại phòng và giá", $"Loại {entity.TenLoaiPhong} ({entity.DonGia:N0} đ)");
+        await tx.CommitAsync();
         return ToDto(entity);
     }
 
@@ -141,6 +147,8 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
         if (otherNames.Any(n => string.Equals(n, input.Name, StringComparison.OrdinalIgnoreCase)))
             throw new ValidationError($"Loại khách '{input.Name}' đã tồn tại.");
 
+        if (entity.TenLoaiKhach == input.Name && entity.HeSo == input.Coefficient && entity.TrangThai == input.Status)
+            throw new NoChanges();
         entity.TenLoaiKhach = input.Name;
         entity.HeSo = input.Coefficient;
         entity.TrangThai = input.Status ?? entity.TrangThai;
@@ -152,6 +160,7 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
     public async Task<int> UpdateMaxGuests(string actor, int maxGuests)
     {
         var param = await db.Set<ThamSo>().FindAsync("SoKhachToiDa");
+        if (param?.GiaTri == maxGuests) throw new NoChanges();
         if (param is null)
             db.Set<ThamSo>().Add(new ThamSo { TenThamSo = "SoKhachToiDa", GiaTri = maxGuests });
         else
@@ -164,7 +173,8 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
     public async Task<SurchargeDto[]> SaveSurchargesBatch(string actor, SurchargeBatchItem[] items, DateOnly today)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
-        var existing = await db.Set<PhuThu>().ToListAsync();
+        var limit = await new FrontDeskStore(db).MaxGuestsPerRoom();
+        var existing = await db.Set<PhuThu>().FromSqlRaw("SELECT * FROM PHUTHU WITH (UPDLOCK, HOLDLOCK)").ToListAsync();
         var existingByKey = existing.ToDictionary(p => (p.KhachThu, p.NgayApDung));
         var errors = new List<RowError>();
 
@@ -173,43 +183,36 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
             var row = i + 1;
             var item = items[i];
             var key = (item.GuestOrder, item.EffectiveDate);
-            if (existingByKey.TryGetValue(key, out var found))
-            {
-                if (found.NgayApDung <= today)
-                    errors.Add(new(row, "effectiveDate", $"Mức phụ thu khách thứ {item.GuestOrder} ngày {item.EffectiveDate:dd/MM/yyyy} đã có hiệu lực, không thể sửa đổi."));
-                else
-                    errors.Add(new(row, "effectiveDate", $"Mức phụ thu khách thứ {item.GuestOrder} ngày {item.EffectiveDate:dd/MM/yyyy} đã tồn tại."));
-            }
+            if (item.GuestOrder > limit)
+                errors.Add(new(row, "guestOrder", $"Thứ tự khách không được vượt quá {limit}."));
+            if (existingByKey.TryGetValue(key, out var found) && found.NgayApDung <= today)
+                errors.Add(new(row, "effectiveDate", $"Mức phụ thu khách thứ {item.GuestOrder} ngày {item.EffectiveDate:dd/MM/yyyy} đã có hiệu lực, không thể sửa đổi."));
         }
 
         if (errors.Count > 0)
             throw new ValidationError("Danh sách phụ thu có lỗi. Toàn bộ lô đã được hoàn tác.", [.. errors]);
 
-        var added = new List<PhuThu>(items.Length);
+        var changed = new List<PhuThu>(items.Length);
         foreach (var item in items)
         {
-            var entity = new PhuThu
+            var rate = item.RatePercent / 100m;
+            if (!existingByKey.TryGetValue((item.GuestOrder, item.EffectiveDate), out var entity))
             {
-                KhachThu = item.GuestOrder,
-                TiLePhuThu = Math.Round(item.RatePercent / 100m, 2, MidpointRounding.AwayFromZero),
-                NgayApDung = item.EffectiveDate
-            };
-            db.Set<PhuThu>().Add(entity);
-            added.Add(entity);
-        }
+                entity = new PhuThu { KhachThu = item.GuestOrder, NgayApDung = item.EffectiveDate };
+                db.Set<PhuThu>().Add(entity);
+            }
+            else if (entity.TiLePhuThu == rate) continue;
 
-        db.Set<NhatKy>().Add(new NhatKy
-        {
-            TenDangNhap = actor,
-            ThaoTac = "Thêm mức phụ thu",
-            DoiTuong = $"{added.Count} mức phụ thu",
-            ThoiGian = DateTime.UtcNow
-        });
-        await db.SaveChangesAsync();
+            entity.TiLePhuThu = rate;
+            changed.Add(entity);
+        }
+        if (changed.Count == 0) throw new NoChanges();
+        await Log(actor, "Lưu mức phụ thu", $"{changed.Count} mức phụ thu");
         await tx.CommitAsync();
 
-        return added.Select(p => new SurchargeDto(
-            p.KhachThu, p.TiLePhuThu, Math.Round(p.TiLePhuThu * 100m, 2), p.NgayApDung, p.NgayApDung <= today)).ToArray();
+        return changed.Select(p => new SurchargeDto(
+            p.KhachThu, p.TiLePhuThu, p.TiLePhuThu * 100m, p.NgayApDung, p.NgayApDung <= today)
+            { IsCurrent = p.NgayApDung == today }).ToArray();
     }
 
     private async Task Log(string actor, string action, string target)

@@ -9,3 +9,5 @@ public sealed class ValidationError(string message, RowError[]? errors = null) :
 
 public sealed class ConflictError(string message) : Exception(message);
 
+public sealed class NoChanges() : Exception("Không có thay đổi.");
+

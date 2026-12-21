@@ -39,12 +39,25 @@ test("BM6 → BM2: đặt, sửa, kiểm tra lưu trú và nhận phòng", async
   await expect(dialog).toContainText("Đến lúc 14h");
   await button(page, "Nhận phòng").click();
   await expect(dialog).toContainText("2/3");
+  // Reproduce a quick field switch before the next frame after validation.
+  const now = Date.now();
+  await page.clock.install({ time: new Date(now) });
+  await page.clock.pauseAt(new Date(now + 2000));
   await button(page, "Xác nhận nhận phòng").click();
   await expect(dialog).toContainText("Nhập CCCD hoặc hộ chiếu");
   await expect(dialog.getByLabel("Họ tên").first()).toHaveValue(
     "Nguyễn Minh Anh",
   );
-  await chooseGuest(page, 2, "M001");
+  const lookup = dialog.getByLabel("Tìm khách 2", { exact: true });
+  const secondName = dialog.getByLabel("Họ tên").nth(1);
+  await expect(secondName).toBeFocused();
+  await lookup.focus();
+  await page.clock.runFor(35);
+  await page.keyboard.insertText("M001");
+  await expect(lookup).toHaveValue("M001");
+  await expect(secondName).toHaveValue("");
+  await page.clock.resume();
+  await dialog.getByRole("button", { name: /M001/ }).click();
   await button(page, "Xác nhận nhận phòng").click();
   await expect(dialog).toContainText("Giấy tờ trùng");
   await chooseGuest(page, 2, "M002");

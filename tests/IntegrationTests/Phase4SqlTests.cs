@@ -167,15 +167,15 @@ public sealed class Phase4SqlTests : IAsyncLifetime
 
         // --- 4.6 Stale preview rejected (409); double-click concurrent checkout -> 1 OK + 1 Conflict (409) ---
         var staleCheckout = await PostJson(reception, "/api/invoices",
-            new InvoiceCreateInput([stayA.Id, stayB.Id], "Công ty ABC", "Q1, TP.HCM", today, ExpectedTotal: 500000m));
+            new InvoiceCreateInput([stayA.Id, stayB.Id], "Công ty ABC", "Q1, TP.HCM", today, ExpectedTotal: 500000m, IsOrganization: true));
         Assert.Equal(HttpStatusCode.Conflict, staleCheckout.StatusCode);
 
         using var reception2 = CreateClient();
         await Login(reception2, "reception", StaffPassword + "1");
 
         var concurrentPay = await Task.WhenAll(
-            PostJson(reception, "/api/invoices", new InvoiceCreateInput([stayA.Id, stayB.Id], "Công ty ABC", "Q1, TP.HCM", today, 672500m)),
-            PostJson(reception2, "/api/invoices", new InvoiceCreateInput([stayA.Id, stayB.Id], "Công ty ABC", "Q1, TP.HCM", today, 672500m)));
+            PostJson(reception, "/api/invoices", new InvoiceCreateInput([stayA.Id, stayB.Id], "Công ty ABC", "Q1, TP.HCM", today, 672500m, IsOrganization: true)),
+            PostJson(reception2, "/api/invoices", new InvoiceCreateInput([stayA.Id, stayB.Id], "Công ty ABC", "Q1, TP.HCM", today, 672500m, IsOrganization: true)));
         Assert.Equal(1, concurrentPay.Count(r => r.StatusCode == HttpStatusCode.OK));
         Assert.Equal(1, concurrentPay.Count(r => r.StatusCode == HttpStatusCode.Conflict));
 
@@ -222,6 +222,8 @@ public sealed class Phase4SqlTests : IAsyncLifetime
         Assert.Equal(paidInvoice.Id, historyA.Items[0].InvoiceId);
         Assert.Equal("Đã thanh toán", historyA.Items[0].InvoiceStatus);
         Assert.Equal(562500m, historyA.Items[0].RoomTotal);
+        Assert.Equal(502500m, historyA.Items[0].StayTotal);
+        Assert.Equal(112500m, paidInvoice.Lines.Single(l => l.RoomNumber == "101").SurchargeAmount);
         Assert.Equal(672500m, historyA.Items[0].InvoiceTotal);
         Assert.Equal(today, historyA.Items[0].CheckoutDate);
     }

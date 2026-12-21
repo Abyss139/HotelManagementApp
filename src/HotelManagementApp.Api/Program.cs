@@ -109,6 +109,10 @@ app.Use(async (ctx, next) =>
         ctx.Response.StatusCode = 400;
         await ctx.Response.WriteAsJsonAsync(new { message = ex.Message });
     }
+    catch (NoChanges)
+    {
+        ctx.Response.StatusCode = StatusCodes.Status204NoContent;
+    }
     catch (ValidationError ex)
     {
         ctx.Response.StatusCode = 400;

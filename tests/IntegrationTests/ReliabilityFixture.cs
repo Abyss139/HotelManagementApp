@@ -34,6 +34,7 @@ public sealed class ReliabilityFixture : IAsyncLifetime
     public HttpClient Anonymous { get; private set; } = null!;
     public string Password { get; } = Guid.NewGuid().ToString("N");
     public static string Key() => Guid.NewGuid().ToString("N")[..15];
+    private static string GuestDocument() => "T1" + Key();
     public static DateOnly Today => RoomService.TodayVietnam();
 
     public HotelDbContext Context(params IInterceptor[] interceptors)
@@ -123,11 +124,11 @@ public sealed class ReliabilityFixture : IAsyncLifetime
         return room;
     }
 
-    public static GuestInput Guest(string? document = null) => new("Khách thử", 1, document ?? Key(), "0900000000", "Hà Nội");
+    public static GuestInput Guest(string? document = null) => new("Khách thử", 1, document ?? GuestDocument(), "0900000000", "Hà Nội");
     public static ReservationInput Booking(int room, int start = 0, int end = 2) =>
-        new(room, Today.AddDays(start), Today.AddDays(end), 1, 0, null, new("Khách thử", Key(), "0900000000"));
+        new(room, Today.AddDays(start), Today.AddDays(end), 1, 0, null, new("Khách thử", GuestDocument(), "0900000000"));
     public static StayInput Stay(int room, int? source = null) =>
-        new(room, Today, Today.AddDays(2), source, [new("Khách thử", 1, Key(), "0900000000", "Huế")]);
+        new(room, Today, Today.AddDays(2), source, [new("Khách thử", 1, GuestDocument(), "0900000000", "Huế")]);
     public static async Task<T> Post<T>(HttpClient client, string path, object input)
     {
         using var response = await client.PostAsJsonAsync("/api/" + path, input);

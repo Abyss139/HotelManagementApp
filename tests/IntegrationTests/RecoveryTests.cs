@@ -53,13 +53,13 @@ public sealed partial class ReliabilityTests
         var before = await Counts();
         Task Apply() => action switch
         {
-            "guest" => new GuestStore(db).CreateGuest(actor, Guest(key)),
+            "guest" => new GuestStore(db).CreateGuest(actor, Guest("T1" + key)),
             "service" => new ServiceStore(db).CreateService("admin", new(key, "chai", 10000)),
             "booking" => desk.CreateReservation(actor, input, Today),
             "edit" => desk.UpdateReservation(actor, saved!.Id, input with { Deposit = 50000 }, Today),
             "walkin" => desk.CheckIn(actor, Stay(room.MaPhong), Today),
             "usage" => new ServiceStore(db).RecordUsage(actor, stay!.Id, new(service!.Id, 1)),
-            "checkout" => new InvoiceStore(db).CreateInvoice(actor, new([stay!.Id], "Test", null), Today),
+            "checkout" => new InvoiceStore(db).CreateInvoice(actor, new([stay!.Id], stay.Guests[0].Name, stay.Guests[0].Address), Today),
             "cancel" => desk.CancelStay("admin", stay!.Id, "Test"),
             "batch" => new RoomStore(db).CreateBatch("admin", [new(key, 1, null), new(Key(), 2, null)], Today),
             "report" => new ReportStore(db).Generate(actor, 1, 2019),

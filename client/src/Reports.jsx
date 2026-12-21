@@ -3,7 +3,7 @@ import { useDialog } from "./useDialog";
 import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { request } from "./Access";
-import { money } from "./rooms";
+import { dateAt, money } from "./rooms";
 
 function ReportPrintModal({ report, close }) {
   const ref = useDialog();
@@ -72,9 +72,9 @@ function ReportPrintModal({ report, close }) {
 }
 
 export function ReportsView() {
-  const now = new Date();
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(now.getFullYear());
+  const [yearNow, monthNow] = dateAt().split("-").map(Number);
+  const [month, setMonth] = useState(monthNow);
+  const [year, setYear] = useState(yearNow);
   const [current, setCurrent] = useState(null);
   const [list, setList] = useState([]);
   const [printing, setPrinting] = useState(null);
@@ -151,7 +151,7 @@ export function ReportsView() {
       )}
 
       <form onSubmit={generate} className="tools">
-        <div className="bar">
+        <div className="bar reportFilters">
           <label className="searchField">
             <span>Tháng</span>
             <select
@@ -186,7 +186,7 @@ export function ReportsView() {
 
       {current && (
         <div className="panelCard mt-4">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div>
               <h3 className="m-0">
                 Báo cáo doanh thu tháng {String(current.month).padStart(2, "0")}

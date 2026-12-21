@@ -63,6 +63,9 @@ public sealed class ServiceStore(HotelDbContext db) : IServiceStore
         if (otherNames.Any(n => string.Equals(n, input.Name, StringComparison.OrdinalIgnoreCase)))
             throw new ValidationError($"Dịch vụ '{input.Name}' đã tồn tại.");
 
+        if (entity.TenDichVu == input.Name && entity.DonViTinh == input.Unit &&
+            entity.DonGia == input.Price && entity.TrangThai == input.Status)
+            throw new NoChanges();
         entity.TenDichVu = input.Name;
         entity.DonViTinh = input.Unit;
         entity.DonGia = input.Price;

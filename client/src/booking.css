@@ -45,9 +45,9 @@
 .searchCard {
   position: relative;
   z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: 1.25fr repeat(5, 1fr) auto;
+  align-items: end;
   gap: 12px;
   margin: -46px clamp(12px, 2vw, 28px) 0;
   padding: 16px 18px;
@@ -58,14 +58,10 @@
 }
 
 .searchField {
-  flex: 1 1 140px;
+  min-width: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--secondary);
-}
-
-.searchField.grow {
-  flex: 1.4 1 180px;
 }
 
 .searchField > span:first-child {
@@ -106,6 +102,33 @@
 .searchCard .reset {
   margin-left: 0;
   min-height: 39px;
+}
+
+@media (max-width: 1180px) {
+  .searchCard {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .searchCard .reset {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 740px) {
+  .searchCard {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 12px;
+    gap: 10px;
+  }
+  .searchCard .reset {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+}
+
+@media (max-width: 369px) {
+  .searchCard {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Stats */
@@ -157,6 +180,7 @@
 /* Toolbar */
 .toolbar {
   display: flex;
+  flex-wrap: wrap-reverse;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
@@ -165,11 +189,13 @@
 }
 
 .toolbar .tabs {
+  flex-wrap: wrap;
   margin-top: 0;
   border-top: 0;
 }
 
 .toolbar .switch {
+  flex-shrink: 0;
   margin-bottom: 8px;
 }
 
@@ -367,12 +393,15 @@
   .searchCard {
     margin-inline: 8px;
   }
-  .searchField {
-    flex-basis: 45%;
+  .panelCover {
+    margin: -16px -16px 16px;
   }
   .toolbar {
-    flex-direction: column-reverse;
+    flex-flow: column-reverse nowrap;
     align-items: stretch;
+  }
+  .toolbar .switch button {
+    flex: 1;
   }
   .roomGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

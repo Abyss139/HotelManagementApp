@@ -80,6 +80,18 @@ test("PERF-01..05 and PRINT-01 — 50 rooms, 300 historical stays", async ({
       () => button("Khách hàng").click(),
       () => expect(page.getByRole("table").locator("tbody tr")).toHaveCount(10),
     );
+    await page.getByLabel("Tìm khách hàng").fill("QA" + n);
+    await measure(
+      "PERF-03-SEARCH",
+      3000,
+      () => button("Tìm").click(),
+      async () => {
+        await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(
+          1,
+        );
+        await expect(page.getByRole("table")).toContainText("QA" + n);
+      },
+    );
     await button("Hóa đơn").click();
     await page.getByLabel("Chọn phòng " + n).check();
     await measure(
@@ -96,6 +108,23 @@ test("PERF-01..05 and PRINT-01 — 50 rooms, 300 historical stays", async ({
       () => expect(button("Xem trước và in")).toBeVisible(),
     );
     await button("Sơ đồ phòng").click();
+    const available = n + 3;
+    await search.fill(String(available));
+    await page
+      .getByRole("button", { name: new RegExp("Phòng " + available + " ·") })
+      .click();
+    await button("Đặt phòng").click();
+    await dialog.getByLabel("Họ tên").fill("Khách đặt " + available);
+    await dialog.getByLabel("Số điện thoại").fill("0901000" + available);
+    await dialog.getByLabel("CCCD / Hộ chiếu").fill("DP" + available);
+    await button("Xem trước").click();
+    await measure(
+      "PERF-02-BOOK",
+      2000,
+      () => button("Lưu phiếu đặt").click(),
+      () => expect(dialog).toContainText("Phiếu đặt #"),
+    );
+    await button("Đóng").click();
   }
   await info.attach("measurements", {
     body: JSON.stringify(samples),
@@ -115,6 +144,7 @@ test("PERF-01..05 and PRINT-01 — 50 rooms, 300 historical stays", async ({
   const invoice = await (
     await post("invoices", {
       stayIds: [stay.id],
+      isOrganization: true,
       payerName: "Kiểm thử in A4",
       expectedTotal: 800000,
     })

@@ -17,7 +17,11 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
 
     public async Task<int> MaxGuestsPerRoom()
     {
-        var param = await db.Set<ThamSo>().AsNoTracking()
+        var parameters = db.Set<ThamSo>();
+        var query = db.Database.CurrentTransaction is null
+            ? parameters.AsQueryable()
+            : parameters.FromSqlRaw("SELECT * FROM THAMSO WITH (HOLDLOCK)");
+        var param = await query.AsNoTracking()
             .SingleOrDefaultAsync(t => t.TenThamSo == "SoKhachToiDa");
         return param is null ? 3 : Math.Max(1, (int)param.GiaTri);
     }
@@ -46,7 +50,7 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             x.b.SoKhachDuKien,
             x.b.NgayNhanDuKien,
             x.b.NgayTraDuKien,
-            DateOnly.FromDateTime(x.b.NgayLap),
+            DateOnly.FromDateTime(RoomService.VietnamTime(x.b.NgayLap)),
             x.b.TienDatCoc,
             x.b.GhiChu,
             x.b.TrangThai)).ToArray();
@@ -108,6 +112,7 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             var room = await LockRoom(input.RoomId)
                 ?? throw new ValidationError("Không tìm thấy phòng đã chọn.", [new(1, "roomId", "Phòng không tồn tại.")]);
 
+            await ValidateRoomAndCount(room, input.Count);
             if (input.Start == today && room.TinhTrang == CleaningRoom)
                 throw new ConflictError($"Phòng {room.TenPhong} đang dọn dẹp hôm nay.");
 
@@ -116,9 +121,9 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             if (conflict is not null)
                 throw new ConflictError(FormatConflict(room.TenPhong, conflict));
 
-            var guest = await UpsertGuest(
+            var guest = await ResolveGuest(
                 input.Guest.Name,
-                input.Guest.GuestTypeId ?? 1,
+                input.Guest.GuestTypeId,
                 input.Guest.Document,
                 input.Guest.Phone,
                 input.Guest.Address);
@@ -177,6 +182,7 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             if (entity.NgayNhanDuKien < today)
                 throw new ValidationError("Phiếu đặt đã quá ngày nhận dự kiến, không thể sửa.");
 
+            await ValidateRoomAndCount(targetRoom, input.Count);
             if (input.Start == today && targetRoom.TinhTrang == CleaningRoom)
                 throw new ConflictError($"Phòng {targetRoom.TenPhong} đang dọn dẹp hôm nay.");
 
@@ -185,9 +191,9 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             if (conflict is not null)
                 throw new ConflictError(FormatConflict(targetRoom.TenPhong, conflict));
 
-            var guest = await UpsertGuest(
+            var guest = await ResolveGuest(
                 input.Guest.Name,
-                input.Guest.GuestTypeId ?? 1,
+                input.Guest.GuestTypeId,
                 input.Guest.Document,
                 input.Guest.Phone,
                 input.Guest.Address);
@@ -242,14 +248,13 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             if (conflict is not null)
                 throw new ConflictError(FormatConflict(room.TenPhong, conflict));
 
-            var roomType = await db.Set<LoaiPhong>().AsNoTracking()
-                .SingleAsync(t => t.MaLoaiPhong == room.MaLoaiPhong);
+            var roomType = await ValidateRoomAndCount(room, input.Guests.Length);
             var lockedPrice = ScheduleRules.EffectivePrice(
                 roomType.DonGia, roomType.DonGiaKeTiep, roomType.NgayDoiGia, input.Start);
 
             var guests = new List<KhachHang>(input.Guests.Length);
             foreach (var g in input.Guests)
-                guests.Add(await UpsertGuest(g.Name, g.GuestTypeId, g.Document, g.Phone, g.Address));
+                guests.Add(await ResolveGuest(g.Name, g.GuestTypeId, g.Document, g.Phone, g.Address));
 
             var stay = new PhieuThue
             {
@@ -298,13 +303,13 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             .ToDictionary(t => t.TenLoaiKhach, StringComparer.OrdinalIgnoreCase);
         var allSchedule = await LoadSchedule(null);
 
-        return EvaluateExcel(rows, today, maxGuests, roomsByNumber, guestTypesByName, allSchedule);
+        var roomTypes = await db.Set<LoaiPhong>().AsNoTracking().ToDictionaryAsync(t => t.MaLoaiPhong);
+        return EvaluateExcel(rows, today, maxGuests, roomsByNumber, guestTypesByName, allSchedule, roomTypes);
     }
 
     public Task<StayDto[]> CommitExcel(string actor, ExcelStayRow[] rows, DateOnly today) =>
         InTransaction(nameof(CommitExcel), async () =>
         {
-            var maxGuests = await MaxGuestsPerRoom();
             var roomNumbers = rows
                 .Select(r => ScheduleRules.Normalize(r.RoomNumber))
                 .Where(n => n.Length > 0)
@@ -328,11 +333,12 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
                 .ToDictionary(t => t.TenLoaiKhach, StringComparer.OrdinalIgnoreCase);
             var schedule = await LoadSchedule(matchedIds);
 
-            var preview = EvaluateExcel(rows, today, maxGuests, lockedRooms, guestTypesByName, schedule);
+            var maxGuests = await MaxGuestsPerRoom();
+            var roomTypes = await LockedRoomTypes().ToDictionaryAsync(t => t.MaLoaiPhong);
+            var preview = EvaluateExcel(rows, today, maxGuests, lockedRooms, guestTypesByName, schedule, roomTypes);
             if (!preview.Valid)
                 throw new ValidationError("Tệp Excel còn dòng lỗi hoặc xung đột lịch. Toàn bộ lô chưa được lưu.", preview.Errors);
 
-            var roomTypes = await db.Set<LoaiPhong>().AsNoTracking().ToDictionaryAsync(t => t.MaLoaiPhong);
             var createdIds = new List<int>(preview.Groups.Length);
 
             foreach (var group in preview.Groups)
@@ -358,7 +364,7 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
 
                 foreach (var g in group.Guests)
                 {
-                    var guest = await UpsertGuest(g.Name, g.GuestTypeId, g.Document, g.Phone, g.Address);
+                    var guest = await ResolveGuest(g.Name, g.GuestTypeId, g.Document, g.Phone, g.Address);
                     db.Set<ChiTietPhieuThue>().Add(new ChiTietPhieuThue
                     {
                         MaPhieuThue = stay.MaPhieuThue,
@@ -388,7 +394,8 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
         int maxGuests,
         Dictionary<string, Phong> roomsByNumber,
         Dictionary<string, LoaiKhach> guestTypesByName,
-        ScheduleEntry[] existingSchedule)
+        ScheduleEntry[] existingSchedule,
+        Dictionary<int, LoaiPhong> roomTypes)
     {
         var errors = new List<RowError>();
         var parsedRows = new List<(ExcelStayRow Raw, string RoomNumber, DateOnly? Start, DateOnly? End, int GuestTypeId)>();
@@ -436,10 +443,10 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             else
                 guestTypeId = guestType.MaLoaiKhach;
 
-            if (doc.Length is 0 or > 20)
-                errors.Add(new(r, "document", "Thiếu CCCD / Hộ chiếu (1–20 ký tự)."));
-            if (phone.Length is 0 or > 15 || !ScheduleRules.IsValidPhone(phone))
-                errors.Add(new(r, "phone", "Số điện thoại không hợp lệ (8–14 chữ số)."));
+            if (!ScheduleRules.IsValidDocument(doc))
+                errors.Add(new(r, "document", ScheduleRules.DocumentHint));
+            if (!ScheduleRules.IsValidPhone(phone))
+                errors.Add(new(r, "phone", ScheduleRules.PhoneHint));
             if (address.Length is 0 or > 255)
                 errors.Add(new(r, "address", "Thiếu địa chỉ khách."));
 
@@ -491,6 +498,8 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             {
                 if (!batchRoomSeen.Add(room.TenPhong))
                     errors.Add(new(rowNums[0], "roomNumber", $"Phòng {room.TenPhong} xuất hiện nhiều lượt thuê khác ngày trong cùng lô Excel."));
+                else if (roomTypes[room.MaLoaiPhong].TrangThai != RulesService.RoomTypeActive)
+                    errors.Add(new(rowNums[0], "roomNumber", $"Loại phòng của phòng {room.TenPhong} đã ngừng áp dụng."));
                 else if (room.TinhTrang == CleaningRoom)
                     errors.Add(new(rowNums[0], "roomNumber", $"Phòng {room.TenPhong} đang dọn dẹp."));
                 else if (room.TinhTrang == ActiveStay)
@@ -609,28 +618,45 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
         return [.. bookings, .. stays];
     }
 
-    private async Task<KhachHang> UpsertGuest(string name, int guestTypeId, string document, string phone, string? address)
+    private IQueryable<LoaiPhong> LockedRoomTypes() =>
+        db.Set<LoaiPhong>().FromSqlRaw("SELECT * FROM LOAIPHONG WITH (HOLDLOCK)").AsNoTracking();
+
+    // Read after locking the room on every attempt. Shared locks last until commit.
+    private async Task<LoaiPhong> ValidateRoomAndCount(Phong room, int count)
     {
-        var existing = await db.Set<KhachHang>().SingleOrDefaultAsync(k => k.CCCD == document);
-        var guestType = await db.Set<LoaiKhach>().AsNoTracking()
+        var limit = await MaxGuestsPerRoom();
+        if (count < 1 || count > limit)
+            throw new ConflictError($"Giới hạn hiện tại là {limit} khách mỗi phòng. Hãy kiểm tra lại danh sách.");
+        var type = await LockedRoomTypes().SingleAsync(t => t.MaLoaiPhong == room.MaLoaiPhong);
+        if (type.TrangThai != RulesService.RoomTypeActive)
+            throw new ValidationError($"Loại phòng '{type.TenLoaiPhong}' đã ngừng áp dụng.");
+        return type;
+    }
+
+    private async Task<KhachHang> ResolveGuest(string name, int? requestedType, string document, string phone, string? address)
+    {
+        var existing = await db.Set<KhachHang>()
+            .FromSqlInterpolated($"SELECT * FROM CT_KHACHHANG WITH (UPDLOCK, HOLDLOCK) WHERE CCCD = {document}")
+            .SingleOrDefaultAsync();
+        var guestTypeId = requestedType ?? existing?.MaLoaiKhach ?? 1;
+        var guestType = await db.Set<LoaiKhach>()
+            .FromSqlRaw("SELECT * FROM LOAIKHACH WITH (HOLDLOCK)").AsNoTracking()
             .SingleOrDefaultAsync(t => t.MaLoaiKhach == guestTypeId)
             ?? throw new ValidationError("Loại khách không tồn tại.", [new(1, "guestTypeId", "Loại khách không hợp lệ.")]);
+        if (guestType.TrangThai != ActiveGuestType)
+            throw new ValidationError($"Loại khách '{guestType.TenLoaiKhach}' đã ngừng nhận.");
 
         if (existing is not null)
         {
-            if (existing.MaLoaiKhach != guestTypeId && guestType.TrangThai != ActiveGuestType)
-                throw new ValidationError($"Loại khách '{guestType.TenLoaiKhach}' đã ngừng nhận.");
-            existing.HoTen = name;
-            existing.MaLoaiKhach = guestTypeId;
-            existing.SoDienThoai = phone;
-            if (!string.IsNullOrWhiteSpace(address))
+            if (existing.MaLoaiKhach != guestTypeId || existing.SoDienThoai != phone ||
+                !string.Equals(existing.HoTen, name, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(address) && !string.IsNullOrWhiteSpace(existing.DiaChi) &&
+                 !string.Equals(existing.DiaChi, address, StringComparison.OrdinalIgnoreCase)))
+                throw new ConflictError("Thông tin không khớp với hồ sơ đã có. Hãy tra cứu khách hoặc sửa ở mục Hồ sơ khách.");
+            if (string.IsNullOrWhiteSpace(existing.DiaChi) && !string.IsNullOrWhiteSpace(address))
                 existing.DiaChi = address;
-            await db.SaveChangesAsync();
             return existing;
         }
-
-        if (guestType.TrangThai != ActiveGuestType)
-            throw new ValidationError($"Loại khách '{guestType.TenLoaiKhach}' đã ngừng nhận.");
 
         var created = new KhachHang
         {
@@ -663,7 +689,7 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
             new GuestDto(x.k.MaKhachHang, $"KH{x.k.MaKhachHang}", x.k.HoTen, x.k.MaLoaiKhach,
                 x.lk.TenLoaiKhach, x.k.CCCD, x.k.SoDienThoai, x.k.DiaChi, null, null),
             x.b.SoKhachDuKien, x.b.NgayNhanDuKien, x.b.NgayTraDuKien,
-            DateOnly.FromDateTime(x.b.NgayLap), x.b.TienDatCoc, x.b.GhiChu, x.b.TrangThai);
+            DateOnly.FromDateTime(RoomService.VietnamTime(x.b.NgayLap)), x.b.TienDatCoc, x.b.GhiChu, x.b.TrangThai);
     }
 
     private static string FormatConflict(string roomNumber, ScheduleEntry conflict) =>

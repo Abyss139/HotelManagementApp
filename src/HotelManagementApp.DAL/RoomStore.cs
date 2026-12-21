@@ -11,14 +11,18 @@ public sealed class RoomStore(HotelDbContext db) : IRoomStore
     private const string PendingReservation = "Chưa nhận phòng";
     private const string ActiveStay = "Đang thuê";
 
-    public Task<RoomTypeDto[]> RoomTypes() =>
-        db.Set<LoaiPhong>()
-            .AsNoTracking()
-            .OrderBy(t => t.MaLoaiPhong)
-            .Select(t => new RoomTypeDto(
-                t.MaLoaiPhong, t.TenLoaiPhong, t.DonGia, t.TrangThai,
-                t.NgayApDungDonGia, t.DonGiaKeTiep, t.NgayDoiGia))
-            .ToArrayAsync();
+    public Task<RoomTypeDto[]> RoomTypes() => RoomTypesAt(RoomService.TodayVietnam());
+
+    internal async Task<RoomTypeDto[]> RoomTypesAt(DateOnly today)
+    {
+        var types = await db.Set<LoaiPhong>().AsNoTracking().OrderBy(t => t.MaLoaiPhong).ToArrayAsync();
+        return types.Select(t => TypeAt(t, today)).ToArray();
+    }
+
+    internal static RoomTypeDto TypeAt(LoaiPhong t, DateOnly today) =>
+        t.DonGiaKeTiep is decimal next && t.NgayDoiGia is DateOnly due && due <= today
+            ? new(t.MaLoaiPhong, t.TenLoaiPhong, next, t.TrangThai, due, null, null)
+            : new(t.MaLoaiPhong, t.TenLoaiPhong, t.DonGia, t.TrangThai, t.NgayApDungDonGia, t.DonGiaKeTiep, t.NgayDoiGia);
 
     public async Task<RoomItem[]> QueryRooms(RoomQuery query, DateOnly today)
     {
@@ -85,7 +89,8 @@ public sealed class RoomStore(HotelDbContext db) : IRoomStore
     public async Task<RoomItem[]> CreateBatch(string actor, RoomBatchItem[] items, DateOnly today)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
-        var types = await db.Set<LoaiPhong>().AsNoTracking()
+        var types = await db.Set<LoaiPhong>()
+            .FromSqlRaw("SELECT * FROM LOAIPHONG WITH (HOLDLOCK)").AsNoTracking()
             .ToDictionaryAsync(t => t.MaLoaiPhong);
         var existingNames = (await db.Set<Phong>().AsNoTracking()
             .Select(p => p.TenPhong).ToListAsync())

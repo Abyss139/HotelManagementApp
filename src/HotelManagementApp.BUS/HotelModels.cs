@@ -79,7 +79,8 @@ public record StayHistoryItem(
     int? InvoiceId,
     decimal? InvoiceTotal,
     decimal? RoomTotal,
-    string InvoiceStatus);
+    string InvoiceStatus,
+    decimal? StayTotal = null);
 
 public record ReservationGuestInput(
     string Name,

@@ -122,13 +122,36 @@ public sealed partial class ReliabilityTests
     }
 
     [SqlFact]
+    public async Task CheckoutRejectsStalePayerMixedGuestsAndWrongDayWithoutClosingStays()
+    {
+        var a = await f.Occupied();
+        var b = await f.Occupied();
+        var input = new InvoiceCreateInput([a.Id], a.Guests[0].Name, a.Guests[0].Address, Today, a.Price);
+        async Task<HttpStatusCode> Submit(InvoiceCreateInput payload)
+        {
+            using var response = await f.A.PostAsJsonAsync("/api/invoices", payload);
+            return response.StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, await Submit(input with { PayerName = "Sai khách" }));
+        Assert.Equal(HttpStatusCode.Conflict, await Submit(input with { PayerAddress = "Sai địa chỉ" }));
+        Assert.Equal(HttpStatusCode.Conflict, await Submit(input with { PaymentDate = Today.AddDays(-1) }));
+        Assert.Equal(HttpStatusCode.Conflict, await Submit(input with { PaymentDate = Today.AddDays(1) }));
+        Assert.Equal(HttpStatusCode.BadRequest, await Submit(input with { StayIds = [a.Id, b.Id], ExpectedTotal = a.Price + b.Price }));
+        await using var db = f.Context();
+        Assert.False(await db.Set<ChiTietHoaDon>().AnyAsync(d => d.MaPhieuThue == a.Id || d.MaPhieuThue == b.Id));
+        Assert.Equal(HttpStatusCode.OK, await Submit(input));
+        Assert.Equal(HttpStatusCode.OK, await Submit(input with { StayIds = [b.Id], ExpectedTotal = b.Price }));
+    }
+
+    [SqlFact]
     public async Task ServiceRacingCheckoutCannotBeBilledIncorrectly()
     {
         var stay = await f.Occupied();
         var service = await f.Service();
         var results = await Race(2, (c, i) => i == 0
             ? c.PostAsJsonAsync($"/api/stays/{stay.Id}/services", new ServiceUsageInput(service.Id, 1))
-            : c.PostAsJsonAsync("/api/invoices", new InvoiceCreateInput([stay.Id], "Test", null, Today, stay.Price)));
+            : c.PostAsJsonAsync("/api/invoices", new InvoiceCreateInput([stay.Id], stay.Guests[0].Name, stay.Guests[0].Address, Today, stay.Price)));
         OneWinner(results);
         await using var db = f.Context();
         Assert.Equal(results[0] == HttpStatusCode.OK, await db.Set<SuDungDichVu>().AnyAsync(x => x.MaPhieuThue == stay.Id));
@@ -140,7 +163,7 @@ public sealed partial class ReliabilityTests
     {
         int a = (await f.Occupied()).Id, b = (await f.Occupied()).Id;
         OneWinner(await Race(2, (c, i) => c.PostAsJsonAsync("/api/invoices",
-            new InvoiceCreateInput(i == 0 ? [a,b] : [b,a], "Test", null))));
+            new InvoiceCreateInput(i == 0 ? [a,b] : [b,a], "Test", null, IsOrganization: true))));
         await using var db = f.Context();
         var lines = await db.Set<ChiTietHoaDon>().Where(x => x.MaPhieuThue == a || x.MaPhieuThue == b).ToListAsync();
         Assert.Equal(2, lines.Count);

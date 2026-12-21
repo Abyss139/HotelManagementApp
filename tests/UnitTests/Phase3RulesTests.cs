@@ -71,7 +71,7 @@ public class Phase3RulesTests
         Assert.Equal("Đà Nẵng", valid.Address);
 
         Assert.Throws<ValidationError>(() =>
-            GuestService.Validate(new("An", 1, "001", "abc", null)));
+            GuestService.Validate(new("An", 1, "001234567890", "abc", null)));
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public class Phase3RulesTests
         var today = new DateOnly(2026, 12, 18);
 
         await Assert.ThrowsAsync<ValidationError>(() => service.CreateReservation("reception",
-            new(1, today, today.AddDays(1), count, 0, null, new("An", "00123", "0901234567")), today));
+            new(1, today, today.AddDays(1), count, 0, null, new("An", "001234567890", "0901234567")), today));
     }
 
     [Fact]
@@ -95,8 +95,8 @@ public class Phase3RulesTests
         var ex = await Assert.ThrowsAsync<ValidationError>(() => service.CheckIn("reception",
             new(1, today, today.AddDays(1), null,
             [
-                new("Khách A", 1, "0011223344", "0901111111", "HCM"),
-                new("Khách B", 1, "0011223344", "0902222222", "HCM")
+                new("Khách A", 1, "001122334455", "0901111111", "HCM"),
+                new("Khách B", 1, "001122334455", "0902222222", "HCM")
             ]), today));
 
         Assert.Contains(ex.Errors, e => e.Row == 2 && e.Field == "document");

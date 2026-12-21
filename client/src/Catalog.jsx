@@ -13,6 +13,7 @@ export function RoomCatalog({ onSaved }) {
   const [rowErrors, setRowErrors] = useState([]);
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
+  const [saved, setSaved] = useState([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -55,6 +56,7 @@ export function RoomCatalog({ onSaved }) {
         note: r.note,
       }));
       const created = await request("rooms/batch", "POST", payload);
+      setSaved(created);
       setNotice(`Đã lưu ${created.length} phòng mới vào danh mục.`);
       setRows([emptyRow(types[0]?.id ?? "")]);
       await onSaved?.();
@@ -90,6 +92,32 @@ export function RoomCatalog({ onSaved }) {
         <p role="status" className="bannerOk">
           {notice}
         </p>
+      )}
+      {notice && saved.length > 0 && (
+        <div className="tableWrap mb-4">
+          <table aria-label="Danh sách phòng vừa lưu">
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th>Số phòng</th>
+                <th>Loại phòng</th>
+                <th>Đơn giá/ngày</th>
+                <th>Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody>
+              {saved.map((room, i) => (
+                <tr key={room.id}>
+                  <td>{i + 1}</td>
+                  <td>{room.number}</td>
+                  <td>{room.type}</td>
+                  <td>{money.format(room.price)}</td>
+                  <td>{room.note || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {message && (
         <p role="alert" className="bannerError">

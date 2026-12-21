@@ -1,5 +1,13 @@
 # Biên bản kiểm thử HotelManagementApp
 
+## Kiểm thử sau đối chiếu PTTK ngày 22/12/2026
+
+**232/232 ca riêng biệt đạt trong 294 lượt chạy.** Gồm 51 ca đơn vị .NET, 111 ca SQL/API, 7 ca Vitest, 11 ca nghiệp vụ, 1 ca Demo, 1 ca hiệu năng và in, 50 ca hồi quy. Tổng lượt chạy bao gồm 50 lượt lặp trên Edge và 12 lượt qua Docker. Xem [ma trận yêu cầu, kết quả chi tiết, 21 phép đo và các điểm cần xác nhận](KiemThuPTTK.md).
+
+## Đợt sửa lỗi trước khi đối chiếu PTTK ngày 22/12/2026
+
+**213/213 ca riêng biệt đạt, không bỏ qua ca nào.** Tổng 258 lượt chạy do 45 ca hồi quy được thực hiện trên cả Chrome và Edge. Bao gồm 51 ca đơn vị .NET, 98 ca tích hợp SQL/API, 6 ca Vitest, 11 ca nghiệp vụ Playwright, 1 ca Demo SQL, 1 ca hiệu năng và in, 45 ca hồi quy. Xem [biên bản đối chiếu kết quả trước và sau sửa, các giả định và hướng dẫn chạy lại](KiemThuNghiepVu.md). Kết quả dưới đây thuộc các phiên bản trước.
+
 ## Kiểm thử Demo và Production
 
 Ngày 19/12/2026, **154/154 ca tự động đạt trên máy**. Có 40 ca đơn vị, 97 ca tích hợp SQL và API, 4 ca Vitest, 11 ca Playwright nghiệp vụ, 1 ca Demo SQL và 1 ca hiệu năng kèm in. Hai tệp kết quả .NET là `Deployment_net10.0_20261219010717.trx` và `Deployment_net10.0_20261219010915.trx`. Không có ca .NET bị bỏ qua khi bật SQL Server. Lượt riêng tắt SQL đạt 45 ca và báo bỏ qua 29 mục.

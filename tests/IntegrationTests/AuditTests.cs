@@ -46,7 +46,7 @@ public sealed partial class ReliabilityTests
                 target = $"PT{stay.Id} · {service.Name} x2";
                 break;
             case "checkout":
-                var invoice = await Post<InvoiceDetailDto>(f.B, "invoices", new InvoiceCreateInput([(await f.Occupied()).Id], "Test", null));
+                var invoice = await Post<InvoiceDetailDto>(f.B, "invoices", new InvoiceCreateInput([(await f.Occupied()).Id], "Test", null, IsOrganization: true));
                 target = $"HD{invoice.Id} ·";
                 break;
             default: throw new ArgumentException(action);

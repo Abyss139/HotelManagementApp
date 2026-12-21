@@ -41,6 +41,7 @@ function InvoicePrintModal({ invoice, close }) {
           <table>
             <thead>
               <tr>
+                <th>STT</th>
                 <th>Phòng</th>
                 <th>Số ngày</th>
                 <th>Giá gốc</th>
@@ -51,14 +52,18 @@ function InvoicePrintModal({ invoice, close }) {
               </tr>
             </thead>
             <tbody>
-              {invoice.lines.map((line) => (
+              {invoice.lines.map((line, i) => (
                 <tr key={line.stayId}>
+                  <td>{i + 1}</td>
                   <td>
                     {line.roomNumber} ({line.roomType})
                   </td>
                   <td>{line.days}</td>
                   <td>{money.format(line.basePrice)}</td>
-                  <td>{Math.round(line.surchargeRate * 100)}%</td>
+                  <td>
+                    {Math.round(line.surchargeRate * 100)}% ·{" "}
+                    {money.format(line.surchargeAmount)}
+                  </td>
                   <td>×{line.maxGuestCoefficient}</td>
                   <td>{money.format(line.appliedUnitPrice)}</td>
                   <td>
@@ -77,6 +82,7 @@ function InvoicePrintModal({ invoice, close }) {
               <table>
                 <thead>
                   <tr>
+                    <th>STT</th>
                     <th>Phiếu thuê</th>
                     <th>Dịch vụ</th>
                     <th>SL</th>
@@ -85,8 +91,9 @@ function InvoicePrintModal({ invoice, close }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {invoice.services.map((s) => (
+                  {invoice.services.map((s, i) => (
                     <tr key={s.id}>
+                      <td>{i + 1}</td>
                       <td>PT{s.stayId}</td>
                       <td>{s.serviceName}</td>
                       <td>
@@ -137,25 +144,36 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
   const [selected, setSelected] = useState(() =>
     initialStayId ? [initialStayId] : [],
   );
-  const [payerName, setPayerName] = useState("");
-  const [payerAddress, setPayerAddress] = useState("");
-  const [paymentDate, setPaymentDate] = useState(() => dateAt());
-  const [preview, setPreview] = useState(null);
+  const [organization, setOrganization] = useState(null);
+  const [quote, setQuote] = useState(null);
+  const paymentDate = dateAt();
+  const rooms = stays.filter((s) => selected.includes(s.id));
+  const first = rooms[0]?.guest;
+  const mixed = rooms.some((s) => s.guest.customerId !== first.customerId);
+  const individual = mixed ? null : first;
+  const payerName = (organization ?? individual)?.name ?? "";
+  const payerAddress = (organization ?? individual)?.address ?? "";
+  const preview =
+    quote &&
+    quote.input.paymentDate === paymentDate &&
+    quote.input.stayIds === selected &&
+    rooms.length === selected.length &&
+    quote.input.payerName === payerName.trim() &&
+    quote.input.payerAddress === (payerAddress.trim() || null)
+      ? quote.calc
+      : null;
   const [history, setHistory] = useState([]);
   const [viewing, setViewing] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (initialStayId) {
-      setSelected([initialStayId]);
-      const st = stays.find((s) => s.id === initialStayId);
-      if (st?.guest?.name && !payerName) setPayerName(st.guest.name);
-      if (st?.guest?.address && !payerAddress)
-        setPayerAddress(st.guest.address);
-    }
-  }, [initialStayId]);
+  function changePayer(next) {
+    setOrganization(next);
+    setQuote(null);
+    setNotice("");
+    setError("");
+  }
 
   async function loadInvoices() {
     try {
@@ -170,8 +188,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
   }, [tab]);
 
   function toggleStay(id) {
-    setPreview(null);
-    setError("");
+    changePayer(null);
     setSelected((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
@@ -179,56 +196,71 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
 
   async function handlePreview(e) {
     e.preventDefault();
-    if (selected.length === 0) {
-      setError("Hãy chọn ít nhất một phòng đang thuê để xem trước hóa đơn.");
-      return;
-    }
+    if (busy || !selected.length) return;
+    const input = {
+      stayIds: selected,
+      payerName: payerName.trim(),
+      payerAddress: payerAddress.trim() || null,
+      paymentDate: dateAt(),
+      isOrganization: !!organization,
+    };
     setBusy(true);
     setError("");
     setNotice("");
+    setQuote(null);
     try {
       const calc = await request("invoices/preview", "POST", {
-        stayIds: selected,
-        paymentDate,
+        stayIds: input.stayIds,
+        paymentDate: input.paymentDate,
       });
-      setPreview(calc);
-      if (!payerName) {
-        const first = stays.find((s) => s.id === selected[0]);
-        if (first?.guest?.name) setPayerName(first.guest.name);
-        if (first?.guest?.address) setPayerAddress(first.guest.address);
+      if (input.paymentDate !== dateAt()) {
+        setError("Đã sang ngày mới. Vui lòng xem trước lại hóa đơn.");
+      } else if (mixed && !organization) {
+        setError(
+          "Các phòng có khách khác nhau. Hãy lập riêng từng hóa đơn hoặc chọn cơ quan thanh toán chung.",
+        );
+      } else if (!input.payerName) {
+        setError(
+          organization
+            ? "Nhập tên cơ quan thanh toán."
+            : "Kiểm tra lại thông tin khách trong phiếu thuê.",
+        );
+      } else {
+        setQuote({ input, calc });
       }
     } catch (err) {
       setError(err.message);
-      setPreview(null);
     } finally {
       setBusy(false);
     }
   }
 
   async function handleConfirm() {
-    if (!preview) return;
+    if (!preview || busy) return;
+    if (quote.input.paymentDate !== dateAt()) {
+      setQuote(null);
+      setError("Đã sang ngày mới. Vui lòng xem trước lại hóa đơn.");
+      return;
+    }
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const created = await request("invoices", "POST", {
-        stayIds: selected,
-        payerName,
-        payerAddress: payerAddress || null,
-        paymentDate,
+        ...quote.input,
         expectedTotal: preview.netTotal,
       });
+      changePayer(null);
       setNotice(`Đã lập hóa đơn ${created.code} thành công.`);
-      setPreview(null);
       setSelected([]);
-      setPayerName("");
-      setPayerAddress("");
       setViewing(created);
       await onPaid?.();
     } catch (err) {
       setError(err.message);
       if (err.status === 409) {
-        setPreview(null);
+        setQuote(null);
+        setSelected([]);
+        setOrganization(null);
         await onPaid?.();
       }
     } finally {
@@ -263,7 +295,15 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
             <Icon name="receipt_long" />
             Lập hóa đơn
           </button>
-          <button aria-pressed={tab === "list"} onClick={() => setTab("list")}>
+          <button
+            aria-pressed={tab === "list"}
+            disabled={busy}
+            onClick={() => {
+              setQuote(null);
+              setError("");
+              setTab("list");
+            }}
+          >
             <Icon name="description" />
             Hóa đơn đã lập
           </button>
@@ -308,6 +348,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
                           <input
                             type="checkbox"
                             aria-label={`Chọn phòng ${st.number}`}
+                            disabled={busy}
                             checked={selected.includes(st.id)}
                             onChange={() => toggleStay(st.id)}
                             style={{ width: 17, height: 17, minHeight: 0 }}
@@ -328,37 +369,79 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
               </div>
             )}
 
+            {selected.length > 0 && (
+              <div className="mt-4">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={!!organization}
+                    disabled={busy}
+                    style={{ width: 17, height: 17, minHeight: 0 }}
+                    onChange={(e) =>
+                      changePayer(
+                        e.target.checked ? { name: "", address: "" } : null,
+                      )
+                    }
+                  />
+                  Cơ quan thanh toán
+                  {mixed ? " chung cho các phòng đã chọn" : ""}
+                </label>
+                {organization && (
+                  <div className="fields mt-4">
+                    <label>
+                      Tên cơ quan
+                      <input
+                        required
+                        maxLength={150}
+                        value={organization.name}
+                        disabled={busy}
+                        onChange={(e) =>
+                          changePayer({ ...organization, name: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Địa chỉ cơ quan
+                      <input
+                        maxLength={255}
+                        value={organization.address}
+                        disabled={busy}
+                        onChange={(e) =>
+                          changePayer({
+                            ...organization,
+                            address: e.target.value,
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
             <div className="fields mt-4">
               <label>
-                Khách hàng / Cơ quan <span className="required">*</span>
+                Khách hàng / Cơ quan
                 <input
                   aria-label="Khách hàng / Cơ quan"
-                  maxLength={150}
-                  required
+                  readOnly
                   value={payerName}
-                  onChange={(e) => setPayerName(e.target.value)}
                 />
               </label>
               <label>
                 Địa chỉ
                 <input
                   aria-label="Địa chỉ thanh toán"
-                  maxLength={255}
+                  readOnly
                   value={payerAddress}
-                  onChange={(e) => setPayerAddress(e.target.value)}
                 />
               </label>
               <label>
-                Ngày thanh toán <span className="required">*</span>
+                Ngày thanh toán
                 <input
                   aria-label="Ngày thanh toán"
                   type="date"
-                  required
+                  readOnly
                   value={paymentDate}
-                  onChange={(e) => {
-                    setPaymentDate(e.target.value);
-                    setPreview(null);
-                  }}
                 />
               </label>
             </div>
@@ -366,7 +449,11 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
             <div className="mt-4 flex justify-end">
               <button
                 className="btn primary"
-                disabled={busy || selected.length === 0}
+                disabled={
+                  busy ||
+                  selected.length === 0 ||
+                  rooms.length !== selected.length
+                }
               >
                 {busy ? "Đang tính…" : "Xem trước hóa đơn"}
               </button>
@@ -380,6 +467,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
                 <table>
                   <thead>
                     <tr>
+                      <th>STT</th>
                       <th>Phòng</th>
                       <th>Số ngày</th>
                       <th>Giá chốt</th>
@@ -392,14 +480,18 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {preview.lines.map((line) => (
+                    {preview.lines.map((line, i) => (
                       <tr key={line.stayId}>
+                        <td>{i + 1}</td>
                         <td>
                           {line.roomNumber} (Loại {line.roomType})
                         </td>
                         <td>{line.days}</td>
                         <td>{money.format(line.basePrice)}</td>
-                        <td>{Math.round(line.surchargeRate * 100)}%</td>
+                        <td>
+                          {Math.round(line.surchargeRate * 100)}% ·{" "}
+                          {money.format(line.surchargeAmount)}
+                        </td>
                         <td>×{line.maxGuestCoefficient}</td>
                         <td>{money.format(line.appliedUnitPrice)}</td>
                         <td>{money.format(line.roomAmount)}</td>

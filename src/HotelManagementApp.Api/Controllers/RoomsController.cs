@@ -28,6 +28,10 @@ public sealed class RoomsController(RoomSearch demoSearch, IServiceProvider serv
         return Ok(items);
     }
 
+    [HttpGet("guest-limit"), Authorize("rooms")]
+    public Task<int> GuestLimit() =>
+        services.GetRequiredService<FrontDeskService>().MaxGuestsPerRoom();
+
     [HttpGet("types"), Authorize("rooms")]
     public Task<RoomTypeDto[]> Types() =>
         services.GetRequiredService<RoomService>().RoomTypes();
