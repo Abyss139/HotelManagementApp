@@ -70,7 +70,10 @@ test("PERF-01..05 and PRINT-01 — 50 rooms, 300 historical stays", async ({
     await measure(
       "PERF-02",
       2000,
-      () => button("Xác nhận nhận phòng").click(),
+      async () => {
+        await button("Xem trước phiếu thuê").click();
+        await button("Xác nhận nhận phòng").click();
+      },
       () => expect(dialog).toContainText("Đơn giá đã chốt"),
     );
     await button("Hoàn tất").click();
