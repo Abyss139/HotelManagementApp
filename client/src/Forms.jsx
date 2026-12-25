@@ -587,7 +587,8 @@ export function CheckInForm({
             onClick={(e) =>
               e.currentTarget.form
                 .querySelectorAll('input[type="search"]')
-                [warnings[0].index]?.focus()
+                .item(warnings[0].index)
+                ?.focus()
             }
           >
             Kiểm tra lại
