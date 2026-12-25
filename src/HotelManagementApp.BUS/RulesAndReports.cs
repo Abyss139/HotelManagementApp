@@ -83,8 +83,11 @@ public interface IRulesStore
     Task<SurchargeDto[]> SaveSurchargesBatch(string actor, SurchargeBatchItem[] items, DateOnly today);
 }
 
+public record ServiceRevenue(int ServiceId, string Name, string Unit, long Quantity, decimal Amount);
+
 public interface IReportStore
 {
+    Task<ServiceRevenue[]> ServiceTotals(int month, int year);
     Task<RevenueReportDto> Generate(string actor, int month, int year);
     Task<RevenueReportSummaryDto[]> List();
     Task<RevenueReportDto?> Get(int id);
@@ -202,6 +205,13 @@ public sealed class RulesService(IRulesStore store)
 
 public sealed class ReportService(IReportStore store)
 {
+    public Task<ServiceRevenue[]> ServiceTotals(int month, int year)
+    {
+        if (month is < 1 or > 12 || year is < 2000 or > 2100)
+            throw new ValidationError("Kỳ báo cáo không hợp lệ.");
+        return store.ServiceTotals(month, year);
+    }
+
     public Task<RevenueReportDto> Generate(string actor, RevenueReportInput input)
     {
         if (input.Month is < 1 or > 12)

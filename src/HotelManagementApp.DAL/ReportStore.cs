@@ -83,6 +83,21 @@ public sealed class ReportStore(HotelDbContext db) : IReportStore
         return new RevenueReportDto(report.MaBaoCao, report.Thang, report.Nam, report.TongDoanhThu, lines);
     }
 
+    public Task<ServiceRevenue[]> ServiceTotals(int month, int year)
+    {
+        var start = new DateTime(year, month, 1);
+        var end = start.AddMonths(1);
+        return (from hd in db.Set<HoaDon>().AsNoTracking()
+                join line in db.Set<ChiTietHoaDon>() on hd.MaHoaDon equals line.MaHoaDon
+                join usage in db.Set<SuDungDichVu>() on line.MaPhieuThue equals usage.MaPhieuThue
+                join svc in db.Set<DichVu>() on usage.MaDichVu equals svc.MaDichVu
+                where hd.NgayThanhToan >= start && hd.NgayThanhToan < end
+                group usage by new { svc.MaDichVu, svc.TenDichVu, svc.DonViTinh } into g
+                orderby g.Key.MaDichVu
+                select new ServiceRevenue(g.Key.MaDichVu, g.Key.TenDichVu, g.Key.DonViTinh,
+                    g.Sum(x => (long)x.SoLuong), g.Sum(x => x.ThanhTien))).ToArrayAsync();
+    }
+
     public Task<RevenueReportSummaryDto[]> List() =>
         db.Set<BaoCaoDoanhThu>().AsNoTracking()
             .OrderByDescending(r => r.Nam)
