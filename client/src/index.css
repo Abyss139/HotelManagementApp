@@ -1177,3 +1177,25 @@ dd {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+dialog.centerEditor {
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: 90dvh;
+  padding: 1rem;
+  border-radius: 1rem;
+}
+form.panelCard label.payerCheck {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+.payerCheck input[type="checkbox"] {
+  flex: none;
+  margin: 0;
+}
+details summary {
+  cursor: pointer;
+}
