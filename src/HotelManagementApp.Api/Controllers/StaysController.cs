@@ -28,6 +28,20 @@ public sealed class StaysController(FrontDeskService service, ServiceCatalogServ
     public Task<StayDto> CheckIn([FromBody] StayInput input) =>
         service.CheckIn(Actor, input);
 
+    [HttpPut("{id:int}/services/{usageId:int}"), Authorize("usage")]
+    public async Task<IActionResult> EditUsage(int id, int usageId, [FromBody] ServiceUsageInput input)
+    {
+        await services.ChangeUsage(Actor, id, usageId, input);
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}/services/{usageId:int}"), Authorize("usage")]
+    public async Task<IActionResult> DeleteUsage(int id, int usageId)
+    {
+        await services.ChangeUsage(Actor, id, usageId, null);
+        return NoContent();
+    }
+
     [HttpGet("{id:int}/services"), Authorize("usage")]
     public Task<ServiceUsageDto[]> ListServices(int id) =>
         services.ListStayServices(id);

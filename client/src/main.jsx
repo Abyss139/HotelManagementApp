@@ -1,3 +1,4 @@
+import { UsageList } from "./UsageList";
 import { createRoot } from "react-dom/client";
 import { useCallback, useRef, useEffect, useState } from "react";
 import { useDialog } from "./useDialog";
@@ -217,14 +218,13 @@ function StayReceipt({
           )}
           {usages.length > 0 && (
             <div className="mt-2">
-              {usages.map((u) => (
-                <div key={u.id} className="receipt flex justify-between">
-                  <span>
-                    {u.serviceName} × {u.quantity} {u.unit}
-                  </span>
-                  <strong>{money.format(u.amount)}</strong>
-                </div>
-              ))}
+              <UsageList
+                rows={usages}
+                catalog={catalog}
+                changed={async () =>
+                  setUsages(await request("stays/" + stay.id + "/services"))
+                }
+              />
               <p className="mt-2 text-right">
                 Tổng dịch vụ: <strong>{money.format(svcSubtotal)}</strong>
               </p>
@@ -688,6 +688,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
         {view === "invoices" && !user.demo && can("invoices") && (
           <InvoicesView
             stays={activeStays}
+            canUsage={can("usage")}
             initialStayId={checkoutStayId}
             onPaid={refreshDesk}
           />

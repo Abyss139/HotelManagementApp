@@ -62,6 +62,7 @@ public interface IServiceStore
     Task<ServiceDto> UpdateService(string actor, int id, ServiceInput input);
     Task<ServiceUsageDto[]> ListStayServices(int stayId);
     Task<ServiceUsageDto> RecordUsage(string actor, int stayId, ServiceUsageInput input);
+    Task ChangeUsage(string actor, int stayId, int id, ServiceUsageInput? input);
 }
 
 public interface IInvoiceStore
@@ -95,6 +96,13 @@ public sealed class ServiceCatalogService(IServiceStore store)
     {
         if (stayId <= 0) throw new ValidationError("Mã phiếu thuê không hợp lệ.");
         return store.ListStayServices(stayId);
+    }
+
+    public Task ChangeUsage(string actor, int stayId, int id, ServiceUsageInput? input)
+    {
+        if (input is { Quantity: <= 0 } or { ServiceId: <= 0 })
+            throw new ValidationError("Chọn dịch vụ và nhập số lượng nguyên dương.");
+        return store.ChangeUsage(actor, stayId, id, input);
     }
 
     public Task<ServiceUsageDto> RecordUsage(string actor, int stayId, ServiceUsageInput input)

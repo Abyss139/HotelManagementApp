@@ -1,3 +1,4 @@
+import { PreviewUsage } from "./UsageList";
 import { useEffect, useState } from "react";
 import { useDialog } from "./useDialog";
 import { createPortal } from "react-dom";
@@ -45,8 +46,9 @@ function InvoicePrintModal({ invoice, close }) {
                 <th>Phòng</th>
                 <th>Số ngày</th>
                 <th>Giá gốc</th>
-                <th>Phụ thu</th>
-                <th>Hệ số</th>
+                <th>Tỷ lệ phụ thu</th>
+                <th>Hệ số khách</th>
+                <th>Tiền phụ thu</th>
                 <th>Đơn giá áp dụng</th>
                 <th>Thành tiền</th>
               </tr>
@@ -60,11 +62,9 @@ function InvoicePrintModal({ invoice, close }) {
                   </td>
                   <td>{line.days}</td>
                   <td>{money.format(line.basePrice)}</td>
-                  <td>
-                    {Math.round(line.surchargeRate * 100)}% ·{" "}
-                    {money.format(line.surchargeAmount)}
-                  </td>
+                  <td>{Math.round(line.surchargeRate * 100)}%</td>
                   <td>×{line.maxGuestCoefficient}</td>
+                  <td>{money.format(line.surchargeAmount)}</td>
                   <td>{money.format(line.appliedUnitPrice)}</td>
                   <td>
                     <strong>{money.format(line.roomAmount)}</strong>
@@ -139,7 +139,7 @@ function InvoicePrintModal({ invoice, close }) {
   );
 }
 
-export function InvoicesView({ stays, initialStayId, onPaid }) {
+export function InvoicesView({ stays, initialStayId, onPaid, canUsage }) {
   const [tab, setTab] = useState("checkout");
   const [selected, setSelected] = useState(() =>
     initialStayId ? [initialStayId] : [],
@@ -195,7 +195,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
   }
 
   async function handlePreview(e) {
-    e.preventDefault();
+    e?.preventDefault();
     if (busy || !selected.length) return;
     const input = {
       stayIds: selected,
@@ -371,7 +371,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
 
             {selected.length > 0 && (
               <div className="mt-4">
-                <label className="flex items-center gap-2">
+                <label className="payerCheck">
                   <input
                     type="checkbox"
                     checked={!!organization}
@@ -463,6 +463,7 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
           {preview && (
             <div className="panelCard">
               <h3>2. Bảng kê xem trước</h3>
+              <p>Tiền phòng đã bao gồm phụ thu.</p>
               <div className="tableWrap">
                 <table>
                   <thead>
@@ -471,8 +472,9 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
                       <th>Phòng</th>
                       <th>Số ngày</th>
                       <th>Giá chốt</th>
-                      <th>Phụ thu</th>
-                      <th>Hệ số</th>
+                      <th>Tỷ lệ phụ thu</th>
+                      <th>Hệ số khách</th>
+                      <th>Tiền phụ thu</th>
                       <th>Đơn giá áp dụng</th>
                       <th>Tiền phòng</th>
                       <th>Dịch vụ</th>
@@ -488,14 +490,20 @@ export function InvoicesView({ stays, initialStayId, onPaid }) {
                         </td>
                         <td>{line.days}</td>
                         <td>{money.format(line.basePrice)}</td>
-                        <td>
-                          {Math.round(line.surchargeRate * 100)}% ·{" "}
-                          {money.format(line.surchargeAmount)}
-                        </td>
+                        <td>{Math.round(line.surchargeRate * 100)}%</td>
                         <td>×{line.maxGuestCoefficient}</td>
+                        <td>{money.format(line.surchargeAmount)}</td>
                         <td>{money.format(line.appliedUnitPrice)}</td>
                         <td>{money.format(line.roomAmount)}</td>
-                        <td>{money.format(line.serviceAmount)}</td>
+                        <td>
+                          {money.format(line.serviceAmount)}
+                          {canUsage && line.serviceAmount > 0 && (
+                            <PreviewUsage
+                              stayId={line.stayId}
+                              changed={() => handlePreview()}
+                            />
+                          )}
+                        </td>
                         <td>{money.format(line.depositAmount)}</td>
                       </tr>
                     ))}
