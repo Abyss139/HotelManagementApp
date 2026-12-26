@@ -97,5 +97,6 @@ test("Giai đoạn 4: BM8 dịch vụ, ghi phát sinh, thanh toán BM4 và lịc
   await btn(recPage, "Doanh thu dịch vụ").click();
   await btn(recPage, "Lập báo cáo tháng").click();
   await expect(recPage.getByRole("table")).toContainText("60.000");
+  await expect(recPage.getByRole("columnheader", { name: "Tỷ lệ (%)" })).toBeVisible();
   await recPage.close();
 });

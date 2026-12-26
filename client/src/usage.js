@@ -16,3 +16,11 @@ export function groupUsages(rows) {
   }
   return [...groups.values()];
 }
+const percent = new Intl.NumberFormat("vi-VN", {
+  style: "percent",
+  maximumFractionDigits: 2,
+});
+
+export function formatRevenueShare(amount, total) {
+  return percent.format(total === 0 ? 0 : amount / total);
+}
