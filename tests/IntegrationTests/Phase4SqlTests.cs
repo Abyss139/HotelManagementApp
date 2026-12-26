@@ -81,16 +81,16 @@ public sealed class Phase4SqlTests : IAsyncLifetime
         var roomB = rooms.Single(r => r.Number == "102");
 
         // --- 4.1 BM8: Create, update, discontinue services ---
-        var waterResp = await PostJson(director, "/api/services", new ServiceInput("Nước suối", "Chai", 20000));
+        var waterResp = await PostJson(reception, "/api/services", new ServiceInput("Nước suối", "Chai", 20000));
         waterResp.EnsureSuccessStatusCode();
         var water = (await waterResp.Content.ReadFromJsonAsync<ServiceDto>())!;
 
-        var laundryResp = await PostJson(director, "/api/services", new ServiceInput("Giặt ủi", "Lần", 30000));
+        var laundryResp = await PostJson(reception, "/api/services", new ServiceInput("Giặt ủi", "Lần", 30000));
         laundryResp.EnsureSuccessStatusCode();
         var laundry = (await laundryResp.Content.ReadFromJsonAsync<ServiceDto>())!;
 
         // Discontinue laundry
-        var discResp = await PutJson(director, $"/api/services/{laundry.Id}",
+        var discResp = await PutJson(reception, $"/api/services/{laundry.Id}",
             new ServiceInput("Giặt ủi", "Lần", 30000, "Ngừng cung cấp"));
         discResp.EnsureSuccessStatusCode();
 
@@ -139,7 +139,7 @@ public sealed class Phase4SqlTests : IAsyncLifetime
         Assert.Equal(40000m, usage.Amount);
 
         // Changing service price later must NOT change already-recorded usage
-        (await PutJson(director, $"/api/services/{water.Id}",
+        (await PutJson(reception, $"/api/services/{water.Id}",
             new ServiceInput("Nước suối", "Chai", 50000, "Đang cung cấp"))).EnsureSuccessStatusCode();
 
         // --- 4.3, 4.4, 4.5 Preview single Room A (502,500) and combined Room A + B (672,500) ---

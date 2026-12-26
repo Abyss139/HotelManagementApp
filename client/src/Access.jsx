@@ -269,7 +269,14 @@ function Check({ name, value, checked, disabled, children }) {
 
 export function Access({ user, refresh }) {
   const [data, setData] = useState(null);
-  const [logs, setLogs] = useState([]);
+  const [logs, setLogs] = useState({
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 20,
+  });
+  const [auditQ, setAuditQ] = useState("");
+  const [auditFilter, setAuditFilter] = useState({ term: "", page: 1 });
   const [tab, setTab] = useState(
     user.permissions.includes("access") ? "accounts" : "audit",
   );
@@ -282,7 +289,12 @@ export function Access({ user, refresh }) {
   const audit = user.permissions.includes("audit");
   useEffect(() => {
     let active = true;
-    const path = tab === "audit" ? "access/audit" : "access";
+    const params = new URLSearchParams({
+      page: String(auditFilter.page),
+      pageSize: "20",
+    });
+    if (auditFilter.term) params.set("username", auditFilter.term);
+    const path = tab === "audit" ? `access/audit?${params}` : "access";
     request(path)
       .then((result) => {
         if (active) {
@@ -296,7 +308,8 @@ export function Access({ user, refresh }) {
     return () => {
       active = false;
     };
-  }, [tab]);
+  }, [tab, auditFilter]);
+  const auditTotalPages = Math.max(1, Math.ceil(logs.total / logs.pageSize));
   function reset() {
     setError("");
     setNotice("");
@@ -572,32 +585,105 @@ export function Access({ user, refresh }) {
           message
         ))}
       {tab === "audit" && (
-        <div className="tableWrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Thời điểm</th>
-                <th>Người thao tác</th>
-                <th>Thao tác</th>
-                <th>Đối tượng</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((l, i) => (
-                <tr key={i}>
-                  <td>
-                    {new Date(
-                      l.time.endsWith("Z") ? l.time : l.time + "Z",
-                    ).toLocaleString("vi-VN", { timeZone: hotelTimeZone })}
-                  </td>
-                  <td>{l.username}</td>
-                  <td>{l.action}</td>
-                  <td>{l.target}</td>
+        <>
+          <div className="tools mb-4">
+            <form
+              className="bar"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setError("");
+                setAuditFilter({ term: auditQ.trim(), page: 1 });
+              }}
+            >
+              <label className="search">
+                <Icon name="search" />
+                <input
+                  aria-label="Lọc theo tài khoản"
+                  placeholder="Người thao tác (tên đăng nhập)"
+                  value={auditQ}
+                  onChange={(e) => setAuditQ(e.target.value)}
+                />
+              </label>
+              <button className="btn primary">Lọc</button>
+              {(auditFilter.term || auditQ) && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    setAuditQ("");
+                    setAuditFilter({ term: "", page: 1 });
+                  }}
+                >
+                  Đặt lại
+                </button>
+              )}
+            </form>
+          </div>
+          <div className="tableWrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Thời điểm</th>
+                  <th>Người thao tác</th>
+                  <th>Thao tác</th>
+                  <th>Đối tượng</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {logs.items.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="text-center muted">
+                      Không có bản ghi nhật ký phù hợp.
+                    </td>
+                  </tr>
+                ) : (
+                  logs.items.map((l, i) => (
+                    <tr key={i}>
+                      <td>
+                        {new Date(
+                          l.time.endsWith("Z") ? l.time : l.time + "Z",
+                        ).toLocaleString("vi-VN", { timeZone: hotelTimeZone })}
+                      </td>
+                      <td>{l.username}</td>
+                      <td>{l.action}</td>
+                      <td>{l.target}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            <small className="muted">
+              Trang {logs.page}/{auditTotalPages} · Tổng {logs.total} bản ghi
+            </small>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn"
+                disabled={logs.page <= 1}
+                onClick={() =>
+                  setAuditFilter((p) => ({
+                    ...p,
+                    page: Math.max(1, p.page - 1),
+                  }))
+                }
+              >
+                Trước
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={logs.page >= auditTotalPages}
+                onClick={() =>
+                  setAuditFilter((p) => ({ ...p, page: p.page + 1 }))
+                }
+              >
+                Sau
+              </button>
+            </div>
+          </div>
+        </>
       )}
     </>
   );

@@ -186,8 +186,8 @@ public sealed class RulesService(IRulesStore store)
         {
             if (input.NextPrice.Value <= 0 || input.NextPrice.Value != decimal.Truncate(input.NextPrice.Value))
                 throw new ValidationError("Đơn giá kế tiếp phải là số nguyên dương.");
-            if (input.NextDate.Value < today)
-                throw new ValidationError("Ngày đổi giá kế tiếp phải từ hôm nay trở đi.");
+            if (input.NextDate.Value <= today)
+                throw new ValidationError("Ngày đổi giá kế tiếp phải sau hôm nay.");
         }
         return new(name, input.Price, status, input.NextPrice, input.NextDate);
     }

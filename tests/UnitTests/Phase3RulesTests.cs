@@ -102,6 +102,19 @@ public class Phase3RulesTests
         Assert.Contains(ex.Errors, e => e.Row == 2 && e.Field == "document");
     }
 
+    [Fact]
+    public async Task CheckInRejectsExpectedEndEqualToStart()
+    {
+        var service = new FrontDeskService(new StubFrontDeskStore(maxGuests: 3));
+        var today = new DateOnly(2026, 12, 18);
+
+        var ex = await Assert.ThrowsAsync<ValidationError>(() => service.CheckIn("reception",
+            new(1, today, today, null,
+            [new("Khách A", 1, "001122334455", "0901111111", "HCM")]), today));
+
+        Assert.Contains(ex.Errors, e => e.Field == "end");
+    }
+
     private sealed class SpyRoomStore : IRoomStore
     {
         public bool Called { get; private set; }

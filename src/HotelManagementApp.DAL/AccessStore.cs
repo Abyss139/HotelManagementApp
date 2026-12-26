@@ -40,12 +40,30 @@ public sealed class AccessStore(HotelDbContext db) : IAccessStore
         return new(accounts, await Roles(), permissions);
     }
 
-    public Task<AuditEntry[]> Audit() => db.Set<NhatKy>().OrderByDescending(a => a.MaNhatKy)
-        // Adapt old system-generated labels without modifying the audit trail.
-        .Take(100).Select(a => new AuditEntry(a.TenDangNhap,
-            a.ThaoTac == "Thêm mức phụ thu QĐ6" ? "Thêm mức phụ thu" : a.ThaoTac,
-            a.ThaoTac == "Lập báo cáo doanh thu tháng" && a.DoiTuong.StartsWith("BM5 · ") ? "Doanh thu tháng " + a.DoiTuong.Substring(6) : a.DoiTuong,
-            a.ThoiGian)).ToArrayAsync();
+    public async Task<PagedResult<AuditEntry>> Audit(string? username = null, int page = 1, int pageSize = 20)
+    {
+        var p = Math.Max(1, page);
+        var size = Math.Clamp(pageSize, 1, 50);
+        var query = db.Set<NhatKy>().AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(username))
+        {
+            var term = username.Trim();
+            query = query.Where(a => a.TenDangNhap.Contains(term));
+        }
+
+        var total = await query.CountAsync();
+        var items = await query.OrderByDescending(a => a.MaNhatKy)
+            .Skip((p - 1) * size)
+            .Take(size)
+            // Adapt old system-generated labels without modifying the audit trail.
+            .Select(a => new AuditEntry(a.TenDangNhap,
+                a.ThaoTac == "Thêm mức phụ thu QĐ6" ? "Thêm mức phụ thu" : a.ThaoTac,
+                a.ThaoTac == "Lập báo cáo doanh thu tháng" && a.DoiTuong.StartsWith("BM5 · ") ? "Doanh thu tháng " + a.DoiTuong.Substring(6) : a.DoiTuong,
+                a.ThoiGian))
+            .ToArrayAsync();
+
+        return new PagedResult<AuditEntry>(items, total, p, size);
+    }
 
     public async Task Log(string actor, string action, string target)
     {

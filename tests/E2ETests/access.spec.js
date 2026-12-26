@@ -46,6 +46,7 @@ test("BM9: đổi mật khẩu, chọn nhóm, thu hồi quyền và khóa tài k
   await expect(btn(staff,"Phiếu đặt")).toHaveCount(0);
   expect((await api.get("/api/rooms")).status()).toBe(200);
   await btn(page,"Phân quyền").click();
+  await expect(page.getByLabel("Phục hồi dữ liệu")).toHaveCount(0);
   await page.getByRole("combobox").selectOption("4");
   await page.getByLabel("Tra cứu phòng").uncheck();
   await btn(page,"Lưu quyền").click();
@@ -62,7 +63,18 @@ test("BM9: đổi mật khẩu, chọn nhóm, thu hồi quyền và khóa tài k
   expect((await api.get("/api/rooms")).status()).toBe(401);
   expect((await api.post("/api/session",{headers,data:{username:"nguyenan",password}})).status()).toBe(401);
   await btn(page,"Nhật ký").click();
+  await expect(page.getByText(/Trang 1\/\d+ · Tổng \d+ bản ghi/)).toBeVisible();
   await expect(page.getByRole("row").filter({hasText:"Khóa tài khoản"})).toContainText("nguyenan");
+  await page.getByLabel("Lọc theo tài khoản").fill("nguyenan");
+  await btn(page,"Lọc").click();
+  await expect(page.getByRole("row").filter({hasText:"Đăng nhập"}).first()).toContainText("nguyenan");
+  await expect(page.getByRole("row").filter({hasText:"Khóa tài khoản"})).toHaveCount(0);
+  await btn(page,"Đặt lại").click();
+  await expect(page.getByRole("row").filter({hasText:"Khóa tài khoản"})).toContainText("nguyenan");
+  await page.getByLabel("Lọc theo tài khoản").fill("khongtontai");
+  await btn(page,"Lọc").click();
+  await expect(page.getByText("Không có bản ghi nhật ký phù hợp.")).toBeVisible();
+  await btn(page,"Đặt lại").click();
   await btn(page,"Đăng xuất").click();
   await expect(btn(page,"Đăng nhập")).toBeVisible();
   expect((await page.request.get("/api/access")).status()).toBe(401);
