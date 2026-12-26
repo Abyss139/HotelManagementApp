@@ -96,7 +96,7 @@ jobs:
           export HOTEL_DEMO_PASSWORD="$(openssl rand -hex 20)"
           echo "::add-mask::$HOTEL_DEMO_PASSWORD"
           switch_mode() {
-            docker compose stop client api
+            # BUG-02: keep Nginx running and probe immediately after --wait.
             SEED_DEMO_DATA="$1" docker compose up --no-build --wait --wait-timeout 180
             curl -fsS "$E2E_BASE_URL/api/health" | jq -e --arg mode "$2" '.database == "connected" and .mode == $mode'
           }

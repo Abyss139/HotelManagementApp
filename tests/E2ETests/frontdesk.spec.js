@@ -2,7 +2,9 @@ import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   if (process.env.E2E_RECEPTION_COOKIES) {
-    await page.context().addCookies(JSON.parse(process.env.E2E_RECEPTION_COOKIES));
+    await page
+      .context()
+      .addCookies(JSON.parse(process.env.E2E_RECEPTION_COOKIES));
   }
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Phòng 101 ·/ })).toBeVisible();
@@ -29,7 +31,9 @@ test("BM6 → BM2: đặt, sửa, kiểm tra lưu trú và nhận phòng", async
   await button(page, "Xem trước").click();
   await expect(dialog).toContainText("50.000");
   await button(page, "Lưu phiếu đặt").click();
-  await expect(dialog.getByRole("heading").first()).toContainText("Phiếu đặt #");
+  await expect(dialog.getByRole("heading").first()).toContainText(
+    "Phiếu đặt #",
+  );
   const id = await dialog.getByRole("heading").first().innerText();
   await button(page, "Sửa phiếu").click();
   await dialog.getByLabel("Ghi chú").fill("Đến lúc 14h");
@@ -43,7 +47,7 @@ test("BM6 → BM2: đặt, sửa, kiểm tra lưu trú và nhận phòng", async
   const now = Date.now();
   await page.clock.install({ time: new Date(now) });
   await page.clock.pauseAt(new Date(now + 2000));
-  await button(page, "Xác nhận nhận phòng").click();
+  await button(page, "Xem trước phiếu thuê").click();
   await expect(dialog).toContainText("Nhập CCCD hoặc hộ chiếu");
   await expect(dialog.getByLabel("Họ tên").first()).toHaveValue(
     "Nguyễn Minh Anh",
@@ -58,9 +62,13 @@ test("BM6 → BM2: đặt, sửa, kiểm tra lưu trú và nhận phòng", async
   await expect(secondName).toHaveValue("");
   await page.clock.resume();
   await dialog.getByRole("button", { name: /M001/ }).click();
-  await button(page, "Xác nhận nhận phòng").click();
+  await button(page, "Xem trước phiếu thuê").click();
   await expect(dialog).toContainText("Giấy tờ trùng");
   await chooseGuest(page, 2, "M002");
+  await button(page, "Xem trước phiếu thuê").click();
+  await button(page, "Quay lại sửa").click();
+  await expect(page.getByLabel("Tìm khách 2")).toBeVisible();
+  await button(page, "Xem trước phiếu thuê").click();
   await button(page, "Xác nhận nhận phòng").click();
   await expect(dialog).toContainText("Phiếu thuê PT");
   await expect(dialog).toContainText("Trần Gia Huy");
@@ -86,10 +94,12 @@ test("Chặn trùng lịch, giữ dữ liệu và nhận khách trực tiếp", 
   await room(page, 202).click();
   await button(page, "Nhận phòng").click();
   await chooseGuest(page, 1, "M002");
+  await button(page, "Vẫn tiếp tục").click();
   for (let i = 0; i < 3; i++) await button(page, "Thêm khách").click();
   await expect(page.getByRole("alert")).toContainText("Khách thứ 4");
   await button(page, "Xóa khách 3").click();
   await button(page, "Xóa khách 2").click();
+  await button(page, "Xem trước phiếu thuê").click();
   await button(page, "Xác nhận nhận phòng").click();
   await expect(page.getByRole("dialog")).toContainText("Đơn giá đã chốt");
   await button(page, "Hoàn tất").click();

@@ -420,8 +420,32 @@ export function CheckInForm({
   const [conflict, setConflict] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const [reviewing, setReviewing] = useState(false);
+  const [accepted, setAccepted] = useState([]);
   const activeRoom = rooms.find((r) => r.number === selectedRoomNumber) ?? room;
 
+  const overlaps = guests.flatMap((g, index) =>
+    schedule
+      .filter(
+        (s) =>
+          s.checkedIn &&
+          s.number !== activeRoom.number &&
+          g.document.trim() &&
+          s.guests?.some(
+            (other) =>
+              other.document.trim().toUpperCase() ===
+              g.document.trim().toUpperCase(),
+          ),
+      )
+      .map((s) => ({
+        id: [s.id, activeRoom.id, g.document.trim().toUpperCase()].join(":"),
+        index,
+        name: g.name,
+        room: s.number,
+        end: s.end,
+      })),
+  );
+  const warnings = overlaps.filter((o) => !accepted.includes(o.id));
   function replace(index, guest) {
     setGuests(guests.map((entry, i) => (i === index ? guest : entry)));
     setErrors(errors.map((err, i) => (i === index ? {} : err)));
@@ -457,6 +481,14 @@ export function CheckInForm({
     if (issue || problems.some((err) => Object.keys(err).length))
       return showErrors(event.currentTarget);
 
+    if (warnings.length) {
+      event.currentTarget.querySelector(".bannerError button")?.focus();
+      return;
+    }
+    if (!reviewing) {
+      setReviewing(true);
+      return;
+    }
     setBusy(true);
     try {
       await save({
@@ -471,6 +503,7 @@ export function CheckInForm({
         reservation: initial.id ? initial : null,
       });
     } catch (err) {
+      setReviewing(false);
       setServerError(err.message);
       if (err.status === 409) {
         setConflict(true);
@@ -480,7 +513,43 @@ export function CheckInForm({
       setBusy(false);
     }
   }
-
+  if (reviewing && !warnings.length)
+    return (
+      <form onSubmit={submit}>
+        <h3>Xem trước phiếu thuê · Phòng {activeRoom.number}</h3>
+        <p>
+          {dateLabel(draft.start)} –{" "}
+          {draft.end ? dateLabel(draft.end) : "Chưa hẹn ngày trả"}
+        </p>
+        <p>
+          Tiền cọc: {money.format(draft.deposit ?? 0)} · {guests.length} khách
+        </p>
+        {guests.map((g) => (
+          <section className="panelCard" key={g.document}>
+            <strong>
+              {g.name} · {g.type}
+            </strong>
+            <p>
+              {g.document} · {g.phone}
+            </p>
+            <p>{g.address}</p>
+          </section>
+        ))}
+        <footer>
+          <button
+            className="btn"
+            type="button"
+            disabled={busy}
+            onClick={() => setReviewing(false)}
+          >
+            Quay lại sửa
+          </button>
+          <button disabled={busy} className="btn primary">
+            Xác nhận nhận phòng
+          </button>
+        </footer>
+      </form>
+    );
   return (
     <form noValidate onSubmit={submit}>
       {serverError && (
@@ -504,6 +573,37 @@ export function CheckInForm({
         </label>
       )}
       <Period draft={draft} setDraft={setDraft} error={period} stay />
+      {warnings.length > 0 && (
+        <div role="alert" className="bannerError">
+          {warnings.map((o) => (
+            <p key={o.index + ":" + o.id}>
+              {o.name} đang lưu trú tại phòng {o.room}
+              {o.end ? " đến " + dateLabel(o.end) + " (dự kiến)" : ""}.
+            </p>
+          ))}
+          <button
+            type="button"
+            className="btn"
+            onClick={(e) =>
+              e.currentTarget.form
+                .querySelectorAll('input[type="search"]')
+                .item(warnings[0].index)
+                ?.focus()
+            }
+          >
+            Kiểm tra lại
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() =>
+              setAccepted([...accepted, ...warnings.map((o) => o.id)])
+            }
+          >
+            Vẫn tiếp tục
+          </button>
+        </div>
+      )}
       <h3>
         Khách lưu trú · {guests.length}/{maxGuests}
       </h3>
@@ -563,7 +663,7 @@ export function CheckInForm({
         </button>
         <button className="btn primary" disabled={busy}>
           <Icon name="check" />
-          {busy ? "Đang lưu…" : "Xác nhận nhận phòng"}
+          Xem trước phiếu thuê
         </button>
       </footer>
     </form>

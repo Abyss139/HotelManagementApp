@@ -167,7 +167,7 @@ export function Board({ demo, rooms, schedule, today, openRoom }) {
   const error = invalidDate
     ? "Chọn ngày nhận từ hôm nay và ngày trả sau ngày nhận."
     : invalidPrice
-      ? "Giá phải từ 0 đ và giá đến phải lớn hơn hoặc bằng giá từ."
+      ? "Giá không được âm và giá đến phải lớn hơn hoặc bằng giá từ."
       : (match?.error ?? "");
   const count = (status) =>
     (demo ? decorated : rooms).filter((r) => r.now === status).length;

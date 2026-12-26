@@ -318,7 +318,8 @@ for (const history of [true, false]) {
       );
       await q.fill("   ");
       await q.press("Enter");
-      await expect(page.getByRole("alert")).toBeVisible({ timeout: 1200 });
+      if (history) await expect(page.getByRole("alert")).toHaveCount(0);
+      else await expect(page.getByRole("alert")).toBeVisible({ timeout: 1200 });
     },
   );
 }
@@ -573,14 +574,12 @@ for (const [role, shown, hidden] of [
   });
 }
 
-test("EMPTY-DATE chọn ngày không thay thế từ khóa theo mục 2.2.9 B2", async ({
-  page,
-}) => {
+test("EMPTY-DATE tra cứu theo ngày không cần từ khóa", async ({ page }) => {
   await customers(page, true);
   await page.getByLabel("Từ ngày").fill(date(-1));
   await page.getByLabel("Đến ngày").fill(date());
   await button(page, "Tra cứu").click();
-  await expect(page.getByRole("alert")).toBeVisible({ timeout: 1200 });
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 test("NO-GUEST phân biệt khách không tồn tại với khách chưa lưu trú theo B5", async ({
   page,
@@ -604,7 +603,7 @@ test("TITLE-DEMO nhận biết môi trường qua tab khi health trả demo", as
   });
   await desk(page);
   await expect(
-    page.getByText("Hotel Desk · Demo", { exact: true }),
+    page.getByText("Hotel Desk", { exact: true }),
   ).toBeVisible();
   expect(await page.title()).toMatch(/demo/i);
 });

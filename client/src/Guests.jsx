@@ -106,7 +106,7 @@ export function GuestsView() {
     setNotice("");
     setError("");
     const term = (tab === "history" ? historyQ : q).trim();
-    const next = { term, page: 1, invalid: !term };
+    const next = { term, page: 1, invalid: !term && tab !== "history" };
     if (tab === "history") setHistoryFilter({ ...next, from, to });
     else setDirectoryFilter(next);
   }

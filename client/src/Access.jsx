@@ -119,7 +119,7 @@ export function SignIn({ user, onSession, cancel, seeded }) {
           </div>
           {seeded && (
             <p className="muted">
-              Bản demo có lưu thay đổi. Chỉ sử dụng thông tin khách giả lập.
+              Hệ thống có lưu thay đổi. Chỉ sử dụng thông tin khách giả lập.
             </p>
           )}
           {notice && (

@@ -11,6 +11,9 @@ public sealed class RevenueReportsController(ReportService service) : Controller
 {
     private string Actor => User.Identity!.Name!;
 
+    [HttpGet("services")]
+    public Task<ServiceRevenue[]> Services(int month, int year) => service.ServiceTotals(month, year);
+
     [HttpGet]
     public Task<RevenueReportSummaryDto[]> List() => service.List();
 

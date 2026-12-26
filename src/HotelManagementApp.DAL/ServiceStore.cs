@@ -100,16 +100,56 @@ public sealed class ServiceStore(HotelDbContext db) : IServiceStore
              u.ThanhTien))
         .ToArrayAsync();
 
-    public async Task<ServiceUsageDto> RecordUsage(string actor, int stayId, ServiceUsageInput input)
+    public async Task ChangeUsage(string actor, int stayId, int id, ServiceUsageInput? input)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
+        await LockActiveStay(stayId);
+        var row = await db.Set<SuDungDichVu>()
+            .SingleOrDefaultAsync(u => u.MaPhieuThue == stayId && u.MaSuDung == id)
+            ?? throw new ConflictError("Dòng dịch vụ không còn tồn tại.");
+        var before = $"PT{stayId} #{id} DV{row.MaDichVu} x{row.SoLuong} @ {row.DonGiaSuDung}";
+        if (input == null)
+            db.Remove(row);
+        else
+        {
+            if (input.ServiceId != row.MaDichVu)
+            {
+                var service = await db.Set<DichVu>().AsNoTracking()
+                    .SingleOrDefaultAsync(s => s.MaDichVu == input.ServiceId && s.TrangThai == ActiveService)
+                    ?? throw new ValidationError("Dịch vụ không còn được cung cấp.");
+                row.MaDichVu = service.MaDichVu;
+                row.DonGiaSuDung = service.DonGia;
+            }
+            row.SoLuong = input.Quantity;
+            row.ThanhTien = row.DonGiaSuDung * row.SoLuong;
+        }
+        db.Add(new NhatKy
+        {
+            TenDangNhap = actor,
+            ThaoTac = input == null ? "Xóa lượt dịch vụ" : "Sửa lượt dịch vụ",
+            DoiTuong = NhatKy.Summary(input == null ? before : $"{before} → DV{row.MaDichVu} x{row.SoLuong}"),
+            ThoiGian = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
+
+    private async Task<PhieuThue> LockActiveStay(int stayId)
+    {
         var stay = await db.Set<PhieuThue>()
             .FromSqlInterpolated($"SELECT * FROM PHIEUTHUE WITH (UPDLOCK, HOLDLOCK) WHERE MaPhieuThue = {stayId}")
             .SingleOrDefaultAsync()
             ?? throw new ValidationError("Không tìm thấy phiếu thuê.");
 
         if (stay.TinhTrang != ActiveStay)
-            throw new ConflictError("Phiếu thuê đã thanh toán, không thể ghi nhận thêm dịch vụ.");
+            throw new ConflictError("Phiếu thuê đã thanh toán, không thể thay đổi dịch vụ.");
+        return stay;
+    }
+
+    public async Task<ServiceUsageDto> RecordUsage(string actor, int stayId, ServiceUsageInput input)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var stay = await LockActiveStay(stayId);
 
         var service = await db.Set<DichVu>().AsNoTracking()
             .SingleOrDefaultAsync(s => s.MaDichVu == input.ServiceId)

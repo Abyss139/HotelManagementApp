@@ -87,6 +87,7 @@ test("Giai đoạn 3: BM1, BM3, BM10, BM6, BM2, BM7 và tranh chấp 2 phiên (4
   await recB.getByLabel("Địa chỉ").fill("Hà Nội");
 
   // Session A confirms first -> succeeds
+  await btn(recA, "Xem trước phiếu thuê").click();
   await btn(recA, "Xác nhận nhận phòng").click();
   await expect(recA.getByRole("dialog")).toContainText("Phiếu thuê PT");
   await btn(recA, "Hoàn tất").click();
@@ -95,10 +96,12 @@ test("Giai đoạn 3: BM1, BM3, BM10, BM6, BM2, BM7 và tranh chấp 2 phiên (4
   ).toContainText("Đang thuê");
 
   // Session B confirms second -> 409 Conflict, keeps guest data, allows switching to 502
+  await btn(recB, "Xem trước phiếu thuê").click();
   await btn(recB, "Xác nhận nhận phòng").click();
   await expect(recB.getByRole("alert")).toBeVisible();
   await expect(recB.getByLabel("Họ tên")).toHaveValue("Trần Tranh Chấp");
   await recB.getByLabel("Chọn phòng khác").selectOption("502");
+  await btn(recB, "Xem trước phiếu thuê").click();
   await btn(recB, "Xác nhận nhận phòng").click();
   await expect(recB.getByRole("dialog")).toContainText("Phiếu thuê PT");
   await btn(recB, "Hoàn tất").click();

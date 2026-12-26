@@ -27,13 +27,29 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      # The ASP.NET runtime image includes Bash but no curl or wget.
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - |
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          printf 'GET /api/health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3
+          read -r protocol status rest <&3
+          test "$$status" = 200
+      interval: 5s
+      timeout: 8s
+      retries: 12
+      start_period: 30s
 
   client:
     build: ./client
     ports:
       - "127.0.0.1:${HOTEL_PORT:-8080}:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
       interval: 5s

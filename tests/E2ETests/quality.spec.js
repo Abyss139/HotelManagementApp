@@ -162,6 +162,7 @@ test("UI-01 clean labels in all roles and cancellation confirmation", async ({
     await page.getByLabel("Số điện thoại").fill("0908000404");
     await page.getByLabel("CCCD / Hộ chiếu").fill("QA404");
     await page.getByLabel("Địa chỉ").fill("Hà Nội");
+    await btn("Xem trước phiếu thuê").click();
     await btn("Xác nhận nhận phòng").click();
     await btn("Hủy phiếu lập nhầm").click();
     await btn("Giữ phiếu").click();

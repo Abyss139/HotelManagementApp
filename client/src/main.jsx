@@ -1,3 +1,4 @@
+import { UsageList } from "./UsageList";
 import { createRoot } from "react-dom/client";
 import { useCallback, useRef, useEffect, useState } from "react";
 import { useDialog } from "./useDialog";
@@ -217,14 +218,13 @@ function StayReceipt({
           )}
           {usages.length > 0 && (
             <div className="mt-2">
-              {usages.map((u) => (
-                <div key={u.id} className="receipt flex justify-between">
-                  <span>
-                    {u.serviceName} × {u.quantity} {u.unit}
-                  </span>
-                  <strong>{money.format(u.amount)}</strong>
-                </div>
-              ))}
+              <UsageList
+                rows={usages}
+                catalog={catalog}
+                changed={async () =>
+                  setUsages(await request("stays/" + stay.id + "/services"))
+                }
+              />
               <p className="mt-2 text-right">
                 Tổng dịch vụ: <strong>{money.format(svcSubtotal)}</strong>
               </p>
@@ -355,7 +355,7 @@ function mapStay(s) {
   };
 }
 
-function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
+function Desk({ rooms, reloadRooms, user, onSession, change }) {
   const can = (code) => user.permissions.includes(code);
   const showAdmin = can("access") || can("audit");
   const [schedule, setSchedule] = useState(() =>
@@ -554,7 +554,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
         <div className="wrap topbar">
           <div className="brand">
             <Icon name="apartment" />
-            Hotel Desk{seeded && " · Demo"}
+            Hotel Desk
           </div>
           <nav>
             {can("rooms") && (
@@ -688,6 +688,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
         {view === "invoices" && !user.demo && can("invoices") && (
           <InvoicesView
             stays={activeStays}
+            canUsage={can("usage")}
             initialStayId={checkoutStayId}
             onPaid={refreshDesk}
           />
@@ -951,7 +952,7 @@ async function loadUser(setSeeded) {
   if (health.database === "disabled") return demo;
   setSeeded(health.mode === "demo");
   document.title =
-    "Hotel Desk · " + (health.mode === "demo" ? "Demo" : "Production");
+    health.mode === "demo" ? "Hotel Desk" : "Hotel Desk · Production";
   return request("session");
 }
 
@@ -1018,7 +1019,6 @@ function App() {
     );
   return (
     <Desk
-      seeded={seeded}
       key={user.role + "-" + user.permissions.join(",")}
       rooms={rooms ?? []}
       reloadRooms={reloadRooms}
