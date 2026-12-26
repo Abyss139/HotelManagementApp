@@ -599,7 +599,7 @@ export function Access({ user, refresh }) {
                 <Icon name="search" />
                 <input
                   aria-label="Lọc theo tài khoản"
-                  placeholder="Tên đăng nhập"
+                  placeholder="Người thao tác (tên đăng nhập)"
                   value={auditQ}
                   onChange={(e) => setAuditQ(e.target.value)}
                 />
