@@ -194,4 +194,14 @@ public sealed partial class ReliabilityTests
         Assert.Equal(50, (await f.A.GetFromJsonAsync<PagedResult<GuestDto>>("/api/guests?pageSize=100"))!.PageSize);
         Assert.Equal(50, (await f.A.GetFromJsonAsync<PagedResult<StayHistoryItem>>("/api/guests/history?pageSize=100"))!.PageSize);
     }
+
+    [SqlFact]
+    public async Task FutureReservationCannotBeCheckedInEarly()
+    {
+        var room = await f.Room();
+        var booking = Booking(room.MaPhong, 2, 4);
+        var saved = await Post<ReservationDto>(f.A, "reservations", booking);
+        var attempt = await f.A.PostAsJsonAsync("/api/stays", Stay(room.MaPhong, saved.Id));
+        Assert.Equal(HttpStatusCode.Conflict, attempt.StatusCode);
+    }
 }

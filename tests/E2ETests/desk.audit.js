@@ -400,7 +400,7 @@ async function login(page, username) {
 test("SVC-ZERO có nước suối trong danh mục nhưng chưa ghi sử dụng", async ({
   page,
 }) => {
-  await login(page, "director");
+  await login(page, "admin");
   const water = await json(
     post(page, "services", { name: "Nước suối", unit: "Chai", price: 10000 }),
   );
@@ -549,9 +549,9 @@ test("SEARCH-RACE tìm lần hai trước khi kết quả lần đầu về", as
   expect(table).toContain("M002");
 });
 for (const [role, shown, hidden] of [
-  ["reception", ["Khách hàng", "Hóa đơn"], ["Quản trị", "Quy định"]],
-  ["admin", ["Quản trị"], ["Khách hàng", "Hóa đơn"]],
-  ["director", ["Quy định", "Dịch vụ"], ["Quản trị", "Hóa đơn"]],
+  ["reception", ["Khách hàng", "Hóa đơn", "Dịch vụ", "Báo cáo"], ["Quản trị", "Quy định"]],
+  ["admin", ["Quản trị", "Dịch vụ", "Quy định"], ["Khách hàng", "Hóa đơn", "Báo cáo"]],
+  ["director", ["Quy định", "Báo cáo"], ["Quản trị", "Hóa đơn", "Dịch vụ"]],
 ]) {
   test("ROLE-" + role + " menu và quyền chỉnh sửa", async ({ page }) => {
     if (role === "reception") await desk(page);

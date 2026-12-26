@@ -13,7 +13,11 @@ public sealed class AccessController(AccessService service, IAccessStore store) 
     public Task<DirectoryData> Get() => store.Directory();
 
     [HttpGet("audit"), Authorize("audit")]
-    public Task<AuditEntry[]> Audit() => store.Audit();
+    public Task<PagedResult<AuditEntry>> Audit(
+        [FromQuery] string? username,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20) =>
+        store.Audit(username, page, pageSize);
 
     [HttpPost("accounts"), Authorize("access")]
     public Task Create(NewAccount data) => service.Create(Actor, data);

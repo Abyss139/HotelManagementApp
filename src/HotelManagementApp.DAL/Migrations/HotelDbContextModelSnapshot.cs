@@ -74,6 +74,11 @@ namespace HotelManagementApp.DAL.Migrations
                         },
                         new
                         {
+                            MaNhom = 2,
+                            MaChucNang = 5
+                        },
+                        new
+                        {
                             MaNhom = 3,
                             MaChucNang = 5
                         },
@@ -104,7 +109,7 @@ namespace HotelManagementApp.DAL.Migrations
                         },
                         new
                         {
-                            MaNhom = 2,
+                            MaNhom = 3,
                             MaChucNang = 9
                         },
                         new
@@ -129,8 +134,8 @@ namespace HotelManagementApp.DAL.Migrations
                         },
                         new
                         {
-                            MaNhom = 1,
-                            MaChucNang = 14
+                            MaNhom = 3,
+                            MaChucNang = 15
                         });
                 });
 
@@ -339,12 +344,6 @@ namespace HotelManagementApp.DAL.Migrations
                             MaChucNang = 13,
                             TenChucNang = "Xem nhật ký",
                             TenManHinhDuocLoad = "audit"
-                        },
-                        new
-                        {
-                            MaChucNang = 14,
-                            TenChucNang = "Phục hồi dữ liệu",
-                            TenManHinhDuocLoad = "restore"
                         },
                         new
                         {
@@ -799,7 +798,7 @@ namespace HotelManagementApp.DAL.Migrations
 
                     b.ToTable("PHIEUTHUE", t =>
                         {
-                            t.HasCheckConstraint("CK_PhieuThue", "DonGiaPhong > 0 AND (NgayTraDuKien IS NULL OR NgayTraDuKien >= NgayBatDauThue) AND TinhTrang IN (N'Đang thuê', N'Đã thanh toán')");
+                            t.HasCheckConstraint("CK_PhieuThue", "DonGiaPhong > 0 AND (NgayTraDuKien IS NULL OR NgayTraDuKien > NgayBatDauThue) AND TinhTrang IN (N'Đang thuê', N'Đã thanh toán')");
                         });
                 });
 
