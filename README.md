@@ -185,12 +185,12 @@ Mỗi CSDL khởi tạo một lần. Khi mở lại, hệ thống giữ nguyên 
 
 | Nhóm | Chức năng ban đầu |
 |---|---|
-| Quản trị hệ thống | Tra cứu phòng, tài khoản, phân quyền, nhật ký, quy định và danh mục dịch vụ. Quyền phục hồi được khai báo trong CSDL, quy trình [kiểm tra phục hồi](scripts/Verify-Recovery.sql) chạy riêng trên SQL Server |
-| Ban giám đốc | Tra cứu và lập danh mục phòng, quản lý dịch vụ và quy định |
-| Ban quản lý (lễ tân) | Tra cứu, đặt và nhận phòng, hồ sơ và lịch sử khách, nhập Excel, ghi dịch vụ, hóa đơn và báo cáo tháng |
+| Quản trị hệ thống | Tra cứu phòng, tài khoản, phân quyền, nhật ký, quy định và danh mục dịch vụ |
+| Ban giám đốc | Tra cứu và lập danh mục phòng, báo cáo tháng và quy định |
+| Ban quản lý (lễ tân) | Tra cứu, đặt và nhận phòng, hủy phiếu thuê lập nhầm, hồ sơ và lịch sử khách, nhập Excel, danh mục và ghi dịch vụ, hóa đơn và báo cáo tháng |
 | Khác | Tra cứu phòng |
 
-Theo [dữ liệu phân quyền ban đầu](src/HotelManagementApp.DAL/ReferenceData.cs), chỉ nhóm lễ tân có quyền **Báo cáo**. Muốn hủy phiếu lập nhầm, quản trị viên cần cấp thêm quyền `cancel_stay` cho nhóm có quyền lập phiếu thuê. Phiếu đã phát sinh dịch vụ hoặc đã thanh toán sẽ bị chặn hủy.
+Xem thêm [Hướng dẫn bảo vệ và phục hồi dữ liệu](docs/HuongDanPhucHoiDuLieu.md) (sao lưu/phục hồi SQL Server, trigger bất biến hóa đơn và khôi phục phiếu thuê từ nhật ký). Phiếu đã phát sinh dịch vụ hoặc đã thanh toán sẽ bị chặn hủy.
 
 ## Kiểm thử
 
