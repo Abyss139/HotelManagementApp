@@ -355,7 +355,7 @@ function mapStay(s) {
   };
 }
 
-function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
+function Desk({ rooms, reloadRooms, user, onSession, change }) {
   const can = (code) => user.permissions.includes(code);
   const showAdmin = can("access") || can("audit");
   const [schedule, setSchedule] = useState(() =>
@@ -554,7 +554,7 @@ function Desk({ rooms, reloadRooms, user, onSession, change, seeded }) {
         <div className="wrap topbar">
           <div className="brand">
             <Icon name="apartment" />
-            Hotel Desk{seeded && " · Demo"}
+            Hotel Desk
           </div>
           <nav>
             {can("rooms") && (
@@ -952,7 +952,7 @@ async function loadUser(setSeeded) {
   if (health.database === "disabled") return demo;
   setSeeded(health.mode === "demo");
   document.title =
-    "Hotel Desk · " + (health.mode === "demo" ? "Demo" : "Production");
+    health.mode === "demo" ? "Hotel Desk" : "Hotel Desk · Production";
   return request("session");
 }
 
@@ -1019,7 +1019,6 @@ function App() {
     );
   return (
     <Desk
-      seeded={seeded}
       key={user.role + "-" + user.permissions.join(",")}
       rooms={rooms ?? []}
       reloadRooms={reloadRooms}

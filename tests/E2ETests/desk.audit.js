@@ -603,7 +603,7 @@ test("TITLE-DEMO nhận biết môi trường qua tab khi health trả demo", as
   });
   await desk(page);
   await expect(
-    page.getByText("Hotel Desk · Demo", { exact: true }),
+    page.getByText("Hotel Desk", { exact: true }),
   ).toBeVisible();
   expect(await page.title()).toMatch(/demo/i);
 });
