@@ -2,14 +2,14 @@
 
 **Ngày kiểm thử** 20/12/2026 · **Nhánh** `main` · **Commit** `6036811`
 
-Nhóm cần xử lý hai vấn đề còn mở. Ưu tiên BUG-01 vì ngày mặc định có thể khiến lễ tân không nhận được khách. Với BUG-02, cần xác minh nguyên nhân trước khi sửa cấu hình triển khai.
+**Cập nhật ngày 26/12/2026 trên nhánh `CNPM_TuanAnh`** — BUG-02 đã qua kiểm thử hồi quy. BUG-01 đã có thay đổi xử lý ngày Việt Nam trong commit `80e793e`, cần kiểm tra lại trên trình duyệt khác múi giờ.
 
 | Mã | Hiện tượng | Mức độ đề xuất | Trạng thái |
 |---|---|---|---|
 | [BUG-01](#bug-01) | Form nhận phòng tự điền ngày mai | Trung bình | Đã tái hiện trên Edge |
-| [BUG-02](#bug-02) | Đăng nhập gặp HTTP 502 ngay sau khi chuyển sang Demo | Thấp đến trung bình | Đã xác nhận qua log, sau đó tự phục hồi |
+| [BUG-02](#bug-02) | Đăng nhập gặp HTTP 502 ngay sau khi chuyển sang Demo | Thấp đến trung bình | Đã sửa và kiểm tra trên Docker local ngày 26/12 |
 
-## Phạm vi kiểm thử
+## Phạm vi kiểm thử ban đầu ngày 20/12
 
 Kiểm thử trên Microsoft Edge bằng Playwright, dùng cùng image Docker với bản local và SQL Server riêng. Cả 11 kịch bản trình duyệt và 4 kiểm thử đơn vị frontend đều đạt. Hai lỗi dưới đây xuất hiện khi thử thêm tình huống ngoài bộ test. Chưa sửa mã nguồn hoặc kiểm tra lại sau sửa.
 
@@ -51,11 +51,26 @@ Kiểm thử trên Microsoft Edge bằng Playwright, dùng cùng image Docker v�
 
 **Thực tế** — Nginx ghi nhận `POST /api/session` trả HTTP 502 lúc `2026-12-20 13:48:35 UTC`. Khi thử lại, API trả HTTP 200 và điểm kiểm tra sức khỏe báo `database=connected`, `mode=demo`. Chưa đo thời gian gián đoạn chính xác.
 
-**Giả thuyết cần xác minh** — [Compose](../compose.yaml) chưa có healthcheck riêng cho API. Khi API được tạo lại, client đang chạy có thể nhận yêu cầu trước khi API sẵn sàng. Cần đối chiếu thời điểm API bắt đầu lắng nghe với log [Nginx](../client/nginx.conf) để xác nhận.
+**Trước khi sửa** — Tái hiện 502 ở cả 3 lần chuyển chế độ sau khi lệnh kết thúc. Compose chỉ chờ tiến trình API chạy. Client vẫn giữ trạng thái healthy từ trước khi API được tạo lại.
 
-**Đề xuất sửa nếu giả thuyết đúng** — Thêm healthcheck cho API, yêu cầu client chờ API đạt trạng thái `service_healthy` và kiểm tra cả trường hợp client vẫn đang chạy khi API được tạo lại.
+**Thay đổi** — [Compose](../compose.yaml) kiểm tra HTTP 200 từ `/api/health` bên trong API bằng Bash có sẵn trong image ASP.NET. Endpoint kiểm tra kết nối SQL. Client chờ API đạt `service_healthy`. [Nginx](../client/nginx.conf) phân giải lại địa chỉ API qua DNS của Docker khi IP thay đổi. [CI](../.github/workflows/ci.yml) giữ client hoạt động khi chuyển chế độ và gọi API ngay sau `--wait`.
 
 **Tiêu chí đóng lỗi** — Thử ít nhất 3 lần khởi động mới và 3 lần chuyển chế độ. Sau mỗi lần `--wait` thành công, kiểm tra đúng chế độ dữ liệu và đăng nhập ngay bằng tài khoản hợp lệ. Không lần nào trả 502.
+
+### Kết quả kiểm thử lại ngày 26/12/2026
+
+Hai dự án Docker thử dùng volume riêng trên cổng 18089 và 18090. Không chạy kiểm thử ghi dữ liệu trên cổng 8080.
+
+| Kịch bản | Kết quả |
+|---|---|
+| Tạo mới container Production 3 lần, mỗi lần chuyển sang Demo khi client đang chạy | 6/6 lần đăng nhập ngay sau `--wait` thành công. 30/30 lần gọi health qua Nginx đúng chế độ và kết nối SQL. |
+| Chuyển thêm Demo → Production → Demo | 10/10 lần gọi health thành công. |
+| Playwright trên Edge qua Nginx | 11/11 kịch bản nghiệp vụ và 1/1 kịch bản Demo đạt. |
+| Frontend | 8/8 Vitest đạt. ESLint và Prettier đạt. |
+| Phục hồi sau khi dừng SQL trên bản thử | Chạy lại Compose với `--force-recreate --wait api client` đã khôi phục kết nối SQL ở chế độ Demo. |
+| Áp dụng trên localhost:8080 | Trang chính trả HTTP 200, API báo SQL connected, cả ba container healthy và mã container SQL giữ nguyên. |
+
+**Giới hạn** — Vẫn có thể có gián đoạn trong khi tạo lại API. Nếu chỉ dừng rồi bật SQL khi API vẫn chạy, Docker có thể giữ trạng thái healthy cũ trong thời gian thử lại. Đã quan sát HTTP 503 tạm thời sau khi SQL bật lại, sau đó API tự kết nối lại. Kiểm tra `/api/health` trả 200 và đúng chế độ trước khi tiếp tục thao tác. Không gửi lại giao dịch khi chưa kiểm tra kết quả lần trước.
 
 ## Các tình huống cần kiểm thử sâu thêm
 
