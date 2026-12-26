@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { request } from "./Access";
 import { dateAt, money } from "./rooms";
+import { formatRevenueShare } from "./usage";
 
 function ReportPrintModal({ report, close }) {
   const ref = useDialog();
@@ -110,7 +111,8 @@ export function ReportsView() {
             "&year=" +
             Number(year),
         );
-        setUsageReport({ month, year, lines });
+        const total = lines.reduce((sum, line) => sum + line.amount, 0);
+        setUsageReport({ month, year, lines, total });
         return;
       }
       const rep = await request("revenue-reports", "POST", {
@@ -230,6 +232,7 @@ export function ReportsView() {
                     <th>Đơn vị tính</th>
                     <th>Số lượng</th>
                     <th>Thành tiền</th>
+                    <th>Tỷ lệ (%)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -240,6 +243,7 @@ export function ReportsView() {
                       <td>{s.unit}</td>
                       <td>{s.quantity}</td>
                       <td>{money.format(s.amount)}</td>
+                      <td>{formatRevenueShare(s.amount, usageReport.total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -247,10 +251,7 @@ export function ReportsView() {
             </div>
             {!usageReport.lines.length && <p>Không có dịch vụ trong kỳ.</p>}
             <strong>
-              Tổng doanh thu dịch vụ:{" "}
-              {money.format(
-                usageReport.lines.reduce((n, s) => n + s.amount, 0),
-              )}
+              Tổng doanh thu dịch vụ: {money.format(usageReport.total)}
             </strong>
           </section>
         )

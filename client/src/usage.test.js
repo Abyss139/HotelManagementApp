@@ -1,5 +1,14 @@
 import { expect, test } from "vitest";
-import { groupUsages } from "./usage";
+import { formatRevenueShare, groupUsages } from "./usage";
+
+test("BM11 tính tỷ lệ theo doanh thu dịch vụ trong kỳ", () => {
+  expect(formatRevenueShare(180000, 455000)).toBe("39,56%");
+  expect(formatRevenueShare(25000, 455000)).toBe("5,49%");
+  expect(formatRevenueShare(250000, 455000)).toBe("54,95%");
+  expect(formatRevenueShare(60000, 60000)).toBe("100%");
+  expect(formatRevenueShare(0, 0)).toBe("0%");
+});
+
 test("Cộng số lượng nhưng giữ từng lượt, tách giá và phòng", () => {
   const row = {
     stayId: 1,
