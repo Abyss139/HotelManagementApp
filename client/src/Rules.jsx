@@ -854,11 +854,13 @@ export function RulesView({ onChanged }) {
                                     )
                                   }
                                 />
-                                {r.oldRate != null && (
-                                  <small>
-                                    {r.oldRate}% → {r.ratePercent}%
-                                  </small>
-                                )}{" "}
+                                {r.oldRate != null &&
+                                  r.ratePercent !== "" &&
+                                  Number(r.ratePercent) !== r.oldRate && (
+                                    <small className="mt-1 block whitespace-normal text-slate-500">
+                                      {r.oldRate}% → {r.ratePercent}%
+                                    </small>
+                                  )}
                                 {rateErr && (
                                   <small className="error">{rateErr}</small>
                                 )}
