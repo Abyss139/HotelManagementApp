@@ -4,7 +4,7 @@ Mỗi phát hiện có mã riêng. Khi kiểm tra lại, cập nhật kết qu�
 
 ## UX-001 — Thông báo lọc giá dễ gây hiểu nhầm
 
-**Ngày ghi nhận** 25/12/2026 · **Màn hình** Sơ đồ phòng (BM3) · **Mức độ** Thấp · **Trạng thái** Đang mở
+**Ngày ghi nhận** 25/12/2026 · **Màn hình** Sơ đồ phòng (BM3) · **Mức độ** Thấp · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 ### Cách tái hiện
 
@@ -40,7 +40,7 @@ Giữ nguyên logic kiểm tra trong [Board.jsx](../client/src/Board.jsx#L170). 
 
 ## UX-002 — Cho phép xem lại và sửa thông tin trước khi nhận phòng
 
-**Ngày ghi nhận** 25/12/2026 · **Màn hình** Nhận phòng (BM2) · **Mức độ đề xuất** Trung bình · **Trạng thái** Đã thống nhất phương án, chưa triển khai
+**Ngày ghi nhận** 25/12/2026 · **Màn hình** Nhận phòng (BM2) · **Mức độ đề xuất** Trung bình · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 ### Tình huống và bất tiện
 
@@ -68,7 +68,7 @@ Giữ nguyên quy trình hủy đối với phiếu đã lưu. [Đặc tả](Nho
 
 ## NV-001 — Kiểm tra một khách lưu trú ở hai phòng trùng thời gian
 
-**Ngày ghi nhận** 25/12/2026 · **Trạng thái** Đã xác nhận hai lượt thuê chồng thời gian, đã chọn phương án cảnh báo, chưa triển khai
+**Ngày ghi nhận** 25/12/2026 · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 **Bằng chứng** — Ảnh Khách hàng → Lịch sử do người thử cung cấp hiển thị cùng mã KH1006 và cùng giấy tờ trên hai phiếu thuê. Cả hai đều chưa ghi nhận ngày trả thực tế.
 
@@ -90,7 +90,7 @@ Giữ nguyên quy trình hủy đối với phiếu đã lưu. [Đặc tả](Nho
 
 ## NV-002 — Không thể điều chỉnh dịch vụ ghi nhầm trên phiếu thuê
 
-**Ngày ghi nhận** 25/12/2026 · **Trạng thái** Đã chọn phương án sửa và xóa trước khi thanh toán, chưa triển khai
+**Ngày ghi nhận** 25/12/2026 · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 **Cách tái hiện** — Mở phòng đang thuê → Lịch phòng → chọn phiếu thuê → chọn dịch vụ và số lượng → Ghi dịch vụ. Ví dụ khách dùng 1 chai nước nhưng lễ tân ghi 2 chai. Không có nút sửa số lượng hay hủy riêng dòng đã lưu. Khách có thể bị tính thừa tiền.
 
@@ -106,7 +106,7 @@ Giữ nguyên quy trình hủy đối với phiếu đã lưu. [Đặc tả](Nho
 
 ## UX-003 — Xem chi tiết dịch vụ từng phòng trước khi thanh toán
 
-**Màn hình** Hóa đơn → Lập hóa đơn → Xem trước hóa đơn (BM4) · **Trạng thái** Đã thống nhất phương án, chưa triển khai
+**Màn hình** Hóa đơn → Lập hóa đơn → Xem trước hóa đơn (BM4) · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 **Bất tiện** — Chọn một phòng có dịch vụ rồi bấm **Xem trước hóa đơn**. Bản xem trước chỉ hiển thị tổng tiền dịch vụ của phòng. Để đối chiếu từng khoản với khách trước khi thu tiền, lễ tân phải quay về Sơ đồ phòng và mở lại phiếu thuê.
 
@@ -121,7 +121,7 @@ Giữ nguyên quy trình hủy đối với phiếu đã lưu. [Đặc tả](Nho
 
 ## UX-004 — Cột phụ thu chưa thể hiện hệ số khách trong phép tính
 
-**Màn hình** Hóa đơn → Xem trước hóa đơn (BM4) · **Trạng thái** Đã thống nhất phương án, chưa triển khai
+**Màn hình** Hóa đơn → Xem trước hóa đơn (BM4) · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 Phòng 101 có giá chốt 150.000 đ. Cách ghi “25% · 56.250 đ” cạnh giá chốt dễ khiến người đọc hiểu rằng 56.250 đ là 25% của 150.000 đ. Hệ số ×1,5 ở cột kế bên cũng được áp dụng cho phụ thu.
 
@@ -139,7 +139,7 @@ Ghi rõ tiền phụ thu đã nằm trong tiền phòng. Trong ví dụ này, ti
 
 ## UX-005 — Cho phép tra cứu lịch sử mà không cần nhập khách hàng
 
-**Màn hình** Khách hàng → Lịch sử · **Trạng thái** Đề xuất cập nhật đặc tả nhóm, chưa triển khai
+**Màn hình** Khách hàng → Lịch sử · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 **Bất tiện** — Khi chỉ chọn **Từ ngày** rồi bấm **Tra cứu**, người dùng mới biết phải nhập từ khóa qua thông báo “Hãy nhập từ khóa tìm kiếm.”
 
@@ -149,7 +149,7 @@ Ghi rõ tiền phụ thu đã nằm trong tiền phòng. Trong ví dụ này, ti
 
 ## UX-006 — Gộp dịch vụ ghi nhiều lần thành một dòng
 
-**Màn hình** Phiếu thuê → Dịch vụ phát sinh và bản xem trước hóa đơn (UX-003) · **Trạng thái** Đã ghi nhận, chưa triển khai
+**Màn hình** Phiếu thuê → Dịch vụ phát sinh và bản xem trước hóa đơn (UX-003) · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 **Bất tiện** — Mỗi lần ghi thêm một chai nước, danh sách lại dài thêm một dòng. Lễ tân và khách phải tự cộng số lượng để kiểm tra.
 
@@ -164,7 +164,7 @@ Ghi rõ tiền phụ thu đã nằm trong tiền phòng. Trong ví dụ này, ti
 
 ## UX-007 — Đặt ô tích và nhãn “Cơ quan thanh toán” trên cùng một dòng
 
-**Màn hình** Hóa đơn → Lập hóa đơn → Chọn các phòng cần thanh toán · **Trạng thái** Đã ghi nhận, chưa triển khai
+**Màn hình** Hóa đơn → Lập hóa đơn → Chọn các phòng cần thanh toán · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 **Hiện tại** — Ô tích nằm ở dòng trên, nhãn “Cơ quan thanh toán” nằm ở dòng dưới.
 
@@ -174,7 +174,7 @@ Ghi rõ tiền phụ thu đã nằm trong tiền phòng. Trong ví dụ này, ti
 
 ## NV-003 — Thêm mục Doanh thu dịch vụ bên cạnh Doanh thu tiền phòng
 
-**Màn hình** Báo cáo · **Trạng thái** Đề xuất mở rộng, chưa triển khai
+**Màn hình** Báo cáo · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 **Bố cục đề xuất** — Đặt hai tab **Doanh thu tiền phòng** và **Doanh thu dịch vụ** cạnh nhau. Giữ nguyên tháng, năm đã chọn khi chuyển tab. Tab tiền phòng giữ nguyên cách tính và tỷ lệ theo loại phòng của BM5.
 
@@ -184,7 +184,7 @@ Ghi rõ tiền phụ thu đã nằm trong tiền phòng. Trong ví dụ này, ti
 
 ## UX-008 — Mở hộp thoại sửa dịch vụ ngay giữa màn hình
 
-**Màn hình** Dịch vụ → Sửa · **Trạng thái** Đã chọn phương án 2, chưa triển khai
+**Màn hình** Dịch vụ → Sửa · **Trạng thái** Đã triển khai trên bản hiện hành.
 
 **Bất tiện** — Khi bấm **Sửa** ở cuối danh sách, biểu mẫu xuất hiện phía trên bảng, ngoài vùng đang xem. Người dùng dễ tưởng nút không hoạt động.
 
@@ -193,3 +193,60 @@ Ghi rõ tiền phụ thu đã nằm trong tiền phòng. Trong ví dụ này, ti
 **Ràng buộc** — Giữ nguyên phân quyền và [BM8, QĐ8 mục 2.2.10](Nhom4QLKS.docx). Mã dịch vụ chỉ đọc. Giữ kiểm tra trường bắt buộc, tên trùng, đơn giá dương và trạng thái hợp lệ. Giá mới chỉ áp dụng cho lần sử dụng sau khi thay đổi.
 
 **Kiểm tra lại** — Bấm **Sửa** ở dòng cuối, kiểm tra hộp thoại hiện ngay và đúng dịch vụ. Hủy không làm thay đổi dữ liệu. Khi nhập sai, giữ dữ liệu và đưa con trỏ đến ô lỗi đầu tiên. Khi lưu thành công, bảng cập nhật đúng dòng và giữ vị trí cuộn.
+
+## UX-009 — Hủy nhập, sửa và kiểm tra trùng mức phụ thu
+
+**Màn hình** Quy định → Phụ thu · **Trạng thái** Đã sửa và kiểm thử trên Edge.
+
+**Hiện tượng trước khi sửa** — Mở mục Phụ thu, thử bỏ dòng nhập cuối cùng, sau đó bấm Sửa trên một mức sắp áp dụng. Người dùng báo không thể hủy nhập, luôn còn một dòng và gặp lỗi khi sửa. Trong `client/src/Rules.jsx`, nút Xóa chỉ hiện khi có từ hai dòng, còn Hủy sửa chỉ hiện trong chế độ sửa. Chưa xác định thông báo lỗi cụ thể khi bấm Sửa.
+
+**Kết quả** — Cho phép hủy toàn bộ bản nháp, kể cả dòng cuối. Khi sửa, chỉ hiển thị đúng mức đã chọn. Hủy phải thoát chế độ sửa, giữ nguyên dữ liệu đã lưu. Nếu nhập lại mức đang áp dụng cho cùng thứ tự khách, cùng tỷ lệ và cùng ngày hiệu lực, báo trùng ngay tại dòng và không lưu thêm. Với cùng thứ tự khách nhưng thay đổi mức cho kỳ sau, kiểm tra theo ngày hiệu lực. Không báo trùng với chính dòng đang sửa.
+
+**Kiểm tra lại** — Thử hủy khi có một và nhiều dòng, sửa rồi hủy, sửa rồi lưu, nhập trùng mức hiện hành và thử đặt mức khác cho ngày sau. Tải lại để kiểm tra lịch sử.
+
+**Kiểm thử trên Edge** — Đã thử thêm dòng, xóa dòng cuối, báo trùng tỷ lệ đang áp dụng, hủy thêm, lưu mới, hủy sửa và cập nhật mức có hiệu lực trong tương lai. Không thay đổi cách tính cộng dồn khi lập hóa đơn.
+
+## NV-004 — Trạng thái phòng sau khi trả phòng
+
+**Màn hình** Thanh toán → Sơ đồ phòng · **Trạng thái** Đã triển khai và kiểm thử trên môi trường riêng.
+
+**Quy trình nhóm đã chốt**
+
+1. Khi xác nhận thanh toán thành công, từng phòng trên hóa đơn chuyển từ **Đang thuê** sang **Đang dọn dẹp**. Xem trước hoặc thanh toán thất bại không làm thay đổi trạng thái phòng.
+2. Khi dọn xong, nhân viên có quyền chọn **Đã dọn xong** để xác nhận. Phòng chuyển sang **Trống** ngay, kể cả khi chưa đủ 60 phút.
+3. Nếu sau 60 phút kể từ lúc thanh toán thành công phòng vẫn đang dọn, hệ thống nhắc nhân viên kiểm tra. **Không tự chuyển sang Trống.** Phòng tiếp tục ở trạng thái **Đang dọn dẹp** và chưa được nhận khách mới cho đến khi nhân viên xác nhận đã dọn xong.
+
+**Đối chiếu đặc tả** — Báo cáo Final, mục 1.3.4 cho phép chuyển sang “Đang dọn dẹp” hoặc “Trống”. Mục 2.2.5, luồng D4 của BM4 mô tả chuyển thẳng sang “Trống”. Nhóm đã đổi luồng trong ứng dụng. Cần đồng bộ D4, mô tả giao diện và kết quả mong đợi ở Chương 6 với quy trình trên.
+
+**Kiểm tra lại khi nghiệm thu** — Thử hóa đơn một phòng và nhiều phòng, xác nhận dọn xong riêng từng phòng. Kiểm tra trước, đúng và sau mốc 60 phút, kể cả khi tải lại trang hoặc khởi động lại máy chủ. Không nhắc lại lượt dọn đã kết thúc. Kiểm tra cả trường hợp chỉ xem trước, thanh toán thất bại và thử nhận khách khi phòng đang dọn.
+
+**Kết quả kiểm thử** — Với hóa đơn hai phòng, thử lùi giờ bắt đầu dọn của một phòng 61 phút trên SQL thử nghiệm. Chỉ phòng đó có cờ nhắc, vẫn ở trạng thái đang dọn. Tài khoản không có quyền lập phiếu thuê bị từ chối (403). Xác nhận nhầm lượt dọn hoặc xác nhận lại bị chặn (409). Mỗi phòng được mở riêng. Sơ đồ phòng cập nhật mỗi 30 giây khi đang hiển thị. Khi bấm **Xác nhận đã dọn xong**, hệ thống ghi nhật ký.
+
+## UX-010 — Bỏ mục Phục hồi dữ liệu khỏi màn hình Phân quyền
+
+**Trạng thái ngày 29/12/2026** — Đã xử lý trên main (9ab3ab4), đã xác minh trong SQL Server của môi trường hotelbaocao. Chưa kiểm tra trực tiếp màn hình sau đăng nhập.
+
+**Nguyên nhân và cách sửa** — Bản cũ liệt kê quyền số 14 dù quy trình phục hồi chạy riêng trên SQL Server. Bản cập nhật loại bỏ quyền này khỏi CHUCNANG và BANGPHANQUYEN. Danh sách quyền trên giao diện lấy từ dữ liệu này. Công cụ sao lưu và phục hồi SQL vẫn được giữ lại.
+
+**Đối chiếu Bảng 2.10 của báo cáo Final** — Sau khi cập nhật main 66758da, cả bốn nhóm có quyền như sau.
+
+| Nhóm | Quyền kiểm tra trong cơ sở dữ liệu |
+|---|---|
+| Quản trị hệ thống (5) | Tra cứu phòng, quy định, danh mục dịch vụ, tài khoản và phân quyền, nhật ký |
+| Ban giám đốc (4) | Tra cứu phòng, danh mục phòng, báo cáo tháng, quy định |
+| Ban quản lý – lễ tân (10) | Tra cứu phòng, lập và hủy phiếu thuê lập nhầm, hóa đơn, báo cáo tháng, đặt phòng, khách hàng, danh mục dịch vụ, ghi nhận dịch vụ, nhập Excel |
+| Khác (1) | Tra cứu phòng |
+
+**Thay đổi thực tế so với bản sao ngay trước nâng cấp** — Ba điều chỉnh về quyền báo cáo và danh mục dịch vụ đã có sẵn. Lần nâng cấp này bổ sung quyền hủy phiếu lập nhầm cho lễ tân và bỏ quyền phục hồi của quản trị viên. Hai bảng chức năng và phân quyền thay đổi. So sánh hai chiều với bản phục hồi cho thấy 19 bảng còn lại giữ nguyên, gồm 30 phòng, 40 khách, 13 dịch vụ, 53 phiếu đặt, 85 phiếu thuê, 70 hóa đơn và 6 báo cáo tháng.
+
+**Kiểm tra lại** — Dùng tài khoản quản trị xem danh sách quyền của bốn nhóm. Kiểm tra giám đốc mở được hai báo cáo, lễ tân có quyền hủy trên phiếu đủ điều kiện.
+
+## UX-011 — Lọc CCCD và số điện thoại theo chuỗi chữ số liền nhau
+
+**Màn hình** Khách hàng → Tra cứu · **Trạng thái** Đã kiểm thử trên Edge, không cần sửa thuật toán.
+
+**Mong đợi** — Chuỗi nhập phải xuất hiện liên tiếp và đúng thứ tự ở đầu, giữa hoặc cuối CCCD hay số điện thoại. Giữ số 0 ở đầu. Không ghép các chữ số rời nhau. Giữ nguyên cách tìm theo họ tên và mã khách hàng.
+
+**Đối chiếu mã nguồn** — `GuestStore.cs` đang dùng `Contains(term)` cho CCCD và số điện thoại, phù hợp với yêu cầu này. Ca kiểm thử trong `phase4.spec.js` tìm theo chuỗi con của số điện thoại và giấy tờ, đồng thời kiểm tra chuỗi không khớp.
+
+**Kiểm thử** — Với số điện thoại `0901234567`, nhập `090`, `1234` hoặc `4567` đều phải khớp. Nhập `098` không khớp. Nhập `091` cũng không khớp dù có đủ ba chữ số theo đúng thứ tự, vì chúng không liền nhau. Với CCCD `079123456789`, nhập `1234` phải khớp, còn `071` không khớp. Khi đối chiếu kết quả, kiểm tra cả các trường khác vì ô tìm kiếm chung cũng tra theo mã khách hàng và họ tên.

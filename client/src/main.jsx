@@ -418,7 +418,57 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
     };
   }, [refreshDesk, today]);
 
+  const [cleaningBusy, setCleaningBusy] = useState(false);
+  const [cleaningError, setCleaningError] = useState("");
+  const overdue = rooms.filter(
+    (r) => r.now === "cleaning" && r.cleaningOverdue,
+  );
+  useEffect(() => {
+    if (user.demo || !user.permissions.includes("rooms") || view !== "rooms")
+      return;
+    let active = true;
+    let pending = false;
+    async function syncRooms() {
+      if (pending || document.hidden) return;
+      const seq = revision.current;
+      pending = true;
+      try {
+        await reloadRooms(() => active && seq === revision.current);
+      } catch {
+        if (active && seq === revision.current)
+          setDeskError("Không cập nhật được trạng thái phòng. Hãy tải lại.");
+      } finally {
+        pending = false;
+      }
+    }
+    syncRooms();
+    const timer = setInterval(syncRooms, 30000);
+    document.addEventListener("visibilitychange", syncRooms);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncRooms);
+    };
+  }, [user, view, reloadRooms]);
+
+  async function finishCleaning(target) {
+    setCleaningBusy(true);
+    setCleaningError("");
+    try {
+      await request("rooms/" + target.id + "/finish-cleaning", "POST", {
+        startedAt: target.cleaningStartedAt,
+      });
+      setPanel((current) => (current?.room === target ? null : current));
+    } catch (e) {
+      setCleaningError(e.message);
+    } finally {
+      await refreshDesk();
+      setCleaningBusy(false);
+    }
+  }
+
   function openRoom(room, range) {
+    setCleaningError("");
     refreshDesk();
     setPanel({ room, range, step: "room" });
   }
@@ -705,6 +755,23 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
         )}
         {can("rooms") && (
           <div hidden={view !== "rooms"}>
+            {overdue.length > 0 && (
+              <p role="status" className="panelCard mb-3">
+                <strong>Đã đến giờ kiểm tra phòng</strong> · Đang dọn từ 60 phút
+                trở lên:{" "}
+                {overdue.map((r) => (
+                  <button
+                    key={r.id}
+                    className="btn"
+                    onClick={() =>
+                      openRoom(r, { start: today, end: dateAt(1) })
+                    }
+                  >
+                    Phòng {r.number}
+                  </button>
+                ))}
+              </p>
+            )}
             <Board
               demo={user.demo}
               rooms={rooms}
@@ -791,6 +858,29 @@ function Desk({ rooms, reloadRooms, user, onSession, change }) {
                 <strong>Hôm nay · {dateLabel(today)}</strong>
                 <Status status={roomToday} />
               </div>
+              {cleaningError && (
+                <p role="alert" className="error">
+                  {cleaningError}
+                </p>
+              )}
+              {roomToday === "cleaning" && !user.demo && (
+                <div className="my-3">
+                  <p className="muted">
+                    {overdue.some((r) => r.id === room.id)
+                      ? "Đã qua 60 phút. Vui lòng kiểm tra phòng trước khi nhận khách."
+                      : "Chỉ mở phòng cho khách mới khi đã dọn xong."}
+                  </p>
+                  {can("stays") && (
+                    <button
+                      className="btn primary"
+                      disabled={cleaningBusy}
+                      onClick={() => finishCleaning(room)}
+                    >
+                      {cleaningBusy ? "Đang xác nhận…" : "Xác nhận đã dọn xong"}
+                    </button>
+                  )}
+                </div>
+              )}
               <h3>Lịch phòng</h3>
               {!can("bookings") && !can("stays") ? (
                 <p className="muted">

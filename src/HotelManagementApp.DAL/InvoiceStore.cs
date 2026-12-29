@@ -8,7 +8,6 @@ public sealed class InvoiceStore(HotelDbContext db) : IInvoiceStore
 {
     private const string ActiveStay = "Đang thuê";
     private const string PaidStay = "Đã thanh toán";
-    private const string AvailableRoom = "Trống";
 
     public async Task<InvoiceCalculation> Preview(int[] stayIds, DateOnly paymentDate)
     {
@@ -113,8 +112,12 @@ public sealed class InvoiceStore(HotelDbContext db) : IInvoiceStore
 
         foreach (var stay in lockedStays)
             stay.TinhTrang = PaidStay;
+        var checkoutTime = DateTimeOffset.UtcNow;
         foreach (var room in lockedRooms.Values)
-            room.TinhTrang = AvailableRoom;
+        {
+            room.TinhTrang = "Đang dọn dẹp";
+            room.CleaningStartedAt = checkoutTime;
+        }
 
         db.Set<NhatKy>().Add(new NhatKy
         {

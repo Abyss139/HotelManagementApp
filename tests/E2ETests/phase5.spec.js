@@ -26,10 +26,27 @@ test("Giai đoạn 5: Quy định QĐ6 và Báo cáo doanh thu tháng BM5", asyn
   await expect(dirPage.getByRole("status")).toContainText("4 khách/phòng");
 
   await btn(dirPage, "Phụ thu").click();
+  await btn(dirPage, "Thêm dòng").click();
+  await btn(dirPage, "Xóa dòng phụ thu 1").click();
+  await expect(dirPage.getByLabel("Khách thứ dòng 1")).toHaveCount(0);
+  await btn(dirPage, "Thêm dòng").click();
+  await btn(dirPage, "Xác nhận lưu phụ thu").click();
+  await expect(dirPage.getByText(/Trùng mức phụ thu/)).toBeVisible();
+  await btn(dirPage, "Hủy").click();
+  await btn(dirPage, "Thêm dòng").click();
   await dirPage.getByLabel("Khách thứ dòng 1").fill("4");
   await dirPage.getByLabel("Tỷ lệ dòng 1").fill("30");
   await btn(dirPage, "Xác nhận lưu phụ thu").click();
   await expect(dirPage.getByRole("status")).toContainText("mức phụ thu mới");
+  const pending = dirPage.getByRole("row").filter({hasText:"Sắp áp dụng"}).filter({hasText:"Khách thứ 4"});
+  await btn(pending, "Sửa").click();
+  await dirPage.getByLabel("Tỷ lệ dòng 1").fill("31");
+  await btn(dirPage, "Hủy sửa").click();
+  await expect(pending).toContainText("30%");
+  await btn(pending, "Sửa").click();
+  await dirPage.getByLabel("Tỷ lệ dòng 1").fill("32");
+  await btn(dirPage, "Xác nhận lưu phụ thu").click();
+  await expect(pending).toContainText("32%");
   await dirPage.close();
 
   // Reception generates BM5 revenue report & opens print preview

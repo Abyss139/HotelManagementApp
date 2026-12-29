@@ -185,6 +185,15 @@ public sealed class RulesStore(HotelDbContext db) : IRulesStore
             var key = (item.GuestOrder, item.EffectiveDate);
             if (item.GuestOrder > limit)
                 errors.Add(new(row, "guestOrder", $"Thứ tự khách không được vượt quá {limit}."));
+            // Compare against the preceding rate, including earlier rows in this batch.
+            var previous = existingByKey.Values
+                .Where(p => p.KhachThu == item.GuestOrder && p.NgayApDung < item.EffectiveDate)
+                .Select(p => (Date: p.NgayApDung, Rate: p.TiLePhuThu * 100m))
+                .Concat(items.Where(p => p.GuestOrder == item.GuestOrder && p.EffectiveDate < item.EffectiveDate)
+                    .Select(p => (Date: p.EffectiveDate, Rate: p.RatePercent)))
+                .OrderBy(p => p.Date).LastOrDefault();
+            if (previous.Date != default && previous.Rate == item.RatePercent)
+                errors.Add(new(row, "ratePercent", $"Trùng mức phụ thu {item.RatePercent:0.##}% của khách thứ {item.GuestOrder} đã có từ ngày {previous.Date:dd/MM/yyyy}."));
             if (existingByKey.TryGetValue(key, out var found) && found.NgayApDung <= today)
                 errors.Add(new(row, "effectiveDate", $"Mức phụ thu khách thứ {item.GuestOrder} ngày {item.EffectiveDate:dd/MM/yyyy} đã có hiệu lực, không thể sửa đổi."));
         }

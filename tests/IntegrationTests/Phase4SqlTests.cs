@@ -187,7 +187,7 @@ public sealed class Phase4SqlTests : IAsyncLifetime
         var svcAfterPay = await PostJson(reception, $"/api/stays/{stayA.Id}/services", new ServiceUsageInput(water.Id, 1));
         Assert.Equal(HttpStatusCode.Conflict, svcAfterPay.StatusCode);
 
-        // Both rooms returned to available
+        // A single invoice starts independent cleaning cycles for both rooms.
         Assert.Equal(HttpStatusCode.Conflict, (await PostJson(reception, $"/api/stays/{stayB.Id}/cancel",
             new { reason = "Đã trả phòng" })).StatusCode);
         foreach (var url in new[] { $"/api/invoices/{paidInvoice.Id}", $"/api/rooms/{roomA.Id}", "/api/rules/room-types/1" })
@@ -198,7 +198,30 @@ public sealed class Phase4SqlTests : IAsyncLifetime
                 new[] { HttpStatusCode.NotFound, HttpStatusCode.MethodNotAllowed, HttpStatusCode.Forbidden });
         }
         var roomsAfter = await reception.GetFromJsonAsync<RoomItem[]>("/api/rooms");
-        Assert.All(roomsAfter!, r => Assert.Equal("available", r.Now));
+        Assert.All(roomsAfter!, r => Assert.Equal("cleaning", r.Now));
+        Assert.All(roomsAfter!, r => Assert.False(r.CleaningOverdue));
+        using (var scope = _factory!.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HotelDbContext>();
+            var first = await db.Set<Phong>().SingleAsync(p => p.MaPhong == roomA.Id);
+            first.CleaningStartedAt = DateTimeOffset.UtcNow.AddMinutes(-61);
+            await db.SaveChangesAsync();
+        }
+        roomsAfter = await reception.GetFromJsonAsync<RoomItem[]>("/api/rooms");
+        Assert.Equal(roomA.Id, Assert.Single(roomsAfter!, r => r.CleaningOverdue).Id);
+        foreach (var room in roomsAfter!)
+        {
+            Assert.NotNull(room.CleaningStartedAt);
+            var endpoint = $"/api/rooms/{room.Id}/finish-cleaning";
+            var token = new { startedAt = room.CleaningStartedAt };
+            Assert.Equal(HttpStatusCode.Forbidden, (await PostJson(director, endpoint, token)).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await PostJson(reception, endpoint,
+                new { startedAt = room.CleaningStartedAt.Value.AddDays(-1) })).StatusCode);
+            (await PostJson(reception, endpoint, token)).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.Conflict, (await PostJson(reception, endpoint, token)).StatusCode);
+        }
+        Assert.All((await reception.GetFromJsonAsync<RoomItem[]>("/api/rooms"))!,
+            r => Assert.Equal("available", r.Now));
 
         // --- 4.7 Reprint after room price changes must preserve original locked figures ---
         using (var scope = _factory.Services.CreateScope())

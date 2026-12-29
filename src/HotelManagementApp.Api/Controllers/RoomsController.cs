@@ -28,6 +28,12 @@ public sealed class RoomsController(RoomSearch demoSearch, IServiceProvider serv
         return Ok(items);
     }
 
+    public record CleaningConfirmation(DateTimeOffset? StartedAt);
+
+    [HttpPost("{id:int}/finish-cleaning"), Authorize("stays")]
+    public Task FinishCleaning(int id, CleaningConfirmation input) =>
+        services.GetRequiredService<RoomService>().FinishCleaning(Actor, id, input.StartedAt);
+
     [HttpGet("guest-limit"), Authorize("rooms")]
     public Task<int> GuestLimit() =>
         services.GetRequiredService<FrontDeskService>().MaxGuestsPerRoom();
