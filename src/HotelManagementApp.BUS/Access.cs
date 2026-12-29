@@ -20,7 +20,7 @@ public interface IAccessStore
     Task<Role[]> Roles();
     Task<string[]> Permissions(int role);
     Task<DirectoryData> Directory();
-    Task<AuditEntry[]> Audit();
+    Task<PagedResult<AuditEntry>> Audit(string? username = null, int page = 1, int pageSize = 20);
     Task Log(string actor, string action, string target);
     Task Create(string actor, NewAccount data, string hash);
     Task Assign(string actor, string username, Assignment data);

@@ -51,8 +51,8 @@ public sealed partial class ReliabilityTests
                 break;
             default: throw new ArgumentException(action);
         }
-        var entries = await f.Admin.GetFromJsonAsync<AuditEntry[]>("/api/access/audit");
-        var item = Assert.Single(entries!, e => e.Action == label &&
+        var page = await f.Admin.GetFromJsonAsync<PagedResult<AuditEntry>>("/api/access/audit?page=1&pageSize=50");
+        var item = Assert.Single(page!.Items, e => e.Action == label &&
             (action == "guest" ? e.Target == target : e.Target.StartsWith(target, StringComparison.Ordinal)));
         Assert.Equal(user, item.Username);
         Assert.InRange(item.Time, before, DateTime.UtcNow.AddSeconds(1));
@@ -88,17 +88,29 @@ public sealed partial class ReliabilityTests
     }
 
     [SqlFact]
-    public async Task AuditPageContainsOnlyLatestHundredInOrder()
+    public async Task AuditPagesAndFiltersByUsernameBeyondHundred()
     {
         await using var db = f.Context();
         string prefix = Key();
         for (int i = 0; i < 102; i++)
-            db.Add(new NhatKy { TenDangNhap = "admin", ThaoTac = prefix, DoiTuong = $"{i}", ThoiGian = DateTime.UtcNow });
+            db.Add(new NhatKy { TenDangNhap = i % 2 == 0 ? "admin" : "desk_a", ThaoTac = prefix, DoiTuong = $"{i}", ThoiGian = DateTime.UtcNow });
         await db.SaveChangesAsync();
-        var result = await f.Admin.GetFromJsonAsync<AuditEntry[]>("/api/access/audit");
-        var newest = await db.Set<NhatKy>().OrderByDescending(n => n.MaNhatKy).Take(100).Select(n => n.DoiTuong).ToArrayAsync();
-        Assert.Equal(100, result!.Length);
-        Assert.Equal(newest, result.Select(r => r.Target));
+
+        var page1 = await f.Admin.GetFromJsonAsync<PagedResult<AuditEntry>>("/api/access/audit?page=1&pageSize=20");
+        Assert.NotNull(page1);
+        Assert.Equal(20, page1!.Items.Length);
+        Assert.True(page1.Total >= 102);
+
+        var capped = await f.Admin.GetFromJsonAsync<PagedResult<AuditEntry>>("/api/access/audit?page=1&pageSize=100");
+        Assert.Equal(50, capped!.PageSize);
+
+        var lastExpected = await db.Set<NhatKy>().OrderByDescending(n => n.MaNhatKy).Skip(100).Take(20).Select(n => n.DoiTuong).ToArrayAsync();
+        var page6 = await f.Admin.GetFromJsonAsync<PagedResult<AuditEntry>>("/api/access/audit?page=6&pageSize=20");
+        Assert.Equal(lastExpected, page6!.Items.Select(r => r.Target));
+
+        var filtered = await f.Admin.GetFromJsonAsync<PagedResult<AuditEntry>>("/api/access/audit?username=desk_a&page=1&pageSize=20");
+        Assert.NotEmpty(filtered!.Items);
+        Assert.All(filtered.Items, e => Assert.Contains("desk_a", e.Username, StringComparison.OrdinalIgnoreCase));
     }
 
     [SqlFact]

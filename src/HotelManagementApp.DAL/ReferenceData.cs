@@ -28,17 +28,16 @@ internal static class ReferenceData
             (2, "catalog", "Lập danh mục phòng", [2]),
             (3, "stays", "Lập phiếu thuê", [3]),
             (4, "invoices", "Lập hóa đơn", [3]),
-            (5, "reports", "Lập báo cáo tháng", [3]),
+            (5, "reports", "Lập báo cáo tháng", [2, 3]),
             (6, "rules", "Thay đổi quy định", [1, 2]),
             (7, "bookings", "Đặt phòng", [3]),
             (8, "guests", "Quản lý khách hàng", [3]),
-            (9, "services", "Quản lý danh mục dịch vụ", [1, 2]),
+            (9, "services", "Quản lý danh mục dịch vụ", [1, 3]),
             (10, "usage", "Ghi nhận dịch vụ", [3]),
             (11, "access", "Quản lý tài khoản và phân quyền", [1]),
             (12, "import", "Nhập Excel", [3]),
             (13, "audit", "Xem nhật ký", [1]),
-            (14, "restore", "Phục hồi dữ liệu", [1]),
-            (15, "cancel_stay", "Hủy phiếu thuê lập nhầm", [])
+            (15, "cancel_stay", "Hủy phiếu thuê lập nhầm", [3])
         ];
         model.Entity<ChucNang>().HasData(permissions.Select(p =>
             new ChucNang { MaChucNang = p.Id, TenChucNang = p.Name, TenManHinhDuocLoad = p.Code }));

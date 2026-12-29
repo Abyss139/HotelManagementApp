@@ -221,8 +221,8 @@ public sealed class FrontDeskService(IFrontDeskStore store)
             errors.Add(new(1, "roomId", "Hãy chọn phòng nhận."));
         if (input.Start > today)
             errors.Add(new(1, "start", "Chưa đến ngày nhận phòng."));
-        if (input.End.HasValue && input.End.Value < input.Start)
-            errors.Add(new(1, "end", "Ngày trả dự kiến không được trước ngày bắt đầu thuê."));
+        if (input.End.HasValue && input.End.Value <= input.Start)
+            errors.Add(new(1, "end", "Ngày trả dự kiến phải sau ngày bắt đầu thuê."));
         if (input.End.HasValue && input.End.Value <= today)
             errors.Add(new(1, "end", "Ngày trả dự kiến phải sau hôm nay."));
         if (input.Guests is null || input.Guests.Length == 0)

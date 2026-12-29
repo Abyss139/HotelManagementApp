@@ -22,7 +22,7 @@ public sealed partial class ReliabilityTests(ReliabilityFixture fixture) : IClas
     [InlineData("guest", "POST", "reservations", 400)]
     [InlineData("desk", "POST", "access/accounts", 403)]
     [InlineData("desk", "PUT", "access/roles/3", 403)]
-    [InlineData("desk", "POST", "services", 403)]
+    [InlineData("desk", "POST", "rooms/batch", 403)]
     [InlineData("desk", "PUT", "rules/max-guests", 403)]
     [InlineData("admin", "GET", "guests", 403)]
     [InlineData("admin", "GET", "reservations", 403)]
@@ -69,5 +69,31 @@ public sealed partial class ReliabilityTests(ReliabilityFixture fixture) : IClas
         Assert.Equal(547, failure.Number);
         Assert.Contains(constraint, failure.Message, StringComparison.OrdinalIgnoreCase);
         await tx.RollbackAsync();
+    }
+
+    [SqlFact]
+    public async Task InvoiceTriggersBlockDirectUpdateAndDelete()
+    {
+        var stay = await f.Occupied();
+        var invoice = await Post<InvoiceDetailDto>(f.B, "invoices",
+            new InvoiceCreateInput([stay.Id], "Trigger Test", null, IsOrganization: true));
+
+        await using var conn = new SqlConnection(f.Connection);
+        await conn.OpenAsync();
+
+        foreach (var sql in new[]
+        {
+            $"UPDATE HOADON SET TriGia = 0 WHERE MaHoaDon = {invoice.Id}",
+            $"DELETE FROM HOADON WHERE MaHoaDon = {invoice.Id}",
+            $"UPDATE CT_HOADON SET ThanhTien = 0 WHERE MaHoaDon = {invoice.Id}",
+            $"DELETE FROM CT_HOADON WHERE MaHoaDon = {invoice.Id}"
+        })
+        {
+            await using var tx = (SqlTransaction)await conn.BeginTransactionAsync();
+            await using var cmd = new SqlCommand(sql, conn, tx);
+            var ex = await Assert.ThrowsAsync<SqlException>(() => cmd.ExecuteNonQueryAsync());
+            Assert.Equal(50001, ex.Number);
+            await tx.RollbackAsync();
+        }
     }
 }

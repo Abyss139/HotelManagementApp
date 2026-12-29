@@ -237,6 +237,8 @@ public sealed class FrontDeskStore(HotelDbContext db, ILogger<FrontDeskStore>? l
                     ?? throw new ValidationError("Không tìm thấy phiếu đặt phòng nguồn.");
                 if (reservation.TrangThai != PendingReservation)
                     throw new ConflictError("Phiếu đặt phòng này đã được nhận hoặc đã hủy.");
+                if (reservation.NgayNhanDuKien > today)
+                    throw new ConflictError("Chưa đến ngày nhận phòng theo phiếu đặt.");
                 if (reservation.MaPhong != room.MaPhong)
                     throw new ValidationError("Phòng nhận không khớp với phiếu đặt nguồn.");
                 if (await db.Set<PhieuThue>().AnyAsync(s => s.MaDatPhong == reservation.MaDatPhong))

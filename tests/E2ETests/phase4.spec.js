@@ -14,28 +14,22 @@ test("Giai đoạn 4: BM8 dịch vụ, ghi phát sinh, thanh toán BM4 và lịc
     await btn(p, "Đăng nhập").click();
   };
 
-  // Director adds a service via BM8
-  const dirPage = await browser.newPage({
-    baseURL: test.info().project.use.baseURL,
-  });
-  await login(dirPage, "director", process.env.E2E_PASSWORD);
-  await btn(dirPage, "Dịch vụ").click();
-  await btn(dirPage, "Thêm dịch vụ").click();
-  await dirPage.getByLabel("Tên dịch vụ").fill("Nước suối E2E");
-  await dirPage.getByLabel("Đơn vị tính").fill("Chai");
-  await dirPage.getByLabel("Đơn giá dịch vụ").fill("20000");
-  await btn(dirPage, "Lưu dịch vụ").click();
-  await expect(dirPage.getByRole("status")).toContainText("Nước suối E2E");
-  await btn(dirPage, "Sửa").first().click();
-  await expect(dirPage.getByRole("dialog")).toBeVisible();
-  await btn(dirPage, "Hủy").click();
-  await dirPage.close();
-
-  // Reception checks in room 301, records service, checks out via BM4, verifies BM7
+  // Reception adds a service via BM8, checks in room 301, records service, checks out via BM4, verifies BM7
   const recPage = await browser.newPage({
     baseURL: test.info().project.use.baseURL,
   });
   await login(recPage, "reception", process.env.E2E_PASSWORD);
+  await btn(recPage, "Dịch vụ").click();
+  await btn(recPage, "Thêm dịch vụ").click();
+  await recPage.getByLabel("Tên dịch vụ").fill("Nước suối E2E");
+  await recPage.getByLabel("Đơn vị tính").fill("Chai");
+  await recPage.getByLabel("Đơn giá dịch vụ").fill("20000");
+  await btn(recPage, "Lưu dịch vụ").click();
+  await expect(recPage.getByRole("status")).toContainText("Nước suối E2E");
+  await btn(recPage, "Sửa").first().click();
+  await expect(recPage.getByRole("dialog")).toBeVisible();
+  await btn(recPage, "Hủy").click();
+  await btn(recPage, "Sơ đồ phòng").click();
   await recPage.getByRole("button", { name: /Phòng 301 ·/ }).click();
   await btn(recPage, "Nhận phòng").click();
   await recPage.getByLabel("Họ tên").fill("Khách Thanh Toán");

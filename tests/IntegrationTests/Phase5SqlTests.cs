@@ -72,7 +72,7 @@ public sealed class Phase5SqlTests : IAsyncLifetime
         // --- 5.4 Permission checks ---
         Assert.Equal(HttpStatusCode.Forbidden, (await reception.GetAsync("/api/rules")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await PutJson(reception, "/api/rules/max-guests", new MaxGuestsInput(4))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await PostJson(director, "/api/revenue-reports", new RevenueReportInput(12, 2026))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostJson(director, "/api/services", new ServiceInput("Blocked", "Lần", 10000))).StatusCode);
 
         // Setup rooms 101 (A) & 102 (B) and service
         var rooms = (await (await PostJson(director, "/api/rooms/batch", new[]
@@ -82,7 +82,7 @@ public sealed class Phase5SqlTests : IAsyncLifetime
         })).Content.ReadFromJsonAsync<RoomItem[]>())!;
         var roomA = rooms.Single(r => r.Number == "101");
         var roomB = rooms.Single(r => r.Number == "102");
-        var water = (await (await PostJson(director, "/api/services", new ServiceInput("Nước suối", "Chai", 20000)))
+        var water = (await (await PostJson(reception, "/api/services", new ServiceInput("Nước suối", "Chai", 20000)))
             .Content.ReadFromJsonAsync<ServiceDto>())!;
 
         var today = RoomService.TodayVietnam();

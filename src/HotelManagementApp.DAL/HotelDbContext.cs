@@ -66,7 +66,7 @@ public sealed class HotelDbContext(DbContextOptions<HotelDbContext> options) : D
         model.Entity<PhieuDatPhong>().ToTable(t => t.HasCheckConstraint("CK_PhieuDatPhong",
             "SoKhachDuKien >= 1 AND NgayTraDuKien > NgayNhanDuKien AND TienDatCoc >= 0 AND TrangThai IN (N'Chưa nhận phòng', N'Đã nhận', N'Đã hủy')"));
         model.Entity<PhieuThue>().ToTable(t => t.HasCheckConstraint("CK_PhieuThue",
-            "DonGiaPhong > 0 AND (NgayTraDuKien IS NULL OR NgayTraDuKien >= NgayBatDauThue) AND TinhTrang IN (N'Đang thuê', N'Đã thanh toán')"));
+            "DonGiaPhong > 0 AND (NgayTraDuKien IS NULL OR NgayTraDuKien > NgayBatDauThue) AND TinhTrang IN (N'Đang thuê', N'Đã thanh toán')"));
         model.Entity<DichVu>().ToTable(t => t.HasCheckConstraint("CK_DichVu",
             "DonGia > 0 AND TrangThai IN (N'Đang cung cấp', N'Ngừng cung cấp')"));
         model.Entity<SuDungDichVu>().ToTable(t => t.HasCheckConstraint("CK_SuDungDichVu",

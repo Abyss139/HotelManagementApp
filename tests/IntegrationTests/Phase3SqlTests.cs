@@ -306,7 +306,7 @@ public sealed class Phase3SqlTests : IAsyncLifetime
         // QĐ bảo mật: fresh role checks, malformed requests, two operators, atomic cancellation.
         var path = $"/api/stays/{fromResStay.Id}/cancel";
         var reason = new { reason = "Nhập nhầm phòng" };
-        Assert.Equal(HttpStatusCode.Forbidden, (await PostJson(reception, path, reason)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostJson(director, path, reason)).StatusCode);
         using var manager = CreateClient();
         await Login(manager, "admin", AdminPassword + "1");
         foreach (var url in new[] { $"/api/rooms/{room101.Id}", "/api/rules/room-types/1" })
@@ -321,11 +321,9 @@ public sealed class Phase3SqlTests : IAsyncLifetime
         db.Add(new NhatKy { TenDangNhap = "admin", ThoiGian = DateTime.UtcNow,
             ThaoTac = "Thêm mức phụ thu QĐ6", DoiTuong = "Khách thứ 3" });
         await db.SaveChangesAsync();
-        var log = await manager.GetFromJsonAsync<AuditEntry[]>("/api/access/audit");
-        Assert.Contains(log!, e => e.Target == "Doanh thu tháng 01/2025 (0 đ)");
-        Assert.Contains(log!, e => e.Action == "Thêm mức phụ thu");
-        var rights = await db.Set<BangPhanQuyen>().Where(p => p.MaNhom == 3).Select(p => p.MaChucNang).ToArrayAsync();
-        (await PutJson(manager, "/api/access/roles/3", rights.Append(15).ToArray())).EnsureSuccessStatusCode();
+        var log = await manager.GetFromJsonAsync<PagedResult<AuditEntry>>("/api/access/audit");
+        Assert.Contains(log!.Items, e => e.Target == "Doanh thu tháng 01/2025 (0 đ)");
+        Assert.Contains(log.Items, e => e.Action == "Thêm mức phụ thu");
         Assert.Equal(HttpStatusCode.BadRequest, (await reception.PostAsJsonAsync(path, reason)).StatusCode);
         foreach (var invalid in new[] { "  ", "a\nb", new string('a', 81) })
             Assert.Equal(HttpStatusCode.BadRequest, (await PostJson(reception, path, new { reason = invalid })).StatusCode);
@@ -343,7 +341,11 @@ public sealed class Phase3SqlTests : IAsyncLifetime
         Assert.Equal("reception", audit.TenDangNhap);
         Assert.Contains("MaKhachHang", audit.BanSaoPhieuThue);
         Assert.DoesNotContain("banSaoPhieuThue", await manager.GetStringAsync("/api/access/audit"), StringComparison.OrdinalIgnoreCase);
-        (await PutJson(manager, "/api/access/roles/3", rights)).EnsureSuccessStatusCode();
+        var rightsWithoutCancel = await db.Set<BangPhanQuyen>()
+            .Where(p => p.MaNhom == 3 && p.MaChucNang != 15)
+            .Select(p => p.MaChucNang)
+            .ToArrayAsync();
+        (await PutJson(manager, "/api/access/roles/3", rightsWithoutCancel)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Forbidden, (await PostJson(recA, path, reason)).StatusCode);
     }
 

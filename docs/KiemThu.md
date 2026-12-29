@@ -1,5 +1,24 @@
 # Biên bản kiểm thử HotelManagementApp
 
+## Kiểm thử sau sửa lỗi và đồng bộ PTTK ngày 26/12/2026
+
+Phiên bản **[`9ab3ab4`](https://github.com/Abyss139/HotelManagementApp/commit/9ab3ab4)** trên nhánh `CNPM_phamdangkhoi` (nền `main` `ddab730`). Các thay đổi chính:
+- Đồng bộ ma trận phân quyền `ReferenceData.cs` theo mục `2.1.3.1` (`reports: [2, 3]`, `services: [1, 3]`) và cấp mặc định `cancel_stay` cho `Ban quản lý (lễ tân)` (`[3]`).
+- Gỡ quyền `restore` không sử dụng khỏi `CHUCNANG` / `BANGPHANQUYEN` (giữ `NHATKY.BanSaoPhieuThue`).
+- Đồng bộ ràng buộc `NextDate > today` (`RulesAndReports.cs`), `End > Start` khi nhận phòng (`HotelServices.cs`, `CK_PhieuThue`), và chặn nhận phòng sớm từ phiếu đặt tương lai (`FrontDeskStore.cs`).
+- Bỏ giới hạn 100 bản ghi ở `GET /api/access/audit`, thêm phân trang `20 bản ghi/trang` (tối đa `50`) và lọc theo `username` trên cả BE lẫn tab `Nhật ký` (`Access.jsx`).
+- Thêm hai trigger bất biến `TR_HoaDon_Immutable`, `TR_ChiTietHoaDon_Immutable` (mã lỗi `50001`) cùng script backup/restore; xem [Hướng dẫn bảo vệ và phục hồi dữ liệu](HuongDanPhucHoiDuLieu.md).
+
+| Bộ kiểm thử | Kết quả | Ghi chú |
+| --- | --- | --- |
+| FE (`eslint`, `prettier --check`, `vitest`, `vite build`) | Đạt | Vitest **9/9** |
+| BE (`dotnet build -c Release`, `UnitTests`) | Đạt | 0 warning/error; **53/53** ca đơn vị (thêm test `NextDate == today`, `End == Start`) |
+| SQL `IntegrationTests` (LocalDB) | Đạt | Lượt đầu **110/113** (3 ca `DatabaseBootstrapTests` vướng `Seed-Demo.sql`); sau khi tạm tắt/bật trigger trong giao dịch bootstrap: **5/5** (`DatabaseBootstrapTests` + `InvoiceTriggersBlockDirectUpdateAndDelete`) |
+| Playwright E2E `main` (Chrome) | **11/11** đạt | Bao gồm kiểm tra ẩn `Phục hồi dữ liệu`, phân trang và lọc tài khoản ở tab `Nhật ký` (`access.spec.js`) |
+| Playwright E2E `demo` (Chrome) | **1/1** đạt | `demo.smoke.js` |
+| Playwright `audit` (Chrome) | **49/50** đạt | `ROLE-*` **3/3** đạt theo ma trận mới; **`TITLE-DEMO`** fail sẵn từ PR #9 (`7c8f739` bỏ nhãn *"Demo"* khỏi `document.title`) |
+| Docker Compose (`HotelManagementApp_Demo`) | Đạt | Cả 3 container `healthy`; 2 migration đã áp dụng; `DELETE FROM HOADON` bị chặn (`Msg 50001`); `Backup-Database.ps1` backup và `VERIFYONLY` thành công |
+
 ## Kiểm thử sau đối chiếu PTTK ngày 22/12/2026
 
 **232/232 ca riêng biệt đạt trong 294 lượt chạy.** Gồm 51 ca đơn vị .NET, 111 ca SQL/API, 7 ca Vitest, 11 ca nghiệp vụ, 1 ca Demo, 1 ca hiệu năng và in, 50 ca hồi quy. Tổng lượt chạy bao gồm 50 lượt lặp trên Edge và 12 lượt qua Docker. Xem [ma trận yêu cầu, kết quả chi tiết, 21 phép đo và các điểm cần xác nhận](KiemThuPTTK.md).

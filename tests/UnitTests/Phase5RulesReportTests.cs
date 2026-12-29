@@ -58,6 +58,18 @@ public class Phase5RulesReportTests
         Assert.Contains(ex.Errors, e => e.Row == 5 && e.Field == "guestOrder");
     }
 
+    [Fact]
+    public async Task RoomTypeRejectsNextPriceDateOnToday()
+    {
+        var service = new RulesService(new SpyRulesStore(maxGuests: 3));
+        var today = new DateOnly(2026, 12, 18);
+
+        var ex = await Assert.ThrowsAsync<ValidationError>(() => service.CreateRoomType(
+            "director", new("VIP", 300000m, "Đang áp dụng", 350000m, today), today));
+
+        Assert.Contains("sau hôm nay", ex.Message);
+    }
+
     private sealed class SpyRulesStore(int maxGuests) : IRulesStore
     {
         public bool Saved { get; private set; }

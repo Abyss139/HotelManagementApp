@@ -53,7 +53,21 @@ public static class DatabaseBootstrap
             await using var stream = typeof(DatabaseBootstrap).Assembly.GetManifestResourceStream("Seed-Demo.sql")
                 ?? throw new InvalidOperationException("Thiếu tài nguyên Seed-Demo.sql.");
             using var reader = new StreamReader(stream);
-            await db.Database.ExecuteSqlRawAsync(await reader.ReadToEndAsync());
+            var seedSql = await reader.ReadToEndAsync();
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.TR_HoaDon_Immutable', N'TR') IS NOT NULL
+                    DISABLE TRIGGER [dbo].[TR_HoaDon_Immutable] ON [dbo].[HOADON];
+                IF OBJECT_ID(N'dbo.TR_ChiTietHoaDon_Immutable', N'TR') IS NOT NULL
+                    DISABLE TRIGGER [dbo].[TR_ChiTietHoaDon_Immutable] ON [dbo].[CT_HOADON];
+                """);
+            await db.Database.ExecuteSqlRawAsync(seedSql);
+            // Triggers stay scoped to the bootstrap transaction; rollback automatically restores them.
+            await db.Database.ExecuteSqlRawAsync("""
+                IF OBJECT_ID(N'dbo.TR_HoaDon_Immutable', N'TR') IS NOT NULL
+                    ENABLE TRIGGER [dbo].[TR_HoaDon_Immutable] ON [dbo].[HOADON];
+                IF OBJECT_ID(N'dbo.TR_ChiTietHoaDon_Immutable', N'TR') IS NOT NULL
+                    ENABLE TRIGGER [dbo].[TR_ChiTietHoaDon_Immutable] ON [dbo].[CT_HOADON];
+                """);
 
             var periods = await db.Set<HoaDon>()
                 .Select(x => new { x.NgayThanhToan.Year, x.NgayThanhToan.Month })

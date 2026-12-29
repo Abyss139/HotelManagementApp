@@ -28,8 +28,6 @@ test("SEC-01 session lifetime and authorization across roles", async ({
   ]) {
     expect((await request.get("/api/" + path)).status(), path).toBe(403);
   }
-  const cookie = await login("reception");
-  expect((await request.get("/api/rules")).status()).toBe(403);
   expect(
     (
       await request.post("/api/stays/1/cancel", {
@@ -38,6 +36,16 @@ test("SEC-01 session lifetime and authorization across roles", async ({
       })
     ).status(),
   ).toBe(403);
+  expect(
+    (
+      await request.post("/api/services", {
+        headers,
+        data: { name: "Blocked", unit: "Lần", price: 10000 },
+      })
+    ).status(),
+  ).toBe(403);
+  const cookie = await login("reception");
+  expect((await request.get("/api/rules")).status()).toBe(403);
   expect((await request.delete("/api/session")).status()).toBe(400);
   expect((await request.delete("/api/session", { headers })).status()).toBe(
     204,
@@ -119,63 +127,41 @@ test("UI-01 clean labels in all roles and cancellation confirmation", async ({
   }
   await login("director");
   await check("Danh mục phòng", "Danh mục phòng");
-  await check("Dịch vụ", "Danh mục dịch vụ");
-  await btn("Thêm dịch vụ").click();
-  await expect(
-    page.getByRole("heading", { name: "Thêm dịch vụ mới", exact: true }),
-  ).toBeVisible();
+  await check("Báo cáo", "Báo cáo doanh thu tháng");
   await check("Quy định", "Thay đổi quy định");
   await login("admin");
   await check("Quản trị", "Quản trị");
   await btn("Nhật ký").click();
   await expect(page.getByRole("table")).not.toContainText(codes);
-  const admin = await page.context().storageState();
-  const dir = await (await api.get("/api/access")).json();
-  const rights = dir.permissions
-    .filter((p) => p.roles.includes(3))
-    .map((p) => p.id);
-  const cancel = dir.permissions.find((p) => p.code === "cancel_stay");
-  const update = (client, ids) =>
-    client.put("/api/access/roles/3", { headers, data: ids });
-  const manager = await page
-    .context()
-    .browser()
-    .newContext({
-      storageState: admin,
-      baseURL: test.info().project.use.baseURL,
-    });
-  try {
-    expect(
-      (await update(manager.request, [...rights, cancel.id])).ok(),
-    ).toBeTruthy();
-    await page.context().clearCookies();
-    await login("reception");
-    await check("Phiếu đặt", "Phiếu đặt phòng");
-    await check("Khách hàng", "Khách hàng & Lịch sử lưu trú");
-    await check("Hóa đơn", "Thanh toán & Hóa đơn");
-    await check("Báo cáo", "Báo cáo doanh thu tháng");
-    await check("Nhập Excel", "Nhập phiếu thuê từ Excel");
-    await check("Sơ đồ phòng", "Sơ đồ phòng");
-    await page.getByRole("button", { name: /Phòng 404 ·/ }).click();
-    await btn("Nhận phòng").click();
-    await page.getByLabel("Họ tên").fill("Khách nhập nhầm");
-    await page.getByLabel("Số điện thoại").fill("0908000404");
-    await page.getByLabel("CCCD / Hộ chiếu").fill("QA404");
-    await page.getByLabel("Địa chỉ").fill("Hà Nội");
-    await btn("Xem trước phiếu thuê").click();
-    await btn("Xác nhận nhận phòng").click();
-    await btn("Hủy phiếu lập nhầm").click();
-    await btn("Giữ phiếu").click();
-    await btn("Hủy phiếu lập nhầm").click();
-    await page.getByLabel("Lý do hủy").fill("Thử hoàn tác nhận nhầm phòng");
-    await btn("Xác nhận hủy phiếu").click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.reload();
-    await expect(
-      page.getByRole("button", { name: /Phòng 404 ·/ }),
-    ).toContainText("Trống");
-  } finally {
-    expect((await update(manager.request, rights)).ok()).toBeTruthy();
-    await manager.close();
-  }
+  await page.context().clearCookies();
+  await login("reception");
+  await check("Phiếu đặt", "Phiếu đặt phòng");
+  await check("Khách hàng", "Khách hàng & Lịch sử lưu trú");
+  await check("Hóa đơn", "Thanh toán & Hóa đơn");
+  await check("Báo cáo", "Báo cáo doanh thu tháng");
+  await check("Dịch vụ", "Danh mục dịch vụ");
+  await btn("Thêm dịch vụ").click();
+  await expect(
+    page.getByRole("heading", { name: "Thêm dịch vụ mới", exact: true }),
+  ).toBeVisible();
+  await check("Nhập Excel", "Nhập phiếu thuê từ Excel");
+  await check("Sơ đồ phòng", "Sơ đồ phòng");
+  await page.getByRole("button", { name: /Phòng 404 ·/ }).click();
+  await btn("Nhận phòng").click();
+  await page.getByLabel("Họ tên").fill("Khách nhập nhầm");
+  await page.getByLabel("Số điện thoại").fill("0908000404");
+  await page.getByLabel("CCCD / Hộ chiếu").fill("QA404");
+  await page.getByLabel("Địa chỉ").fill("Hà Nội");
+  await btn("Xem trước phiếu thuê").click();
+  await btn("Xác nhận nhận phòng").click();
+  await btn("Hủy phiếu lập nhầm").click();
+  await btn("Giữ phiếu").click();
+  await btn("Hủy phiếu lập nhầm").click();
+  await page.getByLabel("Lý do hủy").fill("Thử hoàn tác nhận nhầm phòng");
+  await btn("Xác nhận hủy phiếu").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Phòng 404 ·/ }),
+  ).toContainText("Trống");
 });
