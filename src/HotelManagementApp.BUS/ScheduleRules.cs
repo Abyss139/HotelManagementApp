@@ -70,14 +70,14 @@ public static class ScheduleRules
         DateOnly end,
         DateOnly today)
     {
+        if (dbStatus == "Đang dọn dẹp" && start == today)
+            return "cleaning";
         var conflict = FindConflict(entries, roomId, start, end, null, today);
         if (conflict is not null)
             return conflict.CheckedIn ? "occupied" : "reserved";
 
         if (dbStatus == "Đang thuê" && start <= today)
             return "occupied";
-        if (dbStatus == "Đang dọn dẹp" && start == today)
-            return "cleaning";
 
         return "available";
     }

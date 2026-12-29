@@ -69,14 +69,38 @@ test("Giai đoạn 4: BM8 dịch vụ, ghi phát sinh, thanh toán BM4 và lịc
   );
   await btn(recPage, "Hoàn tất").click();
 
-  // Verify room 301 is back to Trống
   await btn(recPage, "Sơ đồ phòng").click();
-  await expect(
-    recPage.getByRole("button", { name: /Phòng 301 ·/ }),
-  ).toContainText("Trống");
+  const room = recPage.getByRole("button", { name: /Phòng 301 ·/ });
+  await expect(room).toContainText("Đang dọn dẹp");
+  // Simulate the server's reminder flag without waiting an hour. SQL tests verify the threshold.
+  await recPage.route("**/api/rooms", async (route) => {
+    const response = await route.fetch();
+    const rooms = await response.json();
+    for (const r of rooms) {
+      if (r.number === "301" && r.now === "cleaning") r.cleaningOverdue = true;
+    }
+    await route.fulfill({response, json: rooms});
+  });
+  await recPage.reload();
+  await expect(room).toContainText("Đang dọn dẹp");
+  await expect(recPage.getByText("Đã đến giờ kiểm tra phòng")).toBeVisible();
+  await btn(recPage, "Phòng 301").click();
+  await expect(btn(recPage, "Nhận phòng")).toHaveCount(0);
+  await btn(recPage, "Xác nhận đã dọn xong").click();
+  await expect(room).toContainText("Trống");
+  await expect(recPage.getByText("Đã đến giờ kiểm tra phòng")).toHaveCount(0);
+  await recPage.unroute("**/api/rooms");
 
   // Verify BM7 shows Đã thanh toán & HD
   await btn(recPage, "Khách hàng").click();
+  // Match a contiguous substring of the phone or document, not scattered digits.
+  for (const [term, matches] of [["88877", true], ["098", false], ["77766", true], ["0976", false]]) {
+    await recPage.getByLabel("Tìm khách hàng").fill(term);
+    const response = recPage.waitForResponse(r => r.url().includes("/api/guests?"));
+    await btn(recPage, "Tìm").click();
+    await response;
+    await expect(recPage.getByText("Khách Thanh Toán", { exact: true })).toHaveCount(matches ? 1 : 0);
+  }
   await btn(recPage, "Lịch sử").click();
   await expect(recPage.getByRole("table")).toContainText("Khách Thanh Toán");
   await expect(recPage.getByRole("table")).toContainText("Đã thanh toán");

@@ -80,10 +80,32 @@ public sealed class RoomStore(HotelDbContext db) : IRoomStore
                 price,
                 periodStatus,
                 nowStatus,
-                item.p.GhiChu));
+                item.p.GhiChu,
+                item.p.CleaningStartedAt,
+                item.p.CleaningStartedAt <= DateTimeOffset.UtcNow.AddMinutes(-60)));
         }
 
         return [.. result];
+    }
+
+    public async Task FinishCleaning(string actor, int id, DateTimeOffset? startedAt)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        // Match the checkout timestamp too: an old tab must never release a later cleaning cycle.
+        var updated = await db.Set<Phong>()
+            .Where(p => p.MaPhong == id && p.TinhTrang == "Đang dọn dẹp" && p.CleaningStartedAt == startedAt)
+            .ExecuteUpdateAsync(set => set.SetProperty(p => p.TinhTrang, Available)
+                .SetProperty(p => p.CleaningStartedAt, (DateTimeOffset?)null));
+        if (updated != 1)
+            throw new ConflictError("Trạng thái phòng đã thay đổi. Hãy mở lại phòng để kiểm tra.");
+        var number = await db.Set<Phong>().Where(p => p.MaPhong == id).Select(p => p.TenPhong).SingleAsync();
+        db.Set<NhatKy>().Add(new NhatKy
+        {
+            TenDangNhap = actor, ThaoTac = "Xác nhận đã dọn xong", DoiTuong = $"Phòng {number}",
+            ThoiGian = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
     }
 
     public async Task<RoomItem[]> CreateBatch(string actor, RoomBatchItem[] items, DateOnly today)

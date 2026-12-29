@@ -33,6 +33,7 @@ public sealed class LoaiPhong
 public sealed class Phong
 {
     public int MaPhong { get; set; }
+    public DateTimeOffset? CleaningStartedAt { get; set; }
 
     [Column(TypeName = "nvarchar(20)")]
     public required string TenPhong { get; set; }

@@ -693,6 +693,7 @@ test("RULE-FUTURE sửa phụ thu đã hẹn, giữ nguyên khi lưu lại", asy
   await page.goto("/");
   await button(page, "Quy định").click();
   await button(page, "Phụ thu").click();
+  await button(page, "Thêm dòng").click();
   await page.getByLabel("Tỷ lệ dòng 1").fill("31");
   await button(page, "Xác nhận lưu phụ thu").click();
   const row = page.getByRole("row").filter({ hasText: "Sắp áp dụng" });

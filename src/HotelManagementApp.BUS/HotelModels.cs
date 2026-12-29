@@ -17,7 +17,9 @@ public record RoomItem(
     decimal Price,
     string Status,
     string Now,
-    string? Note);
+    string? Note,
+    DateTimeOffset? CleaningStartedAt = null,
+    bool CleaningOverdue = false);
 
 public record RoomBatchItem(string Number, int RoomTypeId, string? Note);
 
@@ -179,6 +181,7 @@ public record ExcelImportPreview(
 public interface IRoomStore
 {
     Task<RoomTypeDto[]> RoomTypes();
+    Task FinishCleaning(string actor, int id, DateTimeOffset? startedAt);
     Task<RoomItem[]> QueryRooms(RoomQuery query, DateOnly today);
     Task<RoomItem[]> CreateBatch(string actor, RoomBatchItem[] items, DateOnly today);
 }

@@ -810,6 +810,9 @@ namespace HotelManagementApp.DAL.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MaPhong"));
 
+                    b.Property<DateTimeOffset?>("CleaningStartedAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("GhiChu")
                         .HasColumnType("nvarchar(255)");
 

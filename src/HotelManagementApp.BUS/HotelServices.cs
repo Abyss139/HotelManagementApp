@@ -2,6 +2,9 @@ namespace HotelManagementApp.BUS;
 
 public sealed class RoomService(IRoomStore store)
 {
+    public Task FinishCleaning(string actor, int id, DateTimeOffset? startedAt) =>
+        store.FinishCleaning(actor, id, startedAt);
+
     public Task<RoomTypeDto[]> RoomTypes() => store.RoomTypes();
 
     public Task<RoomItem[]> Query(RoomQuery query, DateOnly? today = null)

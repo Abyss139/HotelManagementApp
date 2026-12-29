@@ -117,6 +117,7 @@ public class Phase3RulesTests
 
     private sealed class SpyRoomStore : IRoomStore
     {
+        public Task FinishCleaning(string actor, int id, DateTimeOffset? startedAt) => throw new NotSupportedException();
         public bool Called { get; private set; }
         public Task<RoomTypeDto[]> RoomTypes() => Task.FromResult(Array.Empty<RoomTypeDto>());
         public Task<RoomItem[]> QueryRooms(RoomQuery query, DateOnly today) => Task.FromResult(Array.Empty<RoomItem>());
